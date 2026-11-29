@@ -27,6 +27,8 @@ import * as CL from "./civic-mod-climate.js";
 import * as C from "./civic-charts.js";
 import { icon } from "./civic-icons.js";
 import { color } from "./civic-stage.js";
+import * as LAH from "./civic-mod-la-hazards.js";   // Southern California: Santa Ana Winds card, SPC fire weather outlook layer
+import { monsoonCard } from "./civic-mod-phoenix-monsoon.js";   // Arizona: Monsoon card (hides the Pacific AR and bomb-cyclone cards there)
 import "./civic-mod-hazards.css";
 
 // ------------------------------------------------------------------ small helpers
@@ -195,7 +197,7 @@ const cwfisDanger = (ctx) => { const [lon, lat] = ctx.place.ll;
 const usState = (ctx) => provinceOf(ctx.place)?.code;
 const usMap = ({ attributes: a, geometry: g }) => ({ id: a.UniqueFireIdentifier || a.IncidentName, name: cap(String(a.IncidentName || "Fire").toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase())),
   where: a.POOCounty ? `${a.POOCounty} County` : "", size: a.IncidentSize ?? a.DiscoveryAcres ?? 0, unit: "ac", pct: a.PercentContained, start: a.FireDiscoveryDateTime ? new Date(a.FireDiscoveryDateTime) : null,
-  out: a.ContainmentDateTime ? new Date(a.ContainmentDateTime) : null, status: a.PercentContained >= 100 || a.ContainmentDateTime ? "Contained" : "Active", cause: a.FireCause || "", ll: g && g.x != null ? [g.x, g.y] : null, url: null, src: "NIFC WFIGS" });
+  out: a.ContainmentDateTime ? new Date(a.ContainmentDateTime) : null, status: a.PercentContained >= 100 || a.ContainmentDateTime ? "Contained" : "Active", cause: a.FireCause || "", ll: g && g.x != null ? [g.x, g.y] : null, url: null, src: "NIFC WFIGS", sized: a.IncidentSize > 0 || (a.DiscoveryAcres || 0) >= 1 });
 const US_FIELDS = "IncidentName,IncidentSize,DiscoveryAcres,PercentContained,FireDiscoveryDateTime,POOCounty,FireCause,UniqueFireIdentifier,ContainmentDateTime";
 const usFires = (ctx) => { const s = usState(ctx); return ttl(`us:fires:${s}`, FIRE_TTL, () => arcAll(`${WFIGS}/WFIGS_Incident_Locations_Current/FeatureServer/0`, {
   where: `POOState='US-${s}' AND IncidentTypeCategory='WF'`, outFields: US_FIELDS, returnGeometry: "true", outSR: "4326", resultRecordCount: "2000", orderByFields: "FireDiscoveryDateTime DESC" }, 2).then((fs) => fs.map(usMap)), ctx); };
@@ -205,7 +207,7 @@ const usYear = (ctx) => { const s = usState(ctx), y = new Date().getFullYear(); 
   const url = `${WFIGS}/WFIGS_Incident_Locations_YearToDate/FeatureServer/0`, where = `POOState='US-${s}' AND IncidentTypeCategory='WF'`;
   const st = await getJSON(`${url}/query?${new URLSearchParams({ where, outStatistics: JSON.stringify([{ statisticType: "count", onStatisticField: "OBJECTID", outStatisticFieldName: "n" }, { statisticType: "sum", onStatisticField: "IncidentSize", outStatisticFieldName: "ac" }]), f: "json" })}`);
   const big = await getJSON(`${url}/query?${new URLSearchParams({ where: `${where} AND IncidentSize > 0`, outFields: US_FIELDS, returnGeometry: "true", outSR: "4326", orderByFields: "IncidentSize DESC", resultRecordCount: "8", f: "json" })}`);
-  const recent = await getJSON(`${url}/query?${new URLSearchParams({ where, outFields: US_FIELDS, returnGeometry: "true", outSR: "4326", orderByFields: "FireDiscoveryDateTime DESC", resultRecordCount: "12", f: "json" })}`);
+  const recent = await getJSON(`${url}/query?${new URLSearchParams({ where, outFields: US_FIELDS, returnGeometry: "true", outSR: "4326", orderByFields: "FireDiscoveryDateTime DESC", resultRecordCount: "40", f: "json" })}`);
   const a = st.features?.[0]?.attributes || {};
   return { year: y, n: a.n || 0, size: a.ac || 0, big: (big.features || []).map(usMap), recent: (recent.features || []).map(usMap) };
 }, ctx); };
@@ -223,7 +225,10 @@ function fireNeed(ctx) {
   const key = `${ctx.place.id}|${parts.map((p) => `${p.v}:${p.err ? 1 : 0}`).join(",")}`;
   if (fireMemo.get(ctx.place.id)?.key === key) return fireMemo.get(ctx.place.id).d;
   const now = Date.now(), wk = now - 7 * 864e5;
-  const all = main.data.map((f) => ({ ...f, km: f.ll ? km(f.ll, ctx.place.ll) : null }));
+  const raw = main.data.map((f) => ({ ...f, km: f.ll ? km(f.ll, ctx.place.ll) : null }));
+  // US: an incident with no size reported (or a discovery size under an acre) is a dispatch record, not yet a fire: LA County
+  // logs every brush call as one (27 of California's 33 "active" wildfires on 2026-11-27). Counted aside; a real fire gets a size within hours
+  const all = us ? raw.filter((f) => f.sized) : raw, unsized = raw.length - all.length;
   const burning = all.filter((f) => f.status !== "Out" && f.status !== "Contained");
   const by = (s) => all.filter((f) => f.status === s).length;
   const nearest = burning.filter((f) => f.km != null).sort((a, b) => a.km - b.km)[0] || null;
@@ -247,8 +252,8 @@ function fireNeed(ctx) {
   } else {
     const [, per, yr, rf] = parts;
     const big = burning.filter((f) => (f.size || 0) >= 100);
-    d = { bc: false, prov, all, burning, nearest, newWeek, season: yr.data ? { year: yr.data.year, n: yr.data.n, size: yr.data.size, unit: "ac" } : null, big: yr.data?.big || [],
-      latest: (yr.data?.recent || all).filter((f) => f.start).sort(byStart).slice(0, 14), perims: per.data, redflag: rf.data || [], rfErr: !!rf.err,
+    d = { bc: false, prov, all, unsized, burning, nearest, newWeek, season: yr.data ? { year: yr.data.year, n: yr.data.n, size: yr.data.size, unit: "ac" } : null, big: yr.data?.big || [],
+      latest: (yr.data?.recent || all).filter((f) => f.start && f.sized).sort(byStart).slice(0, 14), perims: per.data, redflag: rf.data || [], rfErr: !!rf.err,
       counts: [["Active (not contained)", burning.length], ["Over 100 acres", big.length], ["Contained", by("Contained")]],
       // long-running summer fires sit at 90-95 % for months: only a large fire from the past month, or a new one this week, makes it "active"
       quiet: !big.some((f) => f.start && +f.start >= now - 30 * 864e5) && !bigNew.length, offseason: false, src: "NIFC WFIGS" };
@@ -266,9 +271,9 @@ function fireHeadline(d) {
     return d.quiet ? `${d.offseason ? "Fire season (April–October) is over and it's quiet" : "Quiet"}: no wildfires out of control in ${nm}${held + uc ? `; ${held + uc} ${held + uc === 1 ? "is" : "are"} being held or under control` : ""}${nw ? `, and ${nw} new fire${nw === 1 ? "" : "s"} started this past week` : ", and none started this past week"}.`
       : `${ooc} wildfire${ooc === 1 ? "" : "s"} out of control in ${nm}, ${held} being held, ${uc} under control. ${d.newWeek.length} started in the past week.`;
   }
-  const old = d.counts[1][1];
-  return d.quiet ? `Quiet: no large wildfire has started in ${nm} in the past month${old ? `; ${old} older large fire${old === 1 ? " is" : "s are"} not yet declared contained` : ""}${d.newWeek.length ? `, and ${d.newWeek.length} small fire${d.newWeek.length === 1 ? " was" : "s were"} reported this past week` : ""}.`
-    : `${d.burning.length} wildfire${d.burning.length === 1 ? "" : "s"} not yet contained in ${nm}${d.counts[1][1] ? `, ${d.counts[1][1]} over 100 acres` : ""}. ${d.newWeek.length} reported in the past week.`;
+  const old = d.counts[1][1], un = d.unsized ? ` ${d.unsized} dispatch record${d.unsized === 1 ? "" : "s"} with no size reported ${d.unsized === 1 ? "isn't" : "aren't"} counted.` : "";
+  return (d.quiet ? `Quiet: no large wildfire has started in ${nm} in the past month${old ? `; ${old} older large fire${old === 1 ? " is" : "s are"} not yet declared contained` : ""}${d.newWeek.length ? `, and ${d.newWeek.length} small fire${d.newWeek.length === 1 ? " was" : "s were"} reported this past week` : ""}.`
+    : `${d.burning.length} wildfire${d.burning.length === 1 ? "" : "s"} not yet contained in ${nm}${d.counts[1][1] ? `, ${d.counts[1][1]} over 100 acres` : ""}. ${d.newWeek.length} reported in the past week.`) + un;
 }
 const fireCredit = (d) => (d.bc ? "BC Wildfire Service & EMCR (OGL-BC) · fire danger: NRCan CWFIS (OGL-Canada), live" : "NIFC WFIGS (US federal, public domain) · NWS alerts, live");
 
@@ -484,7 +489,7 @@ export function wildfiresDef(h) {
         .map(({ f, ll }) => ({ id: `evac:${f.properties.ORDER_ALERT_NAME}`, level: "warn", href: "#hazard/hazards", title: `Evacuation order, ${f0(km(ll, ctx.place.ll))} km away`,
           body: `${f.properties.EVENT_NAME || "Wildfire"}: ${f.properties.ORDER_ALERT_NAME || ""} (${f.properties.ISSUING_AGENCY || "EMCR"}).` })),
     ],
-    stage: { layout: "map", pane: "none", layers: fireLayers(),
+    stage: { layout: "map", pane: "none", layers: [...fireLayers(), LAH.SPC_LAYER],
       // opens on the place's parent area (Langford → Greater Victoria); the fires cover the whole province / state, which is
       // the shell's default coverage for a province-scale page
       view: parentView,
@@ -503,7 +508,7 @@ export function quakeStage(h) {
   const seg = (ctx) => el("nav", { class: "hz-seg", "aria-label": "Earthquake view" },
     el("a", { href: "#hazard/quakes", "aria-current": world(ctx) ? null : "page" }, `Nearby · ${RING_KM} km`),
     el("a", { href: "#hazard/quakes/world", "aria-current": world(ctx) ? "page" : null }, "Worldwide M6+"));
-  const qRow = (q, ctx) => row(`M${q.mag.toFixed(1)} ${q.place || ""}`, `${ago(+q.t)}${world(ctx) ? "" : ` · ${f0(q.km)} km`}`, { dot: QK_C(q.mag), title: `${d3.timeFormat("%a %b %-d, %-I:%M %p")(q.t)}${q.depth != null ? ` · ${Math.round(q.depth)} km deep` : ""}${q.tsu ? " · USGS tsunami flag set" : ""}` });
+  const qRow = (q, ctx) => row(`M${q.mag.toFixed(1)} ${q.place || ""}`, `${ago(+q.t)}${world(ctx) ? "" : ` · ${f0(q.km)} km`}`, { dot: QK_C(q.mag), title: `${q.shake ? "ShakeAlert early warning sent · " : ""}${d3.timeFormat("%a %b %-d, %-I:%M %p")(q.t)}${q.depth != null ? ` · ${Math.round(q.depth)} km deep` : ""}${q.tsu ? " · USGS tsunami flag set" : ""}` });
   return {
     layout: "map", pane: "none",
     layers: [
@@ -518,7 +523,7 @@ export function quakeStage(h) {
       { id: "qk-near", title: "Earthquakes", icon: "activity", color: "var(--m-quakes, var(--accent))", kind: "circle",
         data: (ctx) => { const d = near(ctx); if (!d) return null;
           return fc(d.qs.map((q) => pt(q.ll, { id: `${+q.t}:${q.mag}`, title: `M${q.mag.toFixed(1)} earthquake`, body: q.place, r: 3 + q.mag * 2, op: 0.85, color: QK_C(q.mag),
-            meta: `${ago(+q.t)} · ${f0(q.km)} km away · ${q.src || "USGS"}` }))); } },
+            meta: `${ago(+q.t)} · ${f0(q.km)} km away${q.shake ? " · ShakeAlert early warning sent" : ""} · ${q.src || "USGS"}` }))); } },
     ],
     // nearby opens on the place's parent area (the 300 km ring reaches further); worldwide shows the planet
     view: (ctx) => (world(ctx) ? { center: [-170, 18], zoom: 1.75 } : parentView(ctx)),
@@ -695,9 +700,11 @@ const S_ORDER = { active: 0, watch: 1, quiet: 2, loading: 3, na: 4 };
 const HEAT_RE = /heat/i, COLD_RE = /arctic outflow|extreme cold|wind chill/i, TROP_RE = /hurricane|tropical storm|typhoon|tropical cyclone/i;
 const patMemo = new Map();
 /** every pattern's card for the place: { cards, grid, bomb, plume, nhc, ao, pt } */
+/** regional Weather Patterns cards (Southern California: Santa Ana Winds); others add theirs here */
+const REGION_CARDS = [LAH.santaAnaCard, monsoonCard];   // a card may also have v(ctx) (redraw key) and hide(ctx) → card ids to drop here
 function patNeed(ctx, h) {
   const g = patGrid(ctx), p = patPoint(ctx), n = nhc(ctx), ao = file("climate/ao.json", ctx), ar = safe(() => h.arEstimate(ctx)), en = safe(() => CL.ensoData(ctx)), al = alertsHere(ctx);
-  const key = `${ctx.place.id}|${g.v}|${p.v}|${n.v}|${ao.data ? 1 : 0}|${ar?.series?.length || 0}:${ar?.err ? 1 : 0}|${en?.e ? 1 : 0}|${al.ok}|${al.list.length}|${Math.floor(Date.now() / 6e5)}`;
+  const key = `${ctx.place.id}|${g.v}|${p.v}|${n.v}|${ao.data ? 1 : 0}|${ar?.series?.length || 0}:${ar?.err ? 1 : 0}|${en?.e ? 1 : 0}|${al.ok}|${al.list.length}|${REGION_CARDS.map((f) => f.v?.(ctx) ?? "").join(",")}|${Math.floor(Date.now() / 6e5)}`;
   if (patMemo.get(ctx.place.id)?.key === key) return patMemo.get(ctx.place.id).d;
   const place = ctx.place.ll, now = Date.now(), wc = isUS(ctx) ? "NWS" : "ECCC";
   const hit = (re) => al.list.find((a) => re.test(a.name));
@@ -760,6 +767,9 @@ function patNeed(ctx, h) {
     cards.push({ id: "heat", name: "Heat Dome", s, key: z != null ? `${Math.round(z / 10)} dam` : "…",
       sub: alert ? `${cap(alert.name)} in effect (${alert.src}).` : pd ? `Highest 500 hPa height in 7 days ${f0(z)} m (a dome: about 5,880 m or more, with heat below); warmest day ${Math.round(tx)} °C.` : "Loading the forecast…",
       src: `Open-Meteo (CC BY 4.0) · ${wc} alerts`, spark: pd ? { v: pd.hourly.geopotential_height_500hPa.map((x) => x ?? NaN), thr: [5880], lo: 5300, tip: "500 hPa height over the place, 7 days" } : null }); }
+
+  // regional cards, each in its own file: a function (ctx) → card or null, with v(ctx) → a version for the memo above
+  for (const f of REGION_CARDS) { const c = safe(() => f(ctx)); if (c) cards.push(c); for (const id of safe(() => f.hide?.(ctx)) || []) { const i = cards.findIndex((x) => x.id === id); if (i >= 0) cards.splice(i, 1); } }
 
   const d = { cards, grid: g.data, gridErr: !!g.err, bomb: bm, plume: pl, mapT: pl ? pl.t : null, nhc: n.data, ao: ao.data, pt: p.data, ar: ar && !ar.err ? ar : null, enso: en && !en.err ? en : null, k: domainOf(ctx) };
   patMemo.set(ctx.place.id, { key, d });
@@ -988,7 +998,8 @@ function patPanels(ctx, h) {
   return [{ id: "pat-status", title: "Pattern Status", place: "left", el: cards },
     { id: "pat-ar", title: "Moisture Transport", place: "right", el: arP },
     { id: "pat-bomb", title: "Pressure Drop", place: "right", el: bombP },
-    { id: "pat-ao", title: "Arctic Oscillation", place: "right", el: aoP }];
+    { id: "pat-ao", title: "Arctic Oscillation", place: "right", el: aoP }]
+    .filter((x) => !({ "pat-ar": "ar", "pat-bomb": "bomb" })[x.id] || d.cards.some((c) => c.id === ({ "pat-ar": "ar", "pat-bomb": "bomb" })[x.id]));   // a region's card may hide AR / bomb (REGION_CARDS)
 }
 
 export function patternsDef(h) {

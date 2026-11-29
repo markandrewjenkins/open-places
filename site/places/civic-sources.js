@@ -17,6 +17,10 @@ const SOURCES = [
   ["nws", "NWS alerts", "Public domain", /api\.weather\.gov/, 30, "live"],
   ["drivebc", "DriveBC Open511 road events", "Open Government Licence – BC", /open511\.gov\.bc\.ca|\/drivebc\//, 15, "live"],
   ["drivebc-cams", "DriveBC highway cameras", "Open Government Licence – BC", /drivebc\.ca\/images|data\/roads\/cams\.json/, 30, "live"],
+  ["caltrans", "Caltrans CWWP2 closures, signs and cameras (District 7)", "Public domain (Caltrans Conditions of Use)", /cwwp2\.dot\.ca\.gov|\/caltrans\/d\d+\.json/, 10, "live"],
+  ["metrobike", "Metro Bike Share station status (GBFS)", "Public feed, no formal licence (credited)", /gbfs\.bcycle\.com\/bcycle_lametro/, 5, "live"],
+  ["spc", "NOAA SPC fire weather outlook", "Public domain", /fire_weather\/SPC_firewx/, 60, "live"],
+  ["faa", "FAA airport status (relay)", "Public domain", /\/faa\/status\.json/, 10, "live"],
   ["bct", "Transit GTFS-Realtime (relay)", "BC Transit open data licence; agency open data", /\/rt\/|\/live\?.*parts=[^&]*transit/, 5, "live"],
   ["gtfs", "Transit timetables (GTFS)", "BC Transit open data licence; agency open data", /data\/blink\/agencies/, 60 * 24 * 8, "data"],
   ["adsb", "adsb.lol aircraft (relay)", "ODbL 1.0", /\/air\/|\/live\?.*parts=[^&]*air/, 5, "live"],
@@ -32,6 +36,11 @@ const SOURCES = [
   ["wfigs", "NIFC WFIGS wildfires", "Public domain (US federal)", /services3\.arcgis\.com\/T4QMspbfLg3qTGWY/, 30, "live"],
   ["nhc", "NOAA NHC / CPHC tropical cyclones", "Public domain", /mapservices\.weather\.noaa\.gov\/tropical/, 60, "live"],
   ["tiles", "OpenFreeMap basemap", "OpenStreetMap contributors, ODbL", /tiles\.openfreemap\.org/, 60 * 24 * 30, "map"],
+  ["toronto", "City of Toronto road restrictions, ferry counts, rinks (relay)", "Open Government Licence – Toronto", /\/toronto\/(roads|ferry|rinks)\.json/, 15, "live"],
+  ["toronto-cams", "City of Toronto traffic cameras", "Open Government Licence – Toronto", /rescucameraimages|data\/toronto\/cams\.json/, 60 * 24 * 30, "data"],
+  ["iwls", "CHS water levels (IWLS)", "Open Government Licence – Canada", /api-iwls\.dfo-mpo\.gc\.ca|\/toronto\/lake\.json/, 15, "live"],
+  ["hydro", "ECCC real-time hydrometric data", "Open Government Licence – Canada", /api\.weather\.gc\.ca\/collections\/hydrometric/, 30, "live"],
+  ["tps", "Toronto Police Service Community Safety Indicators", "Open Government Licence – Ontario", /services\.arcgis\.com\/S9th0jAJ7bqgIRjw/, 60 * 24 * 120, "data"],
   ["data", "Open Places published data", "Each project's sources (see its page)", /\/data\/(?!roads\/cams|blink\/agencies)/, 60 * 24 * 3, "data"],
 ].map(([id, name, licence, re, fresh, kind]) => ({ id, name, licence, re, fresh, kind }));
 const byId = new Map(SOURCES.map((s) => [s.id, s]));
@@ -60,11 +69,12 @@ const MODULE_SOURCES = {
   alerts: ["eccc", "nws", "usgs", "drivebc", "openmeteo", "tsunami"], natalerts: ["eccc", "nws"],
   weather: ["openmeteo", "eccc-radar", "nowcoast", "rainviewer"], air: ["openmeteo-aq"],
   transit: ["gtfs", "bct"], lstops: ["gtfs", "bct"], route95: ["data", "gtfs", "bct"],
-  roads: ["drivebc", "drivebc-cams"], malahat: ["drivebc", "drivebc-cams"], biking: ["data", "openmeteo"], galloping: ["data", "openmeteo"],
-  airtraffic: ["adsb", "data"], waterways: ["ais", "data"], ferries: ["ais"],
+  roads: ["drivebc", "drivebc-cams", "caltrans", "toronto"], ferry: ["toronto", "data"], malahat: ["drivebc", "drivebc-cams"], biking: ["data", "openmeteo"], galloping: ["data", "openmeteo"],
+  airtraffic: ["adsb", "data", "faa"], waterways: ["ais", "data"], ferries: ["ais"],
   quakes: ["usgs", "nrcan"], bigquakes: ["usgs"], tsunami: ["nws", "tsunami"], ar: ["openmeteo"], unusual: ["data", "eccc", "nws"],
-  hazards: ["bcws", "cwfis", "wfigs", "nws"], patterns: ["openmeteo", "nhc", "data", "eccc", "nws"], enso: ["data"], outlook: ["data"],
-  trails: ["bcparks"], lnotices: ["langford"], crime: ["police", "data"], map: ["tiles"],
+  hazards: ["bcws", "cwfis", "wfigs", "nws", "spc"], patterns: ["openmeteo", "nhc", "data", "eccc", "nws"], enso: ["data"], outlook: ["data"],
+  subway: ["bct", "gtfs"], torlake: ["iwls", "hydro"], rinks: ["toronto", "data"], torsafety: ["tps"],
+  labike: ["metrobike"], lasea: ["ais"], trails: ["bcparks"], lnotices: ["langford"], crime: ["police", "data"], map: ["tiles"],
 };
 const sourcesOf = (m) => MODULE_SOURCES[m.id] || ["data"];
 /** the latest successful fetch (ms) among a module's sources, and the short name of that source */

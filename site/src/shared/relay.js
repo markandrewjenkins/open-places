@@ -19,7 +19,7 @@ export function pollRelay(path, onData, { every = 20000, onError } = {}) {
     if (!document.hidden) {
       try {
         const r = await fetch(base + path, { cache: "no-store" });
-        if (!r.ok) throw new Error(`relay ${r.status}`);
+        if (!r.ok) throw Object.assign(new Error(`relay ${r.status}`), { status: r.status });
         onData(await r.json());
       } catch (e) { onError?.(e); }
     }

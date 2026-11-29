@@ -185,6 +185,28 @@ Local pages: start the dev site, then open http://localhost:5173/.
   status changes. Needs a relay redeploy for the shared `/drivebc/` cache (works without it, going direct).
   Optional: email cameraprogram@gov.bc.ca to confirm image redisplay under the OGL-BC.
 
+- [ ] **Open Places: Greater Vancouver** (2026-11-27, /places/?p=metrovan, plan docs/metro-vancouver.md):
+  Transit shows TransLink timetables (route numbers unpadded) and says "live feed needs a key" until the TransLink key
+  is set (below); Vehicle Traffic has City of Vancouver closures and camera links (pictures stay on the City's pages),
+  tidier "Other Roads" names ("Gilbert Road (Richmond)"), no Bus Speeds; the new **Bridges & Tunnels** inset (15
+  crossings, state from DriveBC, highway cameras; click a crossing, click it in the list again to clear); Biking with
+  the Vancouver bike network and **Mobi** bikes and docks live; Unusual Weather uses CHS **Point Atkinson** for king
+  tides (and storm surge once the relay is redeployed). Check the crossing states make sense on a busy day.
+
+- [ ] **Los Angeles live pages** (2026-11-27, docs/metro-los-angeles.md; /places/?p=la): Vehicle Traffic (Caltrans
+  lane closures, 446 camera stills within 40 km with dead ones skipped, freeway message signs grouped by message; click a
+  camera for a larger still), Transit (LA Metro bus + rail timetables, "live feed needs a key"), Bike Share
+  (#getting-around/labike, Metro Bike live), Sea Traffic (#getting-around/lasea, San Pedro Bay; live once the relay is
+  redeployed), Air Traffic's Airport Status panel (FAA), Wildfires without LA County's 0-acre dispatch records, the SPC
+  layer, the Santa Ana Winds card in Weather Patterns (no atmospheric-river card or alert for LA). Add
+  `&relay=http://localhost:8789` with the local relay running to see the closures and FAA status before the redeploy.
+  Check: is "Metro Bike Share, public GBFS feed, no formal licence" acceptable to publish?
+
+- [ ] **Toronto live pages** (2026-11-27, docs/metro-toronto.md; /places/?p=toronto): Vehicle Traffic (City road
+  restrictions and 336 cameras, Quiet to Heavy rating), Subway Status (#getting-around/subway), Island Ferry live counts,
+  Lake & Rivers (#hazard/torlake), Ice Rinks (#lifestyle/rinks), Public Safety (#civic/torsafety). Add
+  `&relay=http://localhost:8791` with the local relay running to see the relay routes before the redeploy.
+
 ## Read and tick
 - [ ] [docs/data-limits.md](data-limits.md): freshness and licence for every source. (Commercial use doesn't matter:
   no ads or sales planned.)
@@ -194,6 +216,17 @@ Local pages: start the dev site, then open http://localhost:5173/.
 - [ ] [docs/golf-mapping-kit.md](golf-mapping-kit.md): map the missing holes in OpenStreetMap when you have time.
 
 ## Your actions
+- [ ] **Relay redeploy (Toronto):** the new `workers/bct-relay/src/toronto.js` (/toronto/roads, ferry, rinks and lake)
+  and its one route line in `src/index.js` need `npx.cmd wrangler deploy` in `workers/bct-relay`. Until then Toronto's
+  road restrictions and rink notices show the published snapshot (tagged Data) and the ferry has no live counts.
+- [ ] **Toronto snapshots:** run `python -m pipelines.toronto.live` now and then (cameras and rink locations change
+  rarely; the road and rink snapshots are only a fallback once the relay is deployed).
+- [ ] **TransLink developer key (Greater Vancouver live transit):** register at developer.translink.ca (free; accept
+  TransLink's Open API terms), copy the API key, then in `workers/bct-relay` run `npx.cmd wrangler secret put
+  TRANSLINK_API_KEY` (paste it there, nowhere else) and redeploy. The relay spends at most 980 of the key's 1,000 daily
+  calls; the page goes live on its own within 10 minutes.
+- [ ] **Relay redeploy (Greater Vancouver):** the `metrovan` hub set, TransLink's budgeted source and `/chs/surge.json`
+  need `npx.cmd wrangler deploy` in `workers/bct-relay`.
 - [ ] **Cloudflare relay:** create a free Cloudflare account, then run `npx wrangler login` and
   `npx wrangler deploy --config workers/bct-relay/wrangler.toml`. Send Claude the URL it prints.
 - [ ] **Always-on machine:** decide between an old laptop (free; set a battery charge limit) and a Raspberry Pi 5

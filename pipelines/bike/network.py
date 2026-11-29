@@ -1,6 +1,9 @@
-"""Greater Victoria's bike network from OpenStreetMap (ODbL), classified for the Open Places Biking map.
+"""A region's bike network from OpenStreetMap (ODbL), classified for the Open Places Biking map.
 
-  python -m pipelines.bike.network          # → site/public/data/bike/crd.json (built once; rerun to refresh)
+  python -m pipelines.bike.network              # Greater Victoria → site/public/data/bike/crd.json (built once; rerun to refresh)
+  python -m pipelines.bike.network vancouver    # Greater Vancouver's core → site/public/data/bike/vancouver.json
+
+Regions (REGIONS below): crd (Sooke to Sidney) and vancouver (Vancouver, Burnaby, the North Shore and north Richmond).
 
 Overpass, tiled and cached (pipelines/common/osm.py: one tile every few seconds, cached under data/bike/raw). Classes, first
 match wins:
@@ -27,7 +30,14 @@ from pipelines.common.osm import fetch_tiled
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "site" / "public" / "data" / "bike"
 CACHE = ROOT / "data" / "bike" / "raw"
-BBOX = (48.30, -123.80, 48.72, -123.25)          # south, west, north, east: Sooke to Sidney, Metchosin to Oak Bay
+# region → (bbox south, west, north, east; the named multi-use trails; the output file; the name in the file's "about")
+REGIONS = {
+    "crd": ((48.30, -123.80, 48.72, -123.25), r"Galloping Goose|Lochside|E ?& ?N|Rail Trail", "crd.json", "Greater Victoria"),
+    "vancouver": ((49.13, -123.27, 49.37, -122.88),
+                  r"Seawall|Seaside Greenway|Arbutus Greenway|Central Valley Greenway|Spirit Trail|BC Parkway|Ridgeway|Greenway|Rail Trail",
+                  "vancouver.json", "Greater Vancouver's core (Vancouver, Burnaby, the North Shore, north Richmond)"),
+}
+BBOX = REGIONS["crd"][0]
 
 LANE = r"^(lane|opposite_lane)$"
 TRACK = r"^(track|opposite_track)$"
@@ -38,12 +48,12 @@ WAYS = "".join([
     *[f'way["{k}"~"^(lane|opposite_lane|track|opposite_track|shared_lane|share_busway|opposite_share_busway)$"]({{bbox}});' for k in SIDES],
     'way["highway"~"^(path|footway|track|bridleway|pedestrian)$"]["bicycle"="designated"]({bbox});',
     'way["bicycle_road"="yes"]({bbox});', 'way["cyclestreet"="yes"]({bbox});',
-    'way["name"~"Galloping Goose|Lochside|E&N|E & N"]["highway"]({bbox});',
+    'way["name"~"{trails}"]["highway"]({bbox});',
     'node["amenity"~"^(bicycle_parking|bicycle_repair_station)$"]({bbox});',
     'way["amenity"="bicycle_parking"]({bbox});',
 ])
 RELS = 'relation["route"="bicycle"]({bbox});'
-TRAIL_NAME = re.compile(r"Galloping Goose|Lochside|E ?& ?N|Rail Trail", re.I)
+TRAIL_NAME = re.compile(REGIONS["crd"][1], re.I)
 SKIP_HW = {"construction", "proposed", "abandoned", "platform", "steps", "corridor"}
 
 
@@ -104,17 +114,24 @@ def length_km(pts) -> float:
     return sum(math.hypot((pts[i][0] - pts[i - 1][0]) * kx, (pts[i][1] - pts[i - 1][1]) * ky) for i in range(1, len(pts)))
 
 
-def main() -> int:
-    print("bike network (Overpass, tiled)…", flush=True)
-    data = fetch_tiled(WAYS, BBOX, CACHE / "ways", out="geom", recurse=False)
-    rels = fetch_tiled(RELS, BBOX, CACHE / "rels", out="body", recurse=False)
+def main(region: str = "crd") -> int:
+    global BBOX, TRAIL_NAME
+    if region not in REGIONS:
+        print(f"unknown region {region!r}: one of {', '.join(REGIONS)}"); return 2
+    BBOX, trails, fname, label = REGIONS[region]
+    TRAIL_NAME = re.compile(trails, re.I)
+    cache = CACHE if region == "crd" else CACHE / region
+    ways = WAYS.replace("{trails}", trails.replace(" ?& ?", "&").replace("\\", "\\\\"))
+    print(f"bike network, {region} (Overpass, tiled)…", flush=True)
+    data = fetch_tiled(ways, BBOX, cache / "ways", out="geom", recurse=False)
+    rels = fetch_tiled(RELS, BBOX, cache / "rels", out="body", recurse=False)
     route_ways = {m["ref"] for r in rels["elements"] if r["type"] == "relation" and r.get("tags", {}).get("network") in ("lcn", "rcn", "ncn")
                   for m in r.get("members", []) if m["type"] == "way"}
     # the route streets themselves (ways in those relations that the first query didn't bring): one more tiled pass
     have = {e["id"] for e in data["elements"] if e["type"] == "way"}
     missing = sorted(route_ways - have)
     if missing:
-        extra = fetch_tiled("way(id:" + ",".join(map(str, missing)) + ")({bbox});", BBOX, CACHE / f"route_{len(missing)}", out="geom", recurse=False)
+        extra = fetch_tiled("way(id:" + ",".join(map(str, missing)) + ")({bbox});", BBOX, cache / f"route_{len(missing)}", out="geom", recurse=False)
         data["elements"] += extra["elements"]
     lines, parking, repair, km = [], [], [], {}
     seen = set()
@@ -148,7 +165,7 @@ def main() -> int:
     lons = [p[0] for x in lines for p in x["g"]]; lats = [p[1] for x in lines for p in x["g"]]
     doc = {
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "about": "Greater Victoria's bike network from OpenStreetMap, classified as multi-use trails, protected (separated) lanes, "
+        "about": f"{label}: the bike network from OpenStreetMap, classified as multi-use trails, protected (separated) lanes, "
                  "painted lanes and shared or quiet routes; bike parking and repair stations. Built by pipelines/bike/network.py.",
         "credit": "© OpenStreetMap contributors (ODbL 1.0)",
         "bbox": [min(lons), min(lats), max(lons), max(lats)] if lines else None,
@@ -156,7 +173,7 @@ def main() -> int:
         "lines": lines, "parking": parking, "repair": repair,
     }
     OUT.mkdir(parents=True, exist_ok=True)
-    f = OUT / "crd.json"
+    f = OUT / fname
     f.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
     print(f"  {len(lines)} ways ({', '.join(f'{k} {v:.0f} km' for k, v in sorted(km.items()))}), {len(parking)} parking, {len(repair)} repair stations;"
           f" wrote {f.relative_to(ROOT)} ({f.stat().st_size / 1024:,.0f} KB)", flush=True)
@@ -164,4 +181,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(*sys.argv[1:2]))

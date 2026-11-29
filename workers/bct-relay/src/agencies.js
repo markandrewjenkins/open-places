@@ -8,6 +8,9 @@
 //   ttl:   seconds an upstream copy is reused (≥ 15)
 //   big:   true when trip updates are too heavy to decode inside Workers Free's 10 ms CPU budget: the relay only
 //          passes those through (trips.pb) and the page decodes them
+//   budget: true when the key caps requests a day (TransLink): fetched only by the hub, on a daily ledger (translink.js)
+
+import { TRANSLINK } from "./translink.js";   // TransLink: keyed (TRANSLINK_API_KEY) and capped at 1,000 calls a day
 
 const BCT = (op) => ({
   vehicles: `https://bct.tmix.se/gtfs-realtime/vehicleupdates.pb?operatorIds=${op}`,
@@ -26,6 +29,8 @@ const BCT_SYSTEMS = {
   "williams-lake": 33, quesnel: 32, "prince-george": 22, smithers: 31, skeena: 26, "prince-rupert": 23, "fort-st-john": 28,
   "dawson-creek": 27,
 };
+
+const SWIFTLY_METRO = "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro), real-time through Swiftly. Not endorsed by Metro.";
 
 export const AGENCIES = {
   ...Object.fromEntries(Object.entries(BCT_SYSTEMS).map(([id, op]) => [id, {
@@ -62,4 +67,38 @@ export const AGENCIES = {
     name: "BART", ttl: 15, credit: "Schedule and real-time data from BART under the BART Developer License Agreement.",
     feeds: { trips: "https://api.bart.gov/gtfsrt/tripupdate.aspx", alerts: "https://api.bart.gov/gtfsrt/alerts.aspx" },
   },
+  // Valley Metro (Phoenix): the URLs take a shared key that the City of Phoenix publishes with its open-data listing
+  // (CC BY). It is read only from the Worker secret VALLEYMETRO_KEY (keyEnv); without it the routes answer 503
+  // { needs_key: true } and the page says so. Trip updates are ~0.5 MB: passed through, decoded in the page.
+  valleymetro: {
+    name: "Valley Metro", ttl: 20, big: true, keyEnv: "VALLEYMETRO_KEY",
+    credit: "Valley Metro GTFS-Realtime, published through the City of Phoenix Open Data portal (CC BY). Not endorsed by Valley Metro.",
+    feeds: { vehicles: "https://mna.mecatran.com/utw/ws/gtfsfeed/vehicles/valleymetro?apiKey={key}", trips: "https://mna.mecatran.com/utw/ws/gtfsfeed/realtime/valleymetro?apiKey={key}",
+      alerts: "https://mna.mecatran.com/utw/ws/gtfsfeed/alerts/valleymetro?apiKey={key}" },
+  },
+  // LA Metro (Los Angeles): GTFS-Realtime through Swiftly (developer.metro.net/api), which needs a key sent as the
+  // Authorization header (keyHeader). Read only from the Worker secret SWIFTLY_API_KEY; without it the routes answer 503
+  // { needs_key: true } and the page shows timetables. Swiftly refreshes vehicles every 5 s and trip updates every 10 s;
+  // the bus fleet is ~2,000 vehicles, so trip updates are passed through (big). Metro's terms: credit Metro, no marks.
+  lametro: {
+    name: "LA Metro Bus", ttl: 20, big: true, keyEnv: "SWIFTLY_API_KEY", keyHeader: "Authorization", credit: SWIFTLY_METRO,
+    feeds: { vehicles: "https://api.goswift.ly/real-time/lametro/gtfs-rt-vehicle-positions", trips: "https://api.goswift.ly/real-time/lametro/gtfs-rt-trip-updates" },
+  },
+  "lametro-rail": {
+    name: "LA Metro Rail", ttl: 20, big: true, keyEnv: "SWIFTLY_API_KEY", keyHeader: "Authorization", credit: SWIFTLY_METRO,
+    feeds: { vehicles: "https://api.goswift.ly/real-time/lametro-rail/gtfs-rt-vehicle-positions", trips: "https://api.goswift.ly/real-time/lametro-rail/gtfs-rt-trip-updates" },
+  },
+  translink: TRANSLINK,   // Metro Vancouver: hub only (translink.js), never per request (rt.js)
 };
+
+/** extra request headers for an agency whose key goes in a header (Swiftly), else {} (never log these) */
+export const feedHeaders = (a, env = {}) => (a.keyHeader && env[a.keyEnv] ? { [a.keyHeader]: env[a.keyEnv] } : {});
+
+/** an agency feed's upstream URL, with its key from env when it takes one (null when that secret isn't set) */
+export function feedUrl(a, feed, env = {}) {
+  const u = a.feeds[feed]; if (!u) return null;
+  if (!a.keyEnv) return u;
+  const k = env[a.keyEnv]; return k ? u.replace("{key}", encodeURIComponent(k)) : null;
+}
+/** the URL without its key: a safe cache key and log line */
+export const feedKey = (a, feed) => a.feeds[feed]?.replace(/apiKey=\{key\}/, "apiKey=");

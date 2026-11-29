@@ -1338,13 +1338,111 @@
    "static_only": false,
    "built": "2026-11-17T00:16+00:00"
   },
+  "valleymetro": {
+   "name": "Valley Metro",
+   "operator": "Valley Metro",
+   "credit": "Valley Metro GTFS from the City of Phoenix Open Data portal, Open Data Commons Attribution License. Not endorsed by Valley Metro.",
+   "terms": "https://www.phoenixopendata.com/dataset/valley-metro-bus-schedule",
+   "tz": "America/Phoenix",
+   "version": "GTFS_v4.5_20260914",
+   "feed_start": "20261026",
+   "feed_end": "20270124",
+   "bbox": [
+    -112.346,
+    33.276,
+    -111.684,
+    33.684
+   ],
+   "routes": 112,
+   "stops": 8009,
+   "modes": [
+    "bus",
+    "tram"
+   ],
+   "days": {
+    "weekday": "2026-12-03",
+    "sat": "2026-12-05",
+    "sun": "2026-12-06"
+   },
+   "bytes": {
+    "network": 86872,
+    "stops": 1184703
+   },
+   "static_only": false,
+   "built": "2026-11-27T23:55+00:00"
+  },
+  "lametro": {
+   "name": "LA Metro Bus",
+   "operator": "LA Metro",
+   "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
+   "terms": "https://developer.metro.net/terms-conditions/",
+   "tz": "America/Los_Angeles",
+   "version": "100b987e73",
+   "feed_start": "20260607",
+   "feed_end": "20261212",
+   "bbox": [
+    -118.792,
+    33.738,
+    -118.005,
+    34.313
+   ],
+   "routes": 109,
+   "stops": 11887,
+   "modes": [
+    "bus"
+   ],
+   "days": {
+    "weekday": "2026-12-07",
+    "sat": "2026-11-28",
+    "sun": "2026-11-29"
+   },
+   "bytes": {
+    "network": 105514,
+    "stops": 1774943
+   },
+   "static_only": false,
+   "built": "2026-11-27T23:59+00:00"
+  },
+  "lametro-rail": {
+   "name": "LA Metro Rail",
+   "operator": "LA Metro",
+   "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
+   "terms": "https://developer.metro.net/terms-conditions/",
+   "tz": "America/Los_Angeles",
+   "version": "b0b807491c",
+   "feed_start": "",
+   "feed_end": "",
+   "bbox": [
+    -118.485,
+    33.768,
+    -117.761,
+    34.159
+   ],
+   "routes": 6,
+   "stops": 114,
+   "modes": [
+    "subway",
+    "tram"
+   ],
+   "days": {
+    "weekday": "2026-11-27",
+    "sat": "2026-11-28",
+    "sun": "2026-11-29"
+   },
+   "bytes": {
+    "network": 7649,
+    "stops": 26588
+   },
+   "static_only": false,
+   "built": "2026-11-27T23:59+00:00"
+  },
   "translink": {
    "name": "TransLink",
    "operator": "TransLink",
    "credit": "Route and arrival data used in this product or service is provided by permission of TransLink. TransLink assumes no responsibility for the accuracy or currency of the Data used in this product or service.",
    "terms": "https://www.translink.ca/about-us/doing-business-with-translink/app-developer-resources/gtfs/gtfs-data",
    "tz": "America/Vancouver",
-   "version": "26SEP_20261120",
+   "version": "26SEP_20261127",
    "feed_start": "20260907",
    "feed_end": "20270103",
    "bbox": [
@@ -1354,7 +1452,7 @@
     49.37
    ],
    "routes": 238,
-   "stops": 8747,
+   "stops": 8748,
    "modes": [
     "bus",
     "ferry",
@@ -1362,18 +1460,18 @@
     "subway"
    ],
    "days": {
-    "weekday": "2026-11-20",
-    "sat": "2026-11-21",
-    "sun": "2026-11-22"
+    "weekday": "2026-11-27",
+    "sat": "2026-12-05",
+    "sun": "2026-11-29"
    },
    "bytes": {
-    "network": 201814,
-    "stops": 1691964
+    "network": 201757,
+    "stops": 1692381
    },
    "static_only": true,
-   "built": "2026-11-20T22:07+00:00"
+   "built": "2026-11-28T00:04+00:00"
   }
  },
- "generated": "2026-11-24T23:37+00:00",
+ "generated": "2026-11-28T00:04+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }

@@ -29,4 +29,11 @@ export const SETS = Object.fromEntries(CRD.map(([id, name, [lon, lat]]) => [id, 
 }]));
 SETS.victoria = { ...SETS.crd };   // alias: "victoria" = Greater Victoria
 
+// Greater Vancouver (one set, no municipalities yet). Air: the Air Traffic page's 70 nm view around 49.25, -123.10 sits
+// ~24 nm from the pnw zone's centre, so it is cut from that zone's one snapshot (no extra adsb.lol calls). Ships: the
+// salish area holds Burrard Inlet, English Bay and the Fraser mouth. Roads: the place's own 0.5°-snapped DriveBC box
+// (civic-mod-roads.js boxFor), one poll a minute while watched instead of one per viewer. Transit: TransLink, keyed
+// and capped at 1,000 calls a day (translink.js): an empty needs_key body until the TRANSLINK_API_KEY secret exists.
+SETS.metrovan = { name: "Greater Vancouver", region: "Greater Vancouver", ll: [-123.12, 49.26], transit: "translink", air: [49.25, -123.1, 72], ais: "salish", roads: "-124.5,48.5,-122,50" };
+
 export const PARTS = ["transit", "alerts", "air", "ais", "roads"];

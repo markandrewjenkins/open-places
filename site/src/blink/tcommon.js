@@ -37,7 +37,7 @@ export const T = {
   ctx: null,
 };
 export const spotlightOn = () => !!T.region.spotlight && (!T.place || SPOTLIGHT_PLACES.has(T.place));
-export const live = () => T.region.live;       // "rt" | "trips" | "static"
+export const live = () => (T.keyWait ? "static" : T.region.live);       // "rt" | "trips" | "static" (a keyed feed not yet served: static)
 export const agencies = () => T.region.agencies;
 export const tz = () => T.region.tz;
 export const now = () => localNow(T.region.tz);
@@ -53,7 +53,8 @@ export function loadCore() {
     T.index = index;
     // a spot outside the chosen region (Open Places "anywhere") switches to the region that covers it, if any
     const place = Q.get("place");
-    if (!Q.get("region") && place && UNCOVERED[place]) T.uncovered = UNCOVERED[place];
+    if (T.fixed) { /* Open Places chose the region for its place (useRegion): keep it */ }
+    else if (!Q.get("region") && place && UNCOVERED[place]) T.uncovered = UNCOVERED[place];
     else if (T.at && !Q.get("region") && !(place && regionForPlace(place))) {
       const r = regionAt(index, T.at.lon, T.at.lat);
       if (r) T.region = r; else T.uncovered = `No open transit feed is wired for ${T.atName || "this spot"} yet.`;
@@ -135,8 +136,15 @@ export function startVehicles() {
       window.dispatchEvent(new CustomEvent("transit-live"));
       T.ctx?.repaint?.();
     };
-    const fail = (e) => { T.vehErr = e; T.vehLoaded = true; window.dispatchEvent(new CustomEvent("transit-live")); T.ctx?.repaint?.(); };
-    const old = () => pollRelay(`/rt/${a}/vehicles.json`, got, { every: 20000, onError: fail });
+    let stop = null;
+    const fail = (e) => {
+      T.vehErr = e; T.vehLoaded = true;
+      // a keyed feed (regions.js `key`) the relay can't serve yet: 503 = its secret isn't set, 404 = the relay doesn't
+      // know the agency yet (not redeployed). Stop asking and show the timetable with the region's `missing` note.
+      if (T.region.key && keyBlocked(e)) { T.keyWait = true; stop?.(); }
+      window.dispatchEvent(new CustomEvent("transit-live")); T.ctx?.repaint?.();
+    };
+    const old = () => (stop = pollRelay(`/rt/${a}/vehicles.json`, got, { every: 20000, onError: fail }));
     const set = hubSet(a);
     const s = set ? livePart(set, "transit", { onData: got, onError: fail, fallback: old }).stop : old();
     if (s) pollers.push(s);
@@ -151,20 +159,42 @@ export const allVehicles = () => [...T.veh.values()].flat();
 // ------------------------------------------------------------------ alerts (on load, then every 2 minutes)
 let alertsT = 0;
 export function loadAlerts() {
-  if (live() === "static" || !hasRelay()) { T.alertsLoaded = true; return Promise.resolve(); }
+  if (live() === "static" || !hasRelay() || T.keyWait) { T.alertsLoaded = true; return Promise.resolve(); }
   clearTimeout(alertsT);
   return Promise.all(agencies().map((a) => (a === "victoria" && hubAlerts.data ? Promise.resolve(hubAlerts.data) : fetchAlerts(a)).then((j) => j.alerts.map((x) => ({ ...x, agency: a,
     rs: (x.route_ids || []).map((rid) => routeOf(a, rid)).filter(Boolean) }))))).then((ls) => {
     const t = Date.now() / 1000;
     T.alerts = ls.flat().filter((x) => !x.periods?.length || x.periods.some((p) => (!p.start || p.start <= t + 86400) && (!p.end || p.end >= t)));
     T.alertsAt = new Date(); T.alertsErr = null;
-  }, (e) => { T.alertsErr = e; }).finally(() => {
+  }, (e) => { T.alertsErr = e; if (T.region.key && keyBlocked(e)) T.keyWait = true; }).finally(() => {
     T.alertsLoaded = true;
-    alertsT = setTimeout(() => { if (!document.hidden) loadAlerts().then(() => T.ctx?.repaint?.()); }, 120000);
+    if (!T.keyWait) alertsT = setTimeout(() => { if (!document.hidden) loadAlerts().then(() => T.ctx?.repaint?.()); }, 120000);
     T.ctx?.refresh?.();
   });
 }
 export const alertActive = (x) => { const t = Date.now() / 1000; return !x.periods?.length || x.periods.some((p) => (!p.start || p.start <= t) && (!p.end || p.end >= t)); };
+
+/** a relay error that means "this keyed feed isn't available yet" (secret not set, or agency not deployed) */
+export const keyBlocked = (e) => !!e && (e.status === 503 || e.status === 404);
+
+// ------------------------------------------------------------------ Open Places: one region per place
+// The shell shows many places in one page, so the region is not fixed at load: useRegion() points the shared state at
+// the place's region (or at none: then nothing is loaded, drawn or polled, and `T.uncovered` says why), stopping the old
+// region's polls and dropping its network, fleet and alerts. Returns true when the region changed.
+export function useRegion(r, { place = null, at = null, name = null, why = null, center: c = null } = {}) {
+  const reg = r || { id: "none", name: name || "this place", short: name || "", group: "", agencies: [], live: "static", tz: "UTC", places: [], center: c };
+  T.fixed = true;
+  if (coreP && T.region.id === reg.id) { T.place = place; return false; }
+  for (const s of pollers.splice(0)) s?.();
+  hubAlerts.h?.stop?.(); hubAlerts.h = null; hubAlerts.data = null;
+  clearTimeout(alertsT);
+  coreP = null; stopsP = null;
+  Object.assign(T, { region: reg, place, uncovered: r ? null : (why || `No open transit feed is wired for ${name || "this place"} yet.`), at: r ? at : null, atName: name,
+    nets: [], stops: [], alerts: [], alertsAt: null, alertsErr: null, alertsLoaded: !r, vehAsOf: null, vehErr: null, vehLoaded: !r, keyWait: false, point: null });
+  T.veh.clear(); T.hist.clear();
+  window.dispatchEvent(new CustomEvent("transit-region"));
+  return true;
+}
 
 // ------------------------------------------------------------------ small UI bits
 /** a route badge in the route's own colour (its text colour, else white/ink by contrast) */
@@ -185,7 +215,7 @@ export const ago = (d) => { if (!d) return "–"; const s = Math.round((Date.now
 export const clockOf = (d) => (d ? d.toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone: tz() }).replace(/\s?a\.m\./, " am").replace(/\s?p\.m\./, " pm") : "–");
 export const regionsGrouped = () => d3.groups(REGIONS, (r) => r.group);
 export function liveNote() {
-  if (live() === "static") return T.region.missing || "Timetables only: no open live feed here.";
+  if (live() === "static" || T.keyWait) return T.region.missing || "Timetables only: no open live feed here.";
   if (!hasRelay()) return "Live data needs the relay, which isn't configured on this copy of the page.";
   return T.region.missing || "";
 }

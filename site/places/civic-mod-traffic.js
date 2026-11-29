@@ -77,6 +77,7 @@ export function busSummary(ctx) {
 const kmh = (v) => `${Math.round(v)} km/h`;
 export const BUS_TRAFFIC = {
   id: "bustraffic", title: "Bus speeds", icon: "bus", color: "var(--live)", kind: "line", optional: true,
+  when: (ctx) => busPlace(ctx),   // Greater Victoria only: no chip on other places' Vehicle Traffic pages
   start: (ctx, redraw) => {
     if (!busPlace(ctx)) return null;
     let seen = -1;

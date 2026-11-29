@@ -8,6 +8,10 @@ import { roads, quakes, crime, ferries, airtraffic, transit, route95, trails, ma
 import * as R from "./civic-mod-roads.js";
 import * as TRF from "./civic-mod-traffic.js";   // Traffic: bus-speed colouring, camera buttons, the Malahat inset
 import * as RS from "./civic-mod-roadsigns.js";   // road-event signs (works, closure, incident, conditions) by severity
+import * as TO from "./civic-mod-toronto.js";   // Toronto Vehicle Traffic: City road restrictions and cameras
+import * as VR from "./civic-mod-vancouver-roads.js";   // Greater Vancouver Vehicle Traffic: City closures and camera links
+import * as CT from "./civic-mod-la-roads.js";   // Los Angeles Vehicle Traffic: Caltrans closures, cameras and message signs
+import * as AZR from "./civic-mod-phoenix-roads.js";   // Arizona: AZ511 events and cameras (relay, AZ511_KEY)
 import maplibregl from "maplibre-gl";
 import { addAirLayers, aircraftCard, idOf } from "../src/air/layer.js";
 import { callsign } from "../src/air/feed.js";
@@ -71,7 +75,7 @@ L.warnings = { id: "warnings", title: "Weather warnings", icon: "alert", color: 
   } };
 
 const evType = (e) => cap(String(e.event_type || "event").toLowerCase().replaceAll("_", " "));
-L.roads = { id: "roads", title: "Road events", icon: "car", color: "var(--m-roads, var(--accent))", kind: "icon", images: RS.signImages, iconSize: RS.SIGN_SIZE, optional: true,
+L.roads = { id: "roads", when: isBC, title: "Road events", icon: "car", color: "var(--m-roads, var(--accent))", kind: "icon", images: RS.signImages, iconSize: RS.SIGN_SIZE, optional: true,
   data: (ctx) => {
     if (!isBC(ctx)) return null;
     const c = R.drivebcEvents(ctx, () => isBC(ctx)); if (!c.data) return null;
@@ -85,7 +89,7 @@ L.roads = { id: "roads", title: "Road events", icon: "car", color: "var(--m-road
 
 const camSites = new Map();
 // highway cameras: round camera buttons (civic-mod-traffic.js camImage); a click opens the live picture in a popup
-L.cams = { id: "cams", title: "Cameras", icon: "camera", color: "var(--ink)", kind: "icon", image: TRF.camImage, iconSize: TRF.CAM_SIZE, optional: true,
+L.cams = { id: "cams", when: isBC, title: "Cameras", icon: "camera", color: "var(--ink)", kind: "icon", image: TRF.camImage, iconSize: TRF.CAM_SIZE, optional: true,
   data: (ctx) => {
     if (!isBC(ctx)) return null;
     const list = R.camList(ctx); if (!list?.cams) return null;
@@ -208,7 +212,7 @@ export const STAGES = {
   // the whole region's network and fleet; a town's page opens on the town (pan for the rest), a region on its core
   transit: { layout: "map", custom: transitLayer("transit"), view: (ctx) => (ctx.place.level === "muni" ? null : metroView()(ctx)), panels: transitPanels("transit") },
   // Traffic: bus speeds on the West Shore's bus corridors, DriveBC events and camera buttons (civic-mod-traffic.js)
-  roads: { layout: "map", layers: ["warnings", "bustraffic", TRF.BUS_VIEW, "roads", "cams"], wide: true, view: TRF.trafficView, panels: (ctx) => [TRF.busPanel(ctx)].filter(Boolean), coverage: TRF.trafficCoverage },
+  roads: { layout: "map", layers: ["warnings", "bustraffic", TRF.BUS_VIEW, "roads", "cams", ...TO.torRoadsLayers(), ...CT.LAYERS, ...AZR.LAYERS, VR.CLOSURES, VR.WEBCAMS], wide: true, view: (ctx) => CT.view(ctx) || TO.torView(ctx) || TRF.trafficView(ctx), panels: (ctx) => [TRF.busPanel(ctx), TO.torRoadsPanel(ctx)].filter(Boolean), coverage: (ctx) => CT.coverage(ctx) || TRF.trafficCoverage(ctx) },
   // the Malahat Corridor inset: the map on Hwy 1 to Mill Bay, only the corridor's events and cameras, compact panels
   malahat: { layout: "map", pane: "none", layers: ["bustraffic", TRF.MAL_LABELS, TRF.MAL_EVENTS, TRF.MAL_CAMS], view: TRF.malView, panels: TRF.malPanels, coverage: TRF.malCoverage },
   // Route 95 Spotlight (an inset of Transit): the same map fitted to Route 95's corridor, compact panels, no chart pane

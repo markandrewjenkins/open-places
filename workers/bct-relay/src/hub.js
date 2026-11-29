@@ -10,7 +10,8 @@
 //                               fast=air in the last 60 s, stretched to fit
 //                               its daily budget; city: 60 s (airzones.js)
 //   budget:adsb                 none: the day's adsb.lol call counts per pool (zones, cities), taken before every call
-//   ais:<area>                  one persistent websocket; housekeeping 60 s    aisstream.io (ais.js), reconnects with backoff
+//   ais:all                     one persistent websocket for every AIS area     aisstream.io (ais.js), reconnects with backoff
+//                               (its subscription lists every box); housekeeping 60 s
 //   roads:<bbox>                60 s                                          DriveBC Open511 (cams.js)
 //
 // A source wakes on its first request and sleeps (no more alarms; the websocket closes) once nothing has asked for it for
@@ -52,13 +53,14 @@
 // when), and each /live answer for LIVE_CACHE_S, so a burst of viewers costs one DO request per source per clock.
 
 import { decodeFeed } from "./gtfsrt.js";
-import { AGENCIES } from "./agencies.js";
+import { AGENCIES, feedUrl, feedHeaders } from "./agencies.js";
 import { vehicles as decodeVehicles, alerts as decodeAlerts, parseBbox } from "./rt.js";
 import { snapPoint, fetchPoint, adsbKey, AIR_CREDIT } from "./air.js";
 import { AIR_SOURCES, COVER_NOTE, coverFor, budgets, everyFor, Ledger, packAir, unpackAir, within, utcDay, nextUtcMidnight } from "./airzones.js";
-import { AIS_AREAS, AIS_CREDIT, openWS, subscription, mergeMessage, snapshot as aisSnapshot } from "./ais.js";
+import { AIS_AREAS, AIS_ALL, AIS_CREDIT, allBoxes, cutArea, openWS, subscription, mergeMessage, snapshot as aisSnapshot } from "./ais.js";
 import { box as drivebcBox, fetchEvents } from "./cams.js";
 import { SETS, PARTS } from "./sets.js";
+import { pollBudgeted, tlClock } from "./translink.js";   // TransLink: a daily-capped key, polled on its own ledger
 
 const CLOCK_S = { transit: 20, alerts: 60, air: 30, airFast: 10, ais: 60, roads: 60 };   // ais: housekeeping alarm + edge cache of its snapshot
 const FAST_HOLD_MS = 60000;        // fast=air keeps the 10 s clock this long after the last request asking for it
@@ -82,14 +84,15 @@ const nowS = () => Math.floor(Date.now() / 1000);
 export function parseKey(key) {
   const [kind, arg] = String(key || "").split(/:(.*)/s);
   if (kind === "transit" && AGENCIES[arg]) return { key, kind, agency: arg };
-  if (kind === "ais" && AIS_AREAS[arg]) return { key, kind, area: arg };
+  if (kind === "ais" && arg === AIS_ALL) return { key, kind, area: arg };   // the one socket for every area (ais.js AIS_AREAS)
   if (kind === "roads" && drivebcBox(arg) === arg) return { key, kind, bbox: arg };
   if (kind === "air" && Object.hasOwn(AIR_SOURCES, arg || "")) return { key, ...AIR_SOURCES[arg], kind, src: AIR_SOURCES[arg].kind };
   if (key === BUDGET_KEY) return { key, kind: "budget" };
   return null;
 }
+const AIS_KEY = `ais:${AIS_ALL}`;   // the one AIS source: every set and /ais/<area>.json read it, cut to their area
 const airKey = (set) => `air:${coverFor(...set.air)?.id}`;   // a set's circle sits inside its zone (sets.js)
-const sourceOf = (set, part) => (part === "transit" || part === "alerts" ? `transit:${set.transit}` : part === "air" ? airKey(set) : part === "ais" ? `ais:${set.ais}` : part === "roads" ? `roads:${set.roads}` : null);
+const sourceOf = (set, part) => (part === "transit" || part === "alerts" ? `transit:${set.transit}` : part === "air" ? airKey(set) : part === "ais" ? AIS_KEY : part === "roads" ? `roads:${set.roads}` : null);
 
 // ------------------------------------------------------------------ the Durable Object
 export class LiveHub {
@@ -114,7 +117,8 @@ export class LiveHub {
   }
 
   get idleMs() { return (+this.env.HUB_IDLE_S || IDLE_S) * 1000; }
-  every() { return this.src.kind === "air" ? this.airEvery() : CLOCK_S[this.src.kind]; }
+  every() { return this.src.kind === "air" ? this.airEvery() : this.budgeted() ? tlClock(this) : CLOCK_S[this.src.kind]; }
+  budgeted() { return this.src.kind === "transit" && !!AGENCIES[this.src.agency]?.budget; }   // translink.js
 
   // ---- adsb.lol budget (airzones.js): this source's pool as the budget DO last told it ({ day, used, budget, left }); a
   // zone's clock stretches so the calls left last until 00:00 UTC, a city's stays at 60 s until its pool runs out
@@ -230,6 +234,8 @@ export class LiveHub {
         const r = await this.poll(t);
         this.snap = { ...this.snap, ...r, fetched: Math.floor(t / 1000), tried: t, error: null, last_error: null, via: "hub", budgetOut: false };
         this.until = 0;
+        if (r.error) this.snap.error = r.error;   // a budgeted agency without its key: an empty body, marked so it never reads LIVE
+        if (r.until) this.until = r.until;
         if (this.src.kind === "air") this.airTracks(r.data);
       } catch (e) {
         // an edge location's fresh answer (POST /put) stays good while the DO's own call is refused: keep the reason apart
@@ -286,9 +292,11 @@ export class LiveHub {
 
   async pollTransit(t) {
     const a = AGENCIES[this.src.agency], id = this.src.agency;
+    if (a.budget) return pollBudgeted(this, a, t, { vehicles: decodeVehicles, alerts: decodeAlerts });   // translink.js
     const pb = async (feed) => {
       this.polls++;
-      const up = await fetch(a.feeds[feed], { headers: UA, redirect: "follow" });
+      const u = feedUrl(a, feed, this.env); if (!u) throw Object.assign(new Error(`${feed} needs the ${a.keyEnv} secret`), { status: 503 });
+      const up = await fetch(u, { headers: { ...UA, ...feedHeaders(a, this.env) }, redirect: "follow" });
       if (up.status === 429) throw Object.assign(new Error(`${feed} rate limit (429)`), { status: 429, retryAfter: +up.headers.get("Retry-After") || 60 });
       if (!up.ok) throw Object.assign(new Error(`upstream ${feed} returned ${up.status}`), { status: up.status });
       return new Uint8Array(await up.arrayBuffer());
@@ -323,7 +331,7 @@ export class LiveHub {
   // ---------------------------------------------------------------- AIS: one persistent websocket
   ensureSocket() {
     if (this.ws || this.connecting || Date.now() < this.reconnectAt || this.sleeping) return this.connecting;
-    const key = this.env.AISSTREAM_API_KEY, box = AIS_AREAS[this.src.area];
+    const key = this.env.AISSTREAM_API_KEY, box = allBoxes();   // every area's box on this one socket
     if (!key) return null;
     this.connecting = (async () => {
       try {
@@ -405,8 +413,8 @@ export class LiveHub {
     let parts;
     if (k === "transit") {
       const al = snap.data?.alerts;
-      parts = { transit: part("transit", CLOCK_S.transit, snap.data?.vehicles, snap.fetched, snap.asOf, snap.error),
-        alerts: part("alerts", CLOCK_S.alerts, al, al?.fetched_epoch, al?.as_of_epoch, al ? null : snap.error) };
+      parts = { transit: part("transit", this.budgeted() ? this.every() : CLOCK_S.transit, snap.data?.vehicles, snap.fetched, snap.asOf, snap.error),
+        alerts: part("alerts", this.budgeted() ? tlClock(this, "alerts") : CLOCK_S.alerts, al, al?.fetched_epoch, al?.as_of_epoch, al ? null : snap.error) };
     } else if (k === "air") {
       const out = this.airOut(), every = Math.min(this.every(), REPORT_EVERY_MAX_S), b = this.bud && this.bud.day === utcDay() ? this.bud : null;
       const p = part("air", every, snap.data, snap.fetched, snap.asOf, snap.error);
@@ -499,7 +507,6 @@ function airCut(d, lat, lon, r) {
 /** /air/point.json outside every zone and city */
 const uncoveredBody = (p) => ({ as_of_epoch: nowS(), served_epoch: nowS(), lat: p.lat, lon: p.lon, r_nm: p.r, count: 0, aircraft: [], uncovered: true, stale: false,
   note: COVER_NOTE, zones: Object.values(AIR_SOURCES).map((x) => ({ id: x.id, kind: x.kind, name: x.name, lat: x.lat, lon: x.lon, r_nm: x.r })), credit: AIR_CREDIT.adsb_lol });
-const HUB_AREAS = new Set(Object.values(SETS).map((s) => s.ais));
 const HUB_BOXES = [...new Set(Object.values(SETS).map((s) => s.roads))];
 const inBox = (inner, outer) => { const a = inner.split(",").map(Number), b = outer.split(",").map(Number); return a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3]; };
 function geoBox(g) {   // [w, s, e, n] of a GeoJSON geometry
@@ -577,6 +584,8 @@ async function liveAnswer(url, env, ctx) {
       parts[p] = v?.parts?.[p] ? { ...v.parts[p], served } : { asOf: null, fetched: null, served, age_s: null, stale: true, error: v?.error || "unavailable", data: null };
       // the zone holds every aircraft within 250 nm: send only the set's own circle (sets.js air)
       if (p === "air" && parts.air.data) parts.air.data = airCut(parts.air.data, ...set.air);
+      // the one AIS socket holds every area: send only the set's own area (sets.js ais)
+      if (p === "ais" && parts.ais.data && !parts.ais.data.needs_key) parts.ais.data = cutArea(parts.ais.data, set.ais);
     }
     const body = { set: id, name: set.name, region: set.region, ll: set.ll, served_epoch: served, parts };
     if (debug) body.sources = Object.fromEntries(views.map(([k, v]) => [k, { upstream_calls: v.upstream_calls, was_idle: v.was_idle, fast: v.fast, socket: v.socket, msgs: v.msgs, bad_msgs: v.bad_msgs, error: v.error }]));
@@ -630,10 +639,10 @@ export async function hubRoute(req, url, env, ctx, h) {
 
     if (system === "ais" && a?.endsWith(".json")) {
       const area = a.slice(0, -5);
-      if (!HUB_AREAS.has(area) || !env.AISSTREAM_API_KEY) return null;
-      const v = await source(env, ctx, `ais:${area}`), part = v.parts.ais;
+      if (!AIS_AREAS[area] || !env.AISSTREAM_API_KEY) return null;
+      const v = await source(env, ctx, AIS_KEY), part = v.parts.ais;
       if (!part.data) return null;
-      return withH(jsonRes({ ...part.data, served_epoch: nowS() }, 30), h);
+      return withH(jsonRes({ ...cutArea(part.data, area), served_epoch: nowS() }, 30), h);
     }
 
     if (system === "drivebc" && a === "events.json") {

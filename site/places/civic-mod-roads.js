@@ -16,7 +16,7 @@ import * as d3 from "d3";
 import { el, tooltip, tipRow, cssVar } from "../src/shared/ui.js";
 import { file, km } from "./civic-data.js";
 import { relayURL } from "../src/shared/relay.js";
-import { livePart, hubSetFor, eventsInBox, boxInside } from "../src/shared/livehub.js";
+import { livePart, hubSetFor, eventsInBox, boxInside, roadsBoxFor } from "../src/shared/livehub.js";
 import * as RS from "./civic-mod-roadsigns.js";   // road-event signs for the corridor strip
 
 const tip = tooltip();
@@ -58,7 +58,7 @@ function roadsFromHub(set) {
   return hubRoads.data ? Promise.resolve(hubRoads.data) : hubRoads.wait;
 }
 async function getEvents(box) {
-  const set = !hubRoads.off && boxInside(box) && hubSetFor(ev.ctx?.place);
+  const hs = !hubRoads.off && hubSetFor(ev.ctx?.place), set = hs && boxInside(box, roadsBoxFor(hs)) ? hs : null;   // the set's own box (Greater Vancouver has its own)
   if (set) {
     try { return eventsInBox((await roadsFromHub(set)).events, box); }
     catch (e) { if (e.code !== "nohub") { if (/429/.test(e.message)) e.status = 429; throw e; } }
@@ -105,7 +105,17 @@ export function drivebcEvents(ctx, want, ll = ctx.place.ll) {
 
 export const evLL = (e) => { const g = e.geography; if (!g) return null; return g.type === "Point" ? g.coordinates : g.type === "LineString" ? g.coordinates[0] : g.type === "MultiLineString" ? g.coordinates[0][0] : null; };
 const evPts = (e) => { const g = e.geography; if (!g) return []; return g.type === "Point" ? [g.coordinates] : g.type === "LineString" ? g.coordinates : g.type === "MultiLineString" ? g.coordinates.flat() : []; };
-export const evRoad = (e) => e.roads?.[0]?.name || "Road";
+// DriveBC names every non-highway road "Other Roads"; the description names it ("… from Gilbert Road, In Richmond to …"),
+// so those read "Gilbert Road (Richmond)", or just "Cowichan Bay Road" when no town is given.
+const OTHER = /\b(?:at|on|from)\s+([^,.]{2,60}?),\s+in\s+([A-Z][\w .'-]{1,40}?)(?=\s+(?:to|and)\b|[.,]|$)/i;
+const OTHER_ROAD = /\b(?:at|on|from)\s+([A-Z0-9][^,.]{1,50}?)(?=,|\.|\s+(?:to|and|between)\b)/;
+export const evRoad = (e) => {
+  const n = e.roads?.[0]?.name;
+  if (n && !/^other roads$/i.test(n)) return n;
+  const m = OTHER.exec(e.description || "");
+  if (m) return `${m[1].trim()} (${m[2].trim().replace(/\s+-\s+District$/i, "")})`;
+  return OTHER_ROAD.exec(e.description || "")?.[1].trim() || n || "Road";
+};
 export const evClosed = (e) => e.roads?.some((r) => r.state === "CLOSED") || /closed/i.test(e.headline || "");
 const firstSentence = (s) => (String(s || "").match(/^.*?\.(\s|$)/)?.[0] || String(s || "")).trim();
 

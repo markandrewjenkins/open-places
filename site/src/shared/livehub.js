@@ -74,9 +74,14 @@ const NOHUB = () => Object.assign(new Error("this relay has no /live route yet")
 
 // Open Places place ids the hub serves (workers/bct-relay/src/sets.js): Greater Victoria and its municipalities
 export const HUB_SETS = new Set(["crd", "victoria", "victoria-city", "saanich", "oak-bay", "esquimalt", "view-royal", "colwood", "langford",
-  "metchosin", "sooke", "highlands", "central-saanich", "north-saanich", "sidney"]);
+  "metchosin", "sooke", "highlands", "central-saanich", "north-saanich", "sidney", "metrovan"]);
 // each region's one DriveBC box "w,s,e,n" (sets.js); a place's own box inside it is cut from the hub's events
 export const HUB_ROADS = "-125,47.5,-122,49.5";
+// sets outside Greater Victoria: their own DriveBC box and aircraft circle (sets.js; keep in step). A set not listed
+// here is a Greater Victoria one (HUB_ROADS, HUB_AIR).
+const SET_PARTS = { metrovan: { roads: "-124.5,48.5,-122,50", air: [49.25, -123.1, 72] } };
+/** the DriveBC box a set's roads part covers */
+export const roadsBoxFor = (set) => SET_PARTS[set]?.roads || HUB_ROADS;
 /** events of the hub's roads part whose geometry overlaps box "w,s,e,n" (the relay's /drivebc/events.json does the same) */
 export function eventsInBox(events, box) {
   const [w, s, e, n] = box.split(",").map(Number);
@@ -90,9 +95,10 @@ export function eventsInBox(events, box) {
 export const boxInside = (inner, outer = HUB_ROADS) => { const i = inner.split(",").map(Number), o = outer.split(",").map(Number); return i[0] >= o[0] && i[1] >= o[1] && i[2] <= o[2] && i[3] <= o[3]; };
 // each region's one aircraft circle [lat, lon, r_nm] (sets.js): a spot's own circle must fit inside it to use the hub
 const HUB_AIR = [48.5, -123.5, 46];
-/** true when a circle of rNm around lat/lon fits inside the hub's aircraft circle (else use /air/point.json) */
-export function hubAirCovers(lat, lon, rNm) {
-  const [la, lo, R] = HUB_AIR, r = Math.PI / 180;
+/** true when a circle of rNm around lat/lon fits inside the hub's aircraft circle (else use /air/point.json); `set`
+ *  picks that set's circle (default: Greater Victoria's) */
+export function hubAirCovers(lat, lon, rNm, set = null) {
+  const [la, lo, R] = SET_PARTS[set]?.air || HUB_AIR, r = Math.PI / 180;
   const a = Math.sin(((lat - la) * r) / 2) ** 2 + Math.cos(la * r) * Math.cos(lat * r) * Math.sin(((lon - lo) * r) / 2) ** 2;
   return 2 * 3440.065 * Math.asin(Math.sqrt(a)) + rNm <= R;
 }
@@ -100,6 +106,7 @@ export function hubAirCovers(lat, lon, rNm) {
 export function hubSetFor(chain) {
   const list = Array.isArray(chain) ? chain : chain && typeof chain === "object" ? [chain.id, chain.parent] : [chain];
   const ids = list.map((x) => (typeof x === "string" ? x : x?.id)).filter(Boolean);
+  if (SET_PARTS[ids[0]]) return ids[0];   // a region set of its own (Greater Vancouver)
   return ids.includes("crd") && HUB_SETS.has(ids[0]) ? ids[0] : null;
 }
 
@@ -129,7 +136,8 @@ function poller(setId) {
         const fast = fastOn() && parts.includes("air") ? "&fast=air" : "";
         const r = await fetch(`${base}/live?set=${encodeURIComponent(P.set)}&parts=${parts.join(",")}${fast}`);
         const type = r.headers.get("Content-Type") || "";
-        if (r.status === 404) { noHub = true; throw NOHUB(); }
+        // 404: no hub at all, or a relay not yet redeployed with this set ("unknown set"): only the first turns the hub off for every place
+        if (r.status === 404) { const j = await r.json().catch(() => null); if (j?.error !== "unknown set") noHub = true; throw NOHUB(); }
         if (!r.ok || !type.includes("json")) throw new Error(`relay ${r.status}${type.includes("json") ? "" : " (not JSON)"}`);
         const j = await r.json();
         if (!j || typeof j.parts !== "object") throw new Error("relay sent no parts");

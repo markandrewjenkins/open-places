@@ -11,7 +11,10 @@
 import "../src/blink/transit.css";
 import "./civic-transit-stage.css";
 import { el } from "../src/shared/ui.js";
-import { T, loadCore, loadAllStops, startVehicles, setPoint, routes, allVehicles, agencies, meta, loadAlerts, alertActive, badge, clockOf, histOf } from "../src/blink/tcommon.js";
+import { T, loadCore, loadAllStops, startVehicles, setPoint, routes, allVehicles, agencies, meta, loadAlerts, alertActive, badge, clockOf, histOf, useRegion, live, liveNote } from "../src/blink/tcommon.js";
+import { regionForPlace, regionAt, UNCOVERED } from "../src/blink/regions.js";
+import { loadIndex } from "../src/blink/transit.js";
+import { chainOf } from "./civic-data.js";
 import { addTransitLayers, rKey, vKey, placeOf, headOf, speedOf, vivid } from "../src/blink/tlayers.js";
 import { vehicleCard, vehicleTitle } from "../src/blink/tcards.js";
 import { speedCard } from "../src/blink/speed.js";
@@ -19,18 +22,46 @@ import { departuresList } from "../src/blink/tnext.js";
 import { glideOf } from "../src/blink/tglide.js";
 import { followButton, followHint, following, toggleFollow, stopFollow, followGestures, followTip, glider, addRing, setRing, removeRing } from "./civic-follow.js";   // the white ring + Focus & follow (double-click / right-click)
 
-const S = { core: null, L: null, mode: "", drawer: null, deps: null, r95: null, ag: null, pk: "", title: "", open: false, item: null, speed: null, map: null, clickKey: null, clickAt: 0, glide: null, gKey: null };
+const S = { pid: null, depFoot: null, core: null, L: null, mode: "", drawer: null, deps: null, r95: null, ag: null, pk: "", title: "", open: false, item: null, speed: null, map: null, clickKey: null, clickAt: 0, glide: null, gKey: null };
 const isDark = () => (document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
 
-/** first use: point the shared transit state at this place, load the network, start the vehicle poll */
-function prime(ctx) {
-  const [lon, lat] = ctx.place.ll;
-  if (!S.core) {
-    T.at = { lat, lon }; T.atName = ctx.place.short || ctx.place.name; T.place = ctx.place.id;
-    S.core = loadCore().then(() => { startVehicles(); loadAlerts().then(paintAg); return loadAllStops().then(() => { S.L?.stopsLoaded(); paintAg(); }); }).catch((e) => console.warn("[transit stage]", e?.message || e));
+/** the transit region for a place: its own or an ancestor's (regions.js `places`), none when it (or an ancestor) is
+ *  listed as uncovered, else the region whose built network covers the place's centre (needs the index; undefined
+ *  until it is loaded). → { r } | { why } */
+function regionFor(p, index) {
+  for (const n of chainOf(p)) {
+    const r = regionForPlace(n.id); if (r) return { r };
+    if (UNCOVERED[n.id]) return { why: UNCOVERED[n.id] };
   }
-  setPoint({ lon, lat, how: "place", name: ctx.place.short || ctx.place.name });
+  if (!index) return undefined;
+  const r = regionAt(index, p.ll[0], p.ll[1]);
+  return r ? { r } : { why: null };
 }
+/** each place: point the shared transit state at the place's own region (never another place's: a place with no open
+ *  feed gets none, so nothing of Greater Victoria's shows there), load its network, start its vehicle poll */
+function prime(ctx) {
+  const p = ctx.place, [lon, lat] = p.ll, name = p.short || p.name;
+  if (S.pid !== p.id) {
+    S.pid = p.id;
+    const go = (hit) => {
+      if (S.pid !== p.id) return null;
+      useRegion(hit.r || null, { place: p.id, at: { lat, lon }, name, why: hit.why, center: [lon, lat] });
+      paintAg();
+      return loadCore().then(() => {
+        if (S.pid !== p.id) return null;
+        startVehicles(); loadAlerts().then(paintAg); paintAg();
+        return loadAllStops().then(() => { S.L?.stopsLoaded(); paintAg(); });
+      });
+    };
+    const now = regionFor(p, null);
+    S.core = (now ? go(now) : loadIndex().then((ix) => go(regionFor(p, ix)))) || Promise.resolve();
+    S.core = S.core.catch((e) => console.warn("[transit stage]", e?.message || e));
+  }
+  setPoint({ lon, lat, how: "place", name });
+}
+const noRegion = () => T.region?.id === "none";
+/** the departures board's credit line: the region's operators, live or timetable */
+const depCredit = () => noRegion() ? "" : `${[...new Set(agencies().map((a) => meta(a).operator || meta(a).name || a))].join(", ")} open data · ${live() === "static" ? "timetable" : "GTFS-Realtime via the relay"}`;
 const r95Route = () => routes().find((x) => x.agency === "victoria" && (x.s === "95" || x.name === "95")) || null;
 const r95Key = () => { const r = r95Route(); return r ? rKey(r) : null; };
 /** Route 95's corridor, Langford (Westhills) to downtown Victoria: the spotlight page's view (its shapes' extent) */
@@ -230,33 +261,42 @@ function agencyPanel(ctx) {
   const host = el("div", { class: "civ-fp-body civ-trag" });
   let sig = "";
   host.paint = () => {
-    if (!T.index) { if (sig !== "wait") { sig = "wait"; host.replaceChildren(el("p", { class: "note civ-empty" }, "Loading the network…")); } return; }
+    if (noRegion()) {
+      const why = T.uncovered || `No open transit feed is wired for ${ctx.place.short || ctx.place.name} yet.`;
+      if (sig !== `none|${why}`) { sig = `none|${why}`; host.replaceChildren(el("p", { class: "note civ-empty" }, why), el("p", { class: "note" }, "Nothing is drawn on the map for transit here until an open feed is wired.")); }
+      return;
+    }
+    if (!T.index || !T.nets.length) { if (sig !== "wait") { sig = "wait"; host.replaceChildren(el("p", { class: "note civ-empty" }, "Loading the network…")); } return; }
     const ags = agencies().map((a) => meta(a)), vs = allVehicles().filter((v) => v.lat != null), here = ctx.place.short || ctx.place.name;
     const near = ctx.place.level === "muni" ? vs.filter((v) => kmTo(ctx.place.ll, v) <= 5).length : null;
     const al = (T.alerts || []).filter(alertActive).sort((a, b) => (realText(b.header) || realText(b.description)) - (realText(a.header) || realText(a.description))), soon = (T.alerts || []).length - al.length;
-    const now = `${vs.length}|${near}|${al.length}|${soon}|${T.vehLoaded}|${T.alertsLoaded}|${!!T.stops?.length}|${+T.vehAsOf || 0}`;
+    const now = `${T.region.id}|${vs.length}|${near}|${al.length}|${soon}|${T.vehLoaded}|${T.alertsLoaded}|${!!T.stops?.length}|${+T.vehAsOf || 0}|${live()}`;
     if (now === sig) return; sig = now;
     const told = al.filter((a) => realText(a.header) || realText(a.description));   // alerts with words in them (some are only "1")
     const nR = routes().length, nS = T.stops?.length ? T.stops.reduce((n, s) => n + (s.list?.length || 0), 0) : ags.reduce((n, m) => n + (m.stops || 0), 0);
     const noun = T.region.group === "BC Transit" ? "buses" : "vehicles";
     host.replaceChildren(
       el("div", { class: "civ-trag-k" },
-        el("span", {}, el("b", {}, T.vehLoaded ? `${vs.length}` : "…"), `${noun} live in ${T.region.name}`),
+        live() === "static" ? null : el("span", {}, el("b", {}, T.vehLoaded ? `${vs.length}` : "…"), `${noun} live in ${T.region.name}`),
         near != null ? el("span", {}, el("b", {}, T.vehLoaded ? `${near}` : "…"), `within 5 km of ${here}`) : null,
         el("span", {}, el("b", {}, `${nR}`), "routes"), el("span", {}, el("b", {}, nS.toLocaleString("en-CA")), "stops")),
-      el("p", { class: "note civ-trag-asof" }, T.vehAsOf ? `Positions as of ${clockOf(T.vehAsOf)}, every 20 s. The map holds the whole network: pan for the rest of ${T.region.name}.` : T.vehErr ? "The live feed isn't answering right now." : "Connecting to the live feed…"),
-      el("div", { class: "civ-trag-h" }, el("b", {}, "Service alerts"), el("span", {}, T.alertsLoaded ? `${al.length} in effect${soon > 0 ? ` · ${soon} coming up` : ""}` : "checking…")),
+      el("p", { class: "note civ-trag-asof" }, live() === "static" ? liveNote() : T.vehAsOf ? `Positions as of ${clockOf(T.vehAsOf)}, every 20 s. The map holds the whole network: pan for the rest of ${T.region.name}.` : T.vehErr ? "The live feed isn't answering right now." : "Connecting to the live feed…"),
+      el("div", { class: "civ-trag-h" }, el("b", {}, "Service alerts"), el("span", {}, live() === "static" ? "need the live feed" : T.alertsLoaded ? `${al.length} in effect${soon > 0 ? ` · ${soon} coming up` : ""}` : "checking…")),
       al.length ? el("ul", { class: "civ-trag-al" }, ...told.slice(0, 5).map((a) => el("li", { title: a.description || a.header || "" },
         el("span", { class: "rs" }, ...(a.rs || []).slice(0, 3).map((r) => badge(r, true)), a.agency_wide || !(a.rs || []).length ? el("span", { class: "tr-badge sm civ-trag-all" }, "All") : null),
         el("span", { class: "t" }, alTitle(a)))),
         al.length > Math.min(5, told.length) ? el("li", { class: "note" }, `+ ${al.length - Math.min(5, told.length)} more${told.length <= 5 ? " the agency posted without details" : ""}`) : null)
-        : el("p", { class: "note civ-empty" }, T.alertsLoaded ? "No service alerts in effect." : ""),
-      el("div", { class: "civ-fp-foot" }, el("span", { title: ags.map((m) => m.credit).join(" ") }, `${ags.map((m) => m.operator || m.name).join(", ")} open data (GTFS, GTFS-Realtime) · not endorsed`),
+        : el("p", { class: "note civ-empty" }, live() !== "static" && T.alertsLoaded ? "No service alerts in effect." : ""),
+      el("div", { class: "civ-fp-foot" }, el("span", { title: ags.map((m) => m.credit).join(" ") }, `${[...new Set(ags.map((m) => m.operator || m.name))].join(", ")} open data (GTFS${live() === "static" ? "" : ", GTFS-Realtime"}) · not endorsed`),
         ...ags.filter((m) => m.terms).slice(0, 1).map((m) => el("a", { class: "civ-open", href: m.terms, target: "_blank", rel: "noopener" }, "Terms ↗"))));
   };
   return host;
 }
-function paintAg() { S.ag?.paint?.(); }
+function paintAg() {
+  S.ag?.paint?.();
+  if (S.depFoot) S.depFoot.textContent = depCredit();
+  const dp = S.deps?.closest(".civ-fpanel"); if (dp) dp.hidden = noRegion();   // no departures board where there's no network
+}
 addEventListener("transit-live", paintAg);
 
 // ------------------------------------------------------------------ Route 95: reliability (published data, blink/blink.json)
@@ -312,7 +352,7 @@ export function transitPanels(mode, { r95Data = null } = {}) {
     if (mode === "transit") {
       if (!S.deps) S.deps = el("div", { class: "civ-fp-body civ-trdeps" }, departuresList({ stops: 4, rows: 5, links: false,
         onRoute: (r) => { const k = rKey(r); pick(S.item === k ? null : k); }, onRouteHover: (r) => S.L?.hover(r ? rKey(r) : null) }),
-        el("div", { class: "civ-fp-foot" }, el("span", {}, "BC Transit open data · GTFS-Realtime via the relay")));
+        el("div", { class: "civ-fp-foot" }, S.depFoot = el("span", {}, depCredit())));
       if (!S.ag) S.ag = agencyPanel(ctx);
       S.ag.paint();
       out.push({ id: "tr", title: "Next Departures", place: "left", el: S.deps }, { id: "tragency", title: "Network & Alerts", place: "left", el: S.ag });
@@ -325,7 +365,7 @@ export function transitPanels(mode, { r95Data = null } = {}) {
         { id: "r95rel", title: "Reliability", place: "right", el: reliabilityPanel(d) });
     }
     out.push({ id: "trsel", title: S.title || "Selected", place: "right", el: S.drawer });
-    queueMicrotask(frame);
+    queueMicrotask(() => { frame(); paintAg(); });
     return out;
   };
 }

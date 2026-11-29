@@ -36,7 +36,7 @@ import "../src/shared/basemap.js";   // dark basemap labels match the light styl
 import { el } from "../src/shared/ui.js";
 import { pollRelay } from "../src/shared/relay.js";
 import { livePart, hubSetFor } from "../src/shared/livehub.js";
-import { file } from "./civic-data.js";
+import { file, chainOf } from "./civic-data.js";
 import { classOf, classURI, addClassImages } from "../src/ships/classes.js";
 import { vesselFigure, operatorRows, loadVesselInfo } from "../src/ships/vesselinfo.js";   // exact-vessel photo, operator
 import { vesselProfileURI } from "../src/ships/profiles.js";
@@ -69,10 +69,17 @@ const STAGE_VIEW = { bc: FERRY_TRIANGLE, wa: OPS.wa.views.seattle };
 /** the tab's area tag (civic.js scaleTag): the water the page shows, not the place's region */
 export const WATERS_TAG = { bc: "Strait of Georgia", wa: "Puget Sound" };
 
+// which of the relay's AIS areas (workers/bct-relay/src/ais.js AIS_AREAS) a place listens to: Los Angeles hears San Pedro
+// Bay (socal), Toronto Lake Ontario (ontario), everywhere else the Salish Sea. A new area drops the old snapshot and poll.
+const AREA_OF = { la: "socal", toronto: "ontario" };
+export const aisArea = (place) => (place ? chainOf(place).map((n) => AREA_OF[n.id]).find(Boolean) : null) || "salish";
 function start(ctx) {
-  if (L.started) return;
-  L.started = true;
+  const area = aisArea(ctx?.place);
+  if (L.started && L.area === area) return;
+  if (L.started) { try { L.stop?.(); } catch { /* already stopped */ } L.data = null; L.err = null; L.why = null; L.at = 0; L.stopped.clear(); L.big.clear(); }
+  L.started = true; L.area = area;
   const onAIS = (j) => {
+    if (L.area !== area || (j.area && j.area !== area)) return;   // an answer for the area this page left
     if (j.needs_key) { L.err = new Error("live ships are not set up on the relay"); ctx?.refresh?.(); return; }
     const now = Date.now();
     L.off = j.served_epoch ? j.served_epoch * 1000 - now : 0;
@@ -86,12 +93,14 @@ function start(ctx) {
     const shown = ["ferries-main", "wsferries-main"].some((id) => document.getElementById(id)?.offsetParent);
     if (first || shown) ctx?.refresh?.(); else (ctx?.repaint || ctx?.refresh)?.();
   };
-  const onErr = (e, m) => { L.why = m?.error || e?.message || String(e); if (!L.data) { L.err = e; ctx?.refresh?.(); } };
-  const old = () => { const ok = pollRelay("/ais/salish.json", onAIS, { every: POLL_MS, onError: onErr }); if (!ok) L.err = new Error("no relay configured"); return ok; };
+  const onErr = (e, m) => { if (L.area !== area) return; L.why = m?.error || e?.message || String(e); if (!L.data) { L.err = e; ctx?.refresh?.(); } };
+  // a relay from before the other areas answers 404 "unknown area": said plainly, not as a broken feed
+  const onOld = (e) => onErr(area !== "salish" && (e?.status === 400 || e?.status === 404) ? Object.assign(new Error("live ships here need the relay update (owner redeploy)"), { status: 400 }) : e);
+  const old = () => { const ok = pollRelay(`/ais/${area}.json`, onAIS, { every: POLL_MS, onError: onOld }); if (!ok) L.err = new Error("no relay configured"); return ok; };
   // Greater Victoria: the same Salish Sea snapshot rides the place's one shared /live poll (src/shared/livehub.js)
   const set = hubSetFor(ctx?.place);
-  if (set) livePart(set, "ais", { onData: (j, m) => { L.why = m.stale ? m.error || "the relay's ship list is old" : null; onAIS({ ...j, served_epoch: m.served }); }, onError: onErr, fallback: old });
-  else old();
+  if (set && area === "salish") L.stop = livePart(set, "ais", { onData: (j, m) => { L.why = m.stale ? m.error || "the relay's ship list is old" : null; onAIS({ ...j, served_epoch: m.served }); }, onError: onErr, fallback: old }).stop;
+  else L.stop = old();
 }
 
 // ------------------------------------------------------------------ the shared AIS snapshot, for Sea Traffic (civic-mod-sea.js)
@@ -382,11 +391,13 @@ export const stageLayer = (op = "bc") => ({ id: `${OPS[op].id}-live`, custom: (m
 // the relay's live AIS area (workers/bct-relay/src/ais.js AIS_AREAS.salish): ships are heard only inside it, so it is
 // the coverage outline (civic-stage.js header) of BC Ferries, Washington State Ferries and Sea Traffic
 export const AIS_BOX = [[-124.80, 46.95], [-122.15, 49.45]];
+// the other areas (same file on the relay): San Pedro Bay for Los Angeles, Lake Ontario for Toronto
+const AIS_BOXES = { salish: [AIS_BOX, "Salish Sea"], socal: [[[-118.95, 33.20], [-117.75, 34.10]], "San Pedro Bay & the LA coast"], ontario: [[[-79.95, 43.15], [-76.20, 44.30]], "Lake Ontario"] };
 export function aisCoverage(ctx) {
-  const [[w, s], [e, n]] = AIS_BOX, [lon, lat] = ctx.place.ll;
+  const [[[w, s], [e, n]], name] = AIS_BOXES[aisArea(ctx.place)], [lon, lat] = ctx.place.ll;
   if (lon < w - 1.5 || lon > e + 1.5 || lat < s - 1.5 || lat > n + 1.5) return null;   // far away: the shell's default
   return { feature: { type: "Feature", geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] }, properties: { id: "cov:ais", title: "Live ship area" } },
-    label: "Live ship area (AIS) · Salish Sea" };
+    label: `Live ship area (AIS) · ${name}` };
 }
 export function stage(op = "bc") {
   const b = STAGE_VIEW[op];

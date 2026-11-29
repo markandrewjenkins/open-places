@@ -10,6 +10,7 @@
 //     image?() → ImageData,              // kind "icon": the marker picture (drawn at 2x), made again after a theme change; iconSize? (expression)
 //     images?() → { key: ImageData },    // kind "icon", instead of image: one picture per key, chosen by each feature's `icon` property
 //     optional?: true, on?: false,       // a chip toggles it (on = the default state); otherwise always drawn
+//     when?(ctx) → bool,                 // only on places where it applies (no chip, nothing drawn elsewhere)
 //     start?(ctx, redraw) → stop,        // polling while the layer is shown (redraw() after new data)
 //     select?(feature, ctx) → Node,      // popup body for a click (default: title, body, meta, link to href)
 //     minzoom? }
@@ -482,6 +483,7 @@ export function createStage({ ctx, isDark }) {
     if (fresh) { closePopup(); userMoved = false; showHome(false); }
     // the same page refreshing: a view the user has moved stays where it is
     const moved = fresh || (!userMoved && (cur.view?.center?.join() !== center.join() || cur.view?.zoom !== zoom));
+    specs = specs.filter((s) => !s?.when || s.when(ctx));   // e.g. Bus speeds only in Greater Victoria
     cur = { key, specs, view: { center, zoom, bounds }, coverage, tint, flat };
     if (flat && map.getPitch()) map.setPitch(0);
     home = h;

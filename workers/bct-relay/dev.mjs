@@ -23,7 +23,8 @@ globalThis.caches ??= { default: {
 } };
 const ctx = { waitUntil: (p) => p.catch(() => {}) };
 
-const env = { ALLOWED_ORIGINS: "http://localhost:5173,http://localhost:4173", AISSTREAM_API_KEY: process.env.AISSTREAM_API_KEY };   // the key is optional: without it /ais/*.json answers {needs_key: true}
+const env = { ALLOWED_ORIGINS: "http://localhost:5173,http://localhost:4173", AISSTREAM_API_KEY: process.env.AISSTREAM_API_KEY,   // the key is optional: without it /ais/*.json answers {needs_key: true}
+  VALLEYMETRO_KEY: process.env.VALLEYMETRO_KEY, AZ511_KEY: process.env.AZ511_KEY, SWIFTLY_API_KEY: process.env.SWIFTLY_API_KEY };   // keyed feeds: optional, from the shell, never stored
 const call = async (path) => worker.fetch(new Request(`http://local${path}`, { headers: { Origin: "http://localhost:5173" } }), env, ctx);
 
 // the page decodes big trip feeds with its own copy of the decoder; warn if the two copies drift apart

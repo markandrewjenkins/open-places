@@ -37,16 +37,25 @@ export const REGIONS = [
     center: [-122.2, 37.8], zoom: 9.8,
     missing: "BART publishes predictions and alerts but no train positions. Muni, AC Transit, Caltrain and the other Bay Area agencies are live through 511.org, which needs a free token." },
   { id: "sacramento", name: "Sacramento", group: "United States", agencies: ["sacrt"], live: "rt", tz: "America/Los_Angeles", places: ["sacramento"], center: [-121.45, 38.58], zoom: 10.6 },
+  // Valley Metro: the live feed takes a shared key the City of Phoenix publishes; the relay reads it from the Worker
+  // secret VALLEYMETRO_KEY (`key`). Until that is set the relay answers 503 (or 404 before a redeploy) and the page
+  // shows timetables with `missing`.
+  { id: "phoenix", name: "Phoenix (Valley Metro)", short: "Phoenix", group: "United States", agencies: ["valleymetro"], live: "rt", key: "VALLEYMETRO_KEY",
+    tz: "America/Phoenix", places: ["phoenix"], center: [-112.0, 33.45], zoom: 10.2,
+    missing: "Valley Metro's live feed (vehicles, predictions, alerts) needs the owner's key on the relay (VALLEYMETRO_KEY), so timetables show until it is set." },
+  // LA Metro: bus and rail timetables are open (GitLab); live positions and predictions come through Swiftly, which needs a
+  // key: the relay reads it from the Worker secret SWIFTLY_API_KEY (`key`), and until it is set the page shows timetables
+  { id: "la", name: "Los Angeles (LA Metro)", short: "LA Metro", group: "United States", agencies: ["lametro", "lametro-rail"], live: "rt", key: "SWIFTLY_API_KEY",
+    tz: "America/Los_Angeles", places: ["la"], center: [-118.3, 34.05], zoom: 10.2,
+    missing: "LA Metro's live feed (vehicle positions and predictions, through Swiftly) needs the owner's Swiftly key on the relay (SWIFTLY_API_KEY), so timetables show until it is set. Metrolink, Big Blue Bus, Long Beach Transit and LADOT DASH aren't included yet." },
   { id: "boston", name: "Boston (MBTA)", short: "Boston", group: "United States", agencies: ["mbta"], live: "rt", tz: "America/New_York", places: [], center: [-71.08, 42.35], zoom: 10.6 },
 ];
 export const REGION = new Map(REGIONS.map((r) => [r.id, r]));
 
 // Open Places places with no wired feed yet, and why (shown honestly instead of a mock board)
 export const UNCOVERED = {
-  la: "LA Metro publishes its timetables openly, but its live feed (via Swiftly) needs a key.",
   sandiego: "San Diego MTS publishes its timetables openly; its live feed needs a key on request.",
   lasvegas: "RTC Southern Nevada publishes its timetables openly; its live feed (via Swiftly) needs a key.",
-  phoenix: "Valley Metro publishes its timetables openly; its live feed URL carries a shared key, left out for now.",
   tucson: "No open Sun Tran feed found in the Mobility Database.",
 };
 

@@ -68,9 +68,10 @@ export const TOPIC_ICON = { overview: "grid", now: "radio", weather: "cloudSun",
   nature: "trees", lifestyle: "compass", about: "info" };
 /** leaves (module ids) */
 export const LEAF_ICON = { summary: "grid", alerts: "bell", natalerts: "siren", weather: "cloudSun", air: "wind", transit: "bus", roads: "car", route95: "timer", airtraffic: "plane",
-  waterways: "anchor", "waterways-next": "anchor", malahat: "mountain", ferries: "ship", goose: "bike", biking: "bike", galloping: "bike", ferry: "ship", bike: "bike", ttc: "train", quakes: "activity", tsunami: "waves",
+  waterways: "anchor", "waterways-next": "anchor", malahat: "mountain", ferries: "ship", goose: "bike", biking: "bike", galloping: "bike", ferry: "ship", bike: "bike", labike: "bike", lasea: "anchor", ttc: "train", quakes: "activity", tsunami: "waves",
   ar: "cloudRain", hazards: "flame", bigquakes: "globe", lnotices: "megaphone", lstops: "pin", crime: "shield", blossom: "flower", foliage: "leaf", salish: "waveform", darksky: "moon", oaks: "acorn", wildlife: "paw",
-  sunday: "route", trails: "footprints", hot: "sparkles", surf: "waves", events: "calendar", golf: "flag", langford: "building", water: "droplet", grid: "zap", unusual: "sparkles", enso: "globe", outlook: "calendar", patterns: "wind" };
+  sunday: "route", trails: "footprints", hot: "sparkles", surf: "waves", events: "calendar", golf: "flag", langford: "building", water: "droplet", grid: "zap", unusual: "sparkles", enso: "globe", outlook: "calendar", patterns: "wind",
+  subway: "train", torlake: "waves", rinks: "snow", torsafety: "shield" };   // Toronto pages
 
 /** an inline SVG icon (aria-hidden; label the control it sits in). name: a key of P, or a topic / leaf id */
 export function icon(name, { size = 16, cls = "civ-ic", title = null } = {}) {

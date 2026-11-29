@@ -297,7 +297,8 @@ const blossomStage = {
     const lls = b.streets.map((s) => [s.lon, s.lat]);
     return lls.length ? { center: mid(bboxOf(lls)), zoom: 13.4, bounds: bboxOf(lls, 0.008) } : { center: b.region.center, zoom: 12 };
   },
-  layers: (map, ctx) => { const off = mount("blossom", map, ctx, {
+  layers: (map, ctx) => { if (!dataKey(ctx.place, "blossom")) return () => {};   // no blossom region here (e.g. Phoenix): nothing to load
+    const off = mount("blossom", map, ctx, {
     load: async (c) => {
       const [, , , t, cv] = await Promise.all(["forecast", "meta", "streets", "trees", "cultivars"].map((n) => whenFile(`blossom/${n}.json`, c)));
       const trips = await whenFile("blossom/trips.json", c).then((x) => x[blossomModel(c).k]?.presets || [], () => []);

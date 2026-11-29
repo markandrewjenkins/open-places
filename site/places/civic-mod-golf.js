@@ -193,7 +193,7 @@ function goLayer(map, ctx) {
   const k = dataKey(ctx.place, "golf");
   const outlines = () => {
     if (geo) return geo;
-    const g = file(`golf/geo_${k}.json`, ctx).data; if (!g) return null;
+    const g = k ? file(`golf/geo_${k}.json`, ctx).data : null; if (!g) return null;   // no golf data here: no outlines
     geo = new Map(g.courses.filter((x) => x.outline?.[0]?.[0]?.length).map((x) => [x.id, Array.isArray(x.outline[0][0][0]) ? { type: "MultiPolygon", coordinates: x.outline } : { type: "Polygon", coordinates: x.outline }]));
     return geo;
   };
@@ -231,7 +231,7 @@ function goLayer(map, ctx) {
   const onMove = (e) => { if (hit(e.point)) map.getCanvas().style.cursor = "pointer"; };
   const onStyle = () => { close(); add(); };
   map.on("click", onClick); map.on("mousemove", onMove); map.on("style.load", onStyle);
-  file(`golf/geo_${k}.json`, { refresh: () => GO.layer?.update() });
+  if (k) file(`golf/geo_${k}.json`, { refresh: () => GO.layer?.update() });
   add();
   return {
     update() {
@@ -317,8 +317,10 @@ const stage = {
     return { center: [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2], zoom: 10.5, bounds: b };
   },
   coverage,
-  layers: (map, ctx) => { GO.map = map; GO.ctx = ctx; const h = goLayer(map, ctx); GO.layer = h; return () => { h.destroy(); if (GO.layer === h) { GO.layer = null; GO.map = null; } }; },
+  layers: (map, ctx) => { if (!dataKey(ctx.place, "golf")) return () => {};   // no golf data for this place: no layer, no fetch
+    GO.map = map; GO.ctx = ctx; const h = goLayer(map, ctx); GO.layer = h; return () => { h.destroy(); if (GO.layer === h) { GO.layer = null; GO.map = null; } }; },
   panels: (ctx) => {
+    if (!dataKey(ctx.place, "golf")) return [];   // "Doesn't cover" is said by the page itself
     GO.ctx = ctx;
     if (!GO.els) GO.els = { best: el("div", { class: "civ-fp-body go-body" }), cond: el("div", { class: "civ-fp-body go-body" }) };
     float(GO.els.best, "golf:best", { keep: true }); float(GO.els.cond, "golf:cond", { keep: true });

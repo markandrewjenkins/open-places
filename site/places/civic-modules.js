@@ -33,6 +33,7 @@ import { wxHint } from "./civic-wxfx.js";   // the rail's Weather badge: tempera
 import { rainCard } from "./civic-mod-weather.js";   // Rain Map card in Forecast
 import { trailsDef } from "./civic-mod-trails.js";   // Parks & Trails (BC Parks advisories, parks map)
 import { bikeDef } from "./civic-mod-bike.js";   // Biking (OSM bike network, riding conditions, parking and repair)
+import { bridgesDef } from "./civic-mod-vancouver-roads.js";   // Bridges & Tunnels (Greater Vancouver, a Vehicle Traffic inset)
 import { gooseDef } from "./civic-mod-goose.js";   // Galloping Goose (Biking inset: the trail end to end, km markers, profile)
 import { hotDef } from "./civic-mod-hot.js";   // What's Hot Now (seasonal pick, live surf)
 import { surfDef } from "./civic-mod-surf.js";   // Surf (Nature: the breaks and their live wave forecast)
@@ -49,6 +50,22 @@ import { airportFacts, airportCard } from "./civic-poi.js";   // Air Traffic: th
 import * as L from "./civic-mod-local.js";   // Municipal Notices, Police News, NRCan earthquakes
 import * as GR from "./civic-mod-growth.js";   // Growth & Building: every CRD municipality, choropleth, ranking, Langford forecast
 import * as WS from "./civic-mod-transit.js";   // Local Stops + West Shore road speeds from bus movements (transit)
+import * as VT from "./civic-mod-vancouver-transit.js";   // TransLink: live once the relay has its key (else timetables, said so)
+import * as CT from "./civic-mod-la-roads.js";   // Vehicle Traffic for Los Angeles (Caltrans District 7 closures, cameras, signs)
+import { laBikeDef } from "./civic-mod-la-bike.js";   // Bike Share for Los Angeles (Metro Bike Share GBFS, live)
+import { laSeaDef } from "./civic-mod-la-sea.js";   // Sea Traffic for Los Angeles (live AIS, San Pedro Bay)
+import { faaPanel } from "./civic-mod-la-air.js";   // Air Traffic, Los Angeles: FAA airport status panel
+import { socalPlace } from "./civic-mod-la-hazards.js";   // Southern California: no atmospheric-river alert (Santa Ana Winds instead)
+import * as TO from "./civic-mod-toronto.js";   // Toronto: Vehicle Traffic (City road restrictions, cameras) and Right Now items
+import * as TT from "./civic-mod-toronto-transit.js";   // Toronto: Subway Status (TTC alerts), Island Ferry live counts
+import { lakeDef } from "./civic-mod-toronto-lake.js";   // Toronto: Lake & Rivers (CHS lake level, ECCC river gauges)
+import { rinksDef } from "./civic-mod-toronto-rinks.js";   // Toronto: Ice Rinks (City rinks and live notices)
+import { safetyDef } from "./civic-mod-toronto-safety.js";   // Toronto: Public Safety (TPS Community Safety Indicators)
+import * as AN from "./civic-mod-airnow.js";   // US Air Quality: EPA AirNow stations and action days (Right Now)
+import * as PH from "./civic-mod-phoenix-heat.js";   // Arizona heat: HeatRisk, 110 °F days, Phoenix trail heat rule (Right Now + Forecast)
+import * as AZR from "./civic-mod-phoenix-roads.js";   // Vehicle Traffic for Arizona: AZ511 events + cameras once the relay has its key
+import * as MON from "./civic-mod-phoenix-monsoon.js";   // Unusual Weather for Arizona: heat, dust, flash floods, smoke, freeze; USGS washes
+import * as MW from "./civic-mod-phoenix-water.js";   // Water Supply for Arizona: Lake Powell and the SRP reservoirs (USGS), no California list
 
 const tip = tooltip();
 const $ = (t) => (typeof t === "string" ? document.getElementById(t) : t);
@@ -258,7 +275,7 @@ const paneHtml = (id) => `
 // which open data each basic would use, by place
 const BASIC_SRC = {
   weather: [["Canada", "ECCC + Open-Meteo"], ["USA", "NWS + Open-Meteo"], ["Anywhere", "Open-Meteo (live here)"]],
-  air: [["Canada", "ECCC AQHI stations"], ["USA", "AirNow (key needed)"], ["Anywhere", "Open-Meteo air quality (live here)"]],
+  air: [["Canada", "ECCC AQHI stations"], ["USA", "EPA AirNow stations (live)"], ["Anywhere", "Open-Meteo air quality (live here)"]],
   transit: [["Greater Victoria + 34 BC systems", "BC Transit GTFS + realtime, no key"], ["Toronto · Calgary · Edmonton", "city open data, no key (live)"], ["Seattle · Sacramento · Boston · BART", "agency open feeds, no key (live)"], ["Vancouver · LA · San Diego · Las Vegas", "realtime needs a key: timetables or none"]],
   roads: [["BC", "DriveBC Open511 + highway cameras (live here)"], ["Toronto", "City cameras, Ontario 511 (planned)"], ["Washington · California", "WSDOT, Caltrans (planned)"], ["Anywhere", "Not available"]],
 };
@@ -490,7 +507,7 @@ export const aq = mod({
 // and the agency's service alerts, through the relay. Places whose live feed needs a key, or that have no open feed,
 // say so. The map (civic-transit-stage.js) draws the region's whole network and fleet, opening on the place.
 const TR_WIDE = { world: () => true, ca: (r) => r.group === "BC Transit" || r.group === "Canada", us: (r) => r.group === "United States",
-  bc: (r) => r.group === "BC Transit" || r.id === "vancouver", on: (r) => r.id === "toronto", wa: (r) => r.id === "seattle", cal: (r) => r.id === "sfbay" || r.id === "sacramento" };
+  bc: (r) => r.group === "BC Transit" || r.id === "vancouver", on: (r) => r.id === "toronto", wa: (r) => r.id === "seattle", cal: (r) => r.id === "sfbay" || r.id === "sacramento" || r.id === "la" };
 const trWide = (p) => ["world", "country", "province"].includes(p.level);
 const trKey = (p) => `${p.ll[1].toFixed(3)},${p.ll[0].toFixed(3)}`;
 function trRegion(p, index) {
@@ -506,6 +523,7 @@ const trNeed = (ctx) => {
     return { p, wide: true, regs: REGIONS.filter(f), unc: Object.keys(UNCOVERED).filter((id) => byId.get(id) && chainOf(byId.get(id)).some((n) => n.id === p.id)) };
   }
   const hit = trRegion(p, ix.data);
+  if (hit.r?.id === "vancouver") VT.tlProbe(ctx);   // TransLink turns live when the relay has its key
   if (!hit.r) return { p, none: hit.none, keyed: hit.keyed };
   const r = hit.r, [lon, lat] = p.ll, k = trKey(p);
   const st = r.agencies.map((a) => cached(`tr:stops:${a}`, () => TR.loadStops(a), ctx));
@@ -517,8 +535,10 @@ const trNeed = (ctx) => {
   // never waits on it. "Near" = within 5 km of the place.
   const veh = r.live === "rt" && relay ? r.agencies.map((a) => cached(`tr:veh:${a}`, () => TR.vehicles(a), ctx)) : [];
   const vs = veh.length && veh.every((c) => c.data) ? veh.flatMap((c) => c.data.vehicles || []) : null;
-  const al = r.live !== "static" && relay ? r.agencies.map((a) => cached(`tr:al:${a}`, () => TR.alerts(a), ctx)) : [];
-  const pr = r.live !== "static" && relay && near.length ? r.agencies.map((a) => cached(`tr:pr:${a}:${k}`, () => TR.predictions(a, near.filter((x) => x.stop.agency === a).map((x) => x.stop.id)), ctx)) : [];
+  // a keyed feed (regions.js `key`) the relay can't serve yet (503: secret not set; 404: not deployed): timetable only
+  const keyWait = !!r.key && veh.some((c) => c.err && (c.err.status === 503 || c.err.status === 404));
+  const al = r.live !== "static" && relay && !keyWait ? r.agencies.map((a) => cached(`tr:al:${a}`, () => TR.alerts(a), ctx)) : [];
+  const pr = r.live !== "static" && relay && !keyWait && near.length ? r.agencies.map((a) => cached(`tr:pr:${a}:${k}`, () => TR.predictions(a, near.filter((x) => x.stop.agency === a).map((x) => x.stop.id)), ctx)) : [];
   const preds = pr.flatMap((c) => c.data?.departures || []), t0 = Date.now() / 1000;
   const rows = [];
   for (const { stop, m } of near) for (const sv of stop.serves) {
@@ -529,17 +549,18 @@ const trNeed = (ctx) => {
   }
   const seen = new Set();
   const D = rows.sort((a, b) => a.sort - b.sort).filter((x) => { const id = `${x.route.agency}:${x.route.id}:${x.head}`; if (seen.has(id)) return false; seen.add(id); return true; });
-  return { p, r, near, D, relay,
+  return { p, r: keyWait ? { ...r, live: "static" } : r, near, D, relay,
     veh: vs ? vs.length : null, vehNear: vs ? vs.filter((v) => v.lat != null && km([v.lon, v.lat], p.ll) <= 5).length : null, vehErr: veh.find((c) => c.err)?.err,
     alerts: al.length && al.every((c) => c.data) ? al.reduce((s, c) => s + (c.data.alerts?.length || 0), 0) : null,
-    agencies: r.agencies.map((a) => ix.data.agencies?.[a]?.operator || ix.data.agencies?.[a]?.name || a) };
+    agencies: [...new Set(r.agencies.map((a) => ix.data.agencies?.[a]?.operator || ix.data.agencies?.[a]?.name || a))],   // one operator, several feeds (LA Metro bus + rail): named once
+    credits: [...new Set(r.agencies.map((a) => (a === "translink" && r.live === "rt" ? VT.TL_CREDIT : ix.data.agencies?.[a]?.credit)).filter(Boolean))] };   // shown with the source (TransLink's terms ask for its disclaimer)
 };
 const trWhen = (x) => (x.live != null ? (x.live <= 0 ? "now" : `${x.live} min`) : x.sch.text);
 const trRow = (x) => [`${x.route.name}${x.head ? ` → ${x.head}` : ""}`, trWhen(x), 0, { title: `${x.stop.name} · ${Math.round(x.m)} m${x.live != null ? " · live prediction" : " · timetable"}`, tag: x.live != null ? LIVE : null }];
 const trNoun = (d) => (d.r.group === "BC Transit" ? "buses" : "vehicles");
 /** "buses in Greater Victoria · 9 near Langford" (the near count only for a place inside the region) */
 const trFleet = (d) => `${trNoun(d)} in ${d.r.name}${d.vehNear != null && d.p.level !== "region" ? ` · ${d.vehNear} near ${d.p.short || d.p.name}` : ""}, live`;
-const trLiveNote = (d) => d.r.live === "static" ? (d.r.missing || "The live feed needs a key (owner's choice): timetables only.") : !d.relay ? "Live data needs the relay." : d.r.live === "trips" ? "Predictions and alerts are live; no vehicle positions are published." : "";
+const trLiveNote = (d) => d.r.live === "static" ? ((d.r.id === "vancouver" && VT.tlWhy()) || d.r.missing || "The live feed needs a key (owner's choice): timetables only.") : !d.relay ? "Live data needs the relay." : d.r.live === "trips" ? "Predictions and alerts are live; no vehicle positions are published." : "";
 export const transit = mod({
   id: "transit", title: "Transit", scale: "basic", eyebrow: "The basics", heading: "Transit",
   need: trNeed,
@@ -548,7 +569,7 @@ export const transit = mod({
     if (d.wide) return { kind: DATA, text: "Data", long: "Transit regions with open feeds (Public Transit's network pipeline)" };
     if (d.none) return { kind: MOCK, text: d.keyed ? "Needs key" : "None", long: d.none };
     const live = d.r.live !== "static" && d.relay;
-    return { kind: live ? LIVE : DATA, text: live ? "Live" : "Timetable", long: `${d.agencies.join(", ")}: open GTFS timetable${live ? (d.r.live === "rt" ? " + GTFS-Realtime vehicles, predictions and alerts through the relay" : " + GTFS-Realtime predictions and alerts through the relay") : ""}. ${trLiveNote(d)}`.trim() }; },
+    return { kind: live ? LIVE : DATA, text: live ? "Live" : "Timetable", long: `${d.agencies.join(", ")}: open GTFS timetable${live ? (d.r.live === "rt" ? " + GTFS-Realtime vehicles, predictions and alerts through the relay" : " + GTFS-Realtime predictions and alerts through the relay") : ""}. ${trLiveNote(d)}${d.credits?.length ? ` ${d.credits.join(" ")}` : ""}`.trim() }; },
   source: (ctx) => { const d = trNeed(ctx); return !d || d.err ? "Open GTFS" : d.wide ? "Open GTFS · regions" : d.none ? (d.keyed ? "Live feed needs a key" : "No open feed here") : `${d.agencies.join(", ")} · ${d.r.live !== "static" && d.relay ? "live" : "timetable"}`; },
   badge: (d) => (d.wide ? `${d.regs.length}` : d.none ? "—" : d.D[0]?.live != null ? `${d.D[0].live} min` : d.veh != null ? `${d.veh}` : ""),
   tileKpis: (d) => {
@@ -595,6 +616,9 @@ const roadsrc = (p) => inherit(p, "roadsrc");
  *  (DriveBC). Outside Greater Victoria only the road events count; with neither, null (the rail falls back). */
 const BUSY = ["Quiet", "Light", "Moderate", "Busy", "Heavy"];
 export function busyLevel(ctx) {
+  if (CT.covers(ctx)) return CT.busy(ctx);   // Los Angeles: Caltrans closures (civic-mod-la-roads.js)
+  if (TO.isTor(ctx)) return TO.torBusy(ctx);   // Toronto: City road restrictions in effect (civic-mod-toronto.js)
+  if (AZR.covers(ctx)) return null;   // Arizona: no rating until AZ511 is wired (civic-mod-phoenix-roads.js)
   let d = null; try { d = roadNeed(ctx); } catch { /* not ready */ }
   const bus = busSummary(ctx), why = [];
   let lv = null;
@@ -617,7 +641,7 @@ const nearTxt = (d, xs) => (d.wide && d.p.level === "muni" ? ` · ${xs.length} n
 const nearEv = (d) => (d.ev || []).filter((x) => x.km <= NEAR_KM), nearSites = (d) => (d.cams?.sites || []).filter((s) => s.km <= NEAR_KM);
 /** the distance axis for the event strips: 0–40 km, or out to the region's farthest event */
 const evDom = (d) => [0, d.wide && d.ev?.length ? Math.max(40, Math.ceil(d3.max(d.ev, (x) => x.km) / 20) * 20) : 40];
-export const roads = mod({
+export const roads = mod(TO.withToronto(CT.withCaltrans(AZR.withAZ511({
   id: "roads", title: "Vehicle Traffic", tileTitle: "Vehicle Traffic", scale: "basic", eyebrow: "The basics", heading: "Vehicle Traffic", need: roadNeed,
   status: (ctx) => isBC(ctx) ? { kind: LIVE, text: "Live", long: "DriveBC Open511 events and highway camera images (Open Government Licence – BC), live; camera list from the BC Data Catalogue" }
     : { kind: PLANNED, text: ctx.place.anywhere || !roadsrc(ctx.place) ? "None" : "Planned", long: ctx.place.anywhere || !roadsrc(ctx.place) ? "No open road feed known for this spot, so no events or cameras are shown"
@@ -653,7 +677,7 @@ export const roads = mod({
       draw: (h) => { const box = el("div", { class: "civ-sstrip-box" }); h.replaceChildren(RS.signLegend(kinds), box);
         const dom = evDom(d), step = dom[1] / 4;
         RS.signStrip(box, d.ev.map((x) => ({ ...roadSign(x), row: kinds.indexOf(RS.evKind(x.e)) })), { domain: dom, rows: types, ticks: [0, 1, 2, 3, 4].map((i) => i * step), fmt: (v) => `${v} km` }); } }]; },
-});
+})), { LIVE, DATA, rowsList }));
 
 export const BASICS = [wx, aq, transit, roads];
 
@@ -736,8 +760,13 @@ export function collectAlerts(ctx) {
     for (const o of eo.items || []) out.push({ sev: o.inside || o.km <= 30 ? 3 : 2, title: `Evacuation order: ${o.event}`, where: o.inside ? `${o.name} · covers ${here}` : `${o.name} · ${Math.round(o.km)} km away`, since: o.at, src: "EMCR", kind: LIVE,
       level: o.km <= 15 ? (p.level === "muni" ? "muni" : p.level) : "region", here: o.km <= 50, scaleName: "Evacuations", evac: true, inside: o.inside, km: o.km, href: "#hazard/hazards", id: `evac:${o.name}`, geo: o.geo, zoom: 10 });
   }
+  // Los Angeles: full freeway closures within 25 km (Caltrans, civic-mod-la-roads.js)
+  if (CT.covers(ctx)) { const ct = CT.alertItems(ctx); checked.push(["Caltrans lane closures", ct.state]); out.push(...ct.items); }
+  // Toronto: expressway closures, subway, lake and rivers (civic-mod-toronto*.js)
+  { const to = TO.torontoAlerts(ctx); if (to) { checked.push(...to.checked); out.push(...to.items); } }
+  { for (const f of [AN.usAirAlerts, PH.heatAlerts, AZR.roadAlerts]) { const x = f(ctx); if (x) { checked.push(...x.checked); out.push(...x.items); } } }   // US: AirNow action days; Arizona: heat (civic-mod-airnow.js, civic-mod-phoenix-heat.js)
   // atmospheric river estimate (west-coast provinces/states)
-  if (["bc", "wa", "cal"].includes(prov?.id) || (p.anywhere && p.ll[0] < -115)) {
+  if ((["bc", "wa", "cal"].includes(prov?.id) || (p.anywhere && p.ll[0] < -115)) && !socalPlace(ctx)) {   // not Southern California: its card there is Santa Ana Winds
     const ar = arEstimate(ctx); checked.push(["Atmospheric rivers (estimate)", ar && !ar.err ? LIVE : "…"]);
     const e = ar && !ar.err ? ar.top : null;
     if (e && e.cat >= 2) out.push({ sev: e.cat >= 4 ? 3 : 2, title: `AR${e.cat} atmospheric river${e.pineapple ? " · Pineapple Express" : ""}`, where: `peaks ${fWhen(e.peak)} (estimate)`, since: e.start, text: "Moisture aloft and 850 hPa wind over this spot (Open-Meteo); an estimate, not an official forecast.", src: "Open-Meteo estimate", kind: LIVE, level: p.level === "muni" ? "muni" : p.level, here: true, scaleName: prov?.short || "Coast", href: "#weather/ar" });
@@ -869,7 +898,8 @@ export const crime = mod({
 // ================================================================== REGION
 const quakeNeed = (ctx) => {
   const c = L.quakesNear(ctx); if (c.err) return { err: c.err }; if (!c.data) return null;
-  const qs = c.data.features.map((f) => ({ mag: f.properties.mag, place: f.properties.place, t: new Date(f.properties.time), ll: f.geometry.coordinates.slice(0, 2), src: f.properties.src }))
+  const qs = c.data.features.map((f) => ({ mag: f.properties.mag, place: f.properties.place, t: new Date(f.properties.time), ll: f.geometry.coordinates.slice(0, 2), src: f.properties.src,
+    shake: /,shake-alert,/.test(f.properties.types || "") }))   // USGS lists "shake-alert" when ShakeAlert sent an earthquake early warning (CA, OR, WA)
     .map((q) => ({ ...q, km: km(q.ll, ll(ctx)) })).filter((q) => q.km <= 300).sort((a, b) => b.t - a.t);
   return { qs };
 };
@@ -1293,7 +1323,7 @@ export const airtraffic = mod({
   id: "airtraffic", title: "Air Traffic", tileTitle: "Air Traffic", scale: "region", at: "*", reach: 2, eyebrow: "Region", heading: "Air Traffic",
   need: airNeed,
   // the view: the place's airports (airViewBox), fitted inside the floating panels; until their list loads, the feed's whole circle
-  stage: { layout: "map", dz: -0.8, layers: airStageLayer, panels: (ctx) => [{ id: "air", title: "Aircraft Nearby", place: "left", el: airStagePanel(ctx) }],
+  stage: { layout: "map", dz: -0.8, layers: airStageLayer, panels: (ctx) => [{ id: "air", title: "Aircraft Nearby", place: "left", el: airStagePanel(ctx) }, faaPanel(ctx)].filter(Boolean),
     // the dotted outline: the circle the aircraft are fetched and drawn in (airMapKm), around the place
     coverage: (ctx) => { const R = airMapKm(ctx.place), none = airNeed(ctx)?.uncovered;
       return { feature: airCircle(ctx.place.ll, R, { id: "cov:air", title: none ? "Airports nearby" : "Aircraft search area" }), label: none ? `Airports within ${Math.round(R)} km · no live aircraft here` : `Aircraft search area · ${Math.round(R)} km` }; },
@@ -1400,7 +1430,7 @@ export const waterways = mod({
     { mini: true, labels: true, color: "var(--s1)", unit: "vessels in the hour", maxW: 10 }),
 });
 export const waterwaysNext = planned({
-  id: "waterways-next", title: "Sea Traffic", scale: "region", at: ["toronto", "sfbay", "sacramento", "la", "sandiego"], reach: 1,
+  id: "waterways-next", title: "Sea Traffic", scale: "region", at: ["toronto", "sfbay", "sacramento", "sandiego"], reach: 1,
   color: "var(--m-waterways, var(--m-ferries, var(--accent)))", eyebrow: "Region", heading: "Sea Traffic",
   src: "NOAA / BOEM Marine Cadastre AIS (public domain; covers US coasts and the Great Lakes) + NOAA CO-OPS tides", promise: "Planned", promiseL: "ships, ferries and tugs by hour, from US Coast Guard AIS",
   plan: [["Busy times", "vessels by hour on named stretches of water"], ["Ships by type", "ferries, cargo, tankers, tugs, pleasure"], ["Tides", "NOAA CO-OPS predictions vs observed"], ["Live ships", "through the relay, once it has an AIS key"]],
@@ -1460,11 +1490,13 @@ export const malahat = mod({
 export const biking = mod(bikeDef({ LIVE, DATA, PLANNED, rowsList }));
 // Galloping Goose (an inset of Biking): the regional trail from the Johnson Street Bridge to Leechtown.
 export const galloping = mod(gooseDef({ LIVE, DATA, PLANNED, rowsList }));
+// Bridges & Tunnels (an inset of Vehicle Traffic, Greater Vancouver): each crossing's DriveBC events and cameras.
+export const bridges = mod(bridgesDef({ LIVE, DATA, PLANNED, rowsList }));
 
 const torNeed = (ctx) => { const c = file("toronto/toronto.json", ctx); if (c.err) return { err: c.err }; return c.data ? { t: c.data } : null; };
 const torStatus = (ctx) => { const c = file("toronto/toronto.json", ctx).data; return { kind: DATA, text: c ? asOf(c.generated) : "Data", long: "Published data (toronto/toronto.json)" }; };
 const fDay = (s) => d3.timeFormat("%a %b %-d")(parseDay(s));
-export const ferry = mod({
+export const ferry = mod(TT.withFerryLive({
   id: "ferry", title: "Island Ferry", scale: "region", at: ["toronto"], reach: 2, eyebrow: "Region", heading: "Island Ferry",
   need: torNeed, season: (m) => 0.15 + 0.85 * bump(m, 7.4, 1.3), status: torStatus, source: () => "City of Toronto ticket counts",
   badge: (d) => f0(d.t.ferry.forecast[0].pred),
@@ -1474,7 +1506,13 @@ export const ferry = mod({
   main: (d) => ({ title: "Seven-day ridership forecast", sub: "Tickets redeemed at Jack Layton Ferry Terminal, forecast from the weather.",
     draw: (host) => colChart(host, d.t.ferry.forecast.map((f) => ({ label: d3.timeFormat("%a %-d")(parseDay(f.date)), v: f.pred, title: fDay(f.date) })), { color: "var(--s1)", unit: "riders" }),
     listTitle: "Busiest days on record", list: (host) => rowsList(host, d.t.ferry.records.slice(0, 8).map(([day, n]) => [fDay(day), f0(n)])) }),
-});
+}, { LIVE, DATA }));
+// Subway Status (Toronto): each TTC line's service now from the TTC's live alerts (civic-mod-toronto-transit.js)
+export const subway = mod(TT.subwayDef({ LIVE, DATA, PLANNED, rowsList }));
+// Lake & Rivers, Ice Rinks, Public Safety (Toronto): civic-mod-toronto-lake.js, -rinks.js, -safety.js
+export const torlake = mod(lakeDef({ LIVE, DATA, PLANNED, rowsList }));
+export const rinks = mod(rinksDef({ LIVE, DATA, PLANNED, rowsList }));
+export const torsafety = mod(safetyDef({ LIVE, DATA, PLANNED, rowsList }));
 export const bike = mod({
   id: "bike", title: "Bike Share", scale: "region", at: ["toronto"], reach: 2, eyebrow: "Region", heading: "Bike Share",
   need: torNeed, season: (m) => 0.15 + 0.8 * bump(m, 7.2, 1.8), status: torStatus, source: () => "Bike Share Toronto ridership",
@@ -1502,7 +1540,7 @@ const waterNeed = (ctx) => { const c = file("water/water.json", ctx); if (c.err)
   const res = w.california.reservoirs, caPct = d3.sum(res, (r) => r.storage) / d3.sum(res, (r) => r.capacity);
   return { w, ca: dataKey(ctx.place, "water") === "ca", caPct, mead: w.projections.mead.elev_now, t1: w.risk.mead.find((r) => r.elev === 1075) };
 };
-export const water = mod({
+export const water = mod(MW.withArizona({
   id: "water", title: "Water Supply", tileTitle: "Water Supply", scale: "region", at: ["la", "sandiego", "lasvegas", "phoenix", "tucson"], reach: 2, eyebrow: "Region", heading: "Water Supply",
   need: waterNeed, season: (m) => Math.max(0.3, bump(m, 3.0, 1.4)),
   status: (ctx) => { const c = file("water/water.json", ctx).data; return { kind: DATA, text: c ? asOf(c.generated) : "Data", long: "Published data (water/water.json): snowpack, reservoirs, Lake Mead projections" }; },
@@ -1514,15 +1552,17 @@ export const water = mod({
   main: (d) => ({ title: "Lake Mead elevation, last 15 years", sub: "The dashed line is the Tier 1 shortage trigger (1,075 ft).",
     draw: (host) => lineChart(host, [{ values: d.w.lake_history.mead.slice(-180).map(([t, y]) => ({ x: parseDay(t), y })), color: "var(--s1)", cssVar: "--s1", name: "ft", area: true }], { time: true, hlines: [{ y: 1075, label: "Tier 1 shortage · 1,075 ft" }], tipX: d3.timeFormat("%b %Y"), yFmt: (y) => `${Math.round(y)}` }),
     listTitle: "California reservoirs", list: (host) => rowsList(host, d.w.california.reservoirs.map((r) => [r.name, `${Math.round(r.pct_capacity * 100)}%`, r.pct_capacity]), { bars: true }) }),
-});
+}, { rowsList }));
 
 // ================================================================== PROVINCE / STATE
 const TSU_LEVELS = [{ label: "Information", short: "Info", c: "s3", note: "a quake happened; no threat" }, { label: "Watch", c: "warn", note: "a threat is possible; stay alert" }, { label: "Advisory", short: "Advis.", c: "warn", note: "strong currents; stay off beaches" }, { label: "Warning", short: "Warn", c: "bad", note: "inundation possible; move to high ground" }];
 // live: NWS tsunami alerts on this coast (CORS-open) + NTWC / PTWC messages (relay, else the daily snapshot): civic-mod-climate.js
 const tsuNeed = (ctx) => {
   const prov = provinceOf(ctx.place), d = CL.tsunamiData(ctx, prov?.id); if (!d) return null;
-  return { ...d, prov };   // real messages only: no preview or mock advisory, ever
+  return { ...d, prov, coastal: ["bc", "wa", "cal"].includes(prov?.id) };   // real messages only: no preview or mock advisory, ever
 };
+/** "the BC coast", or for an inland state (the hidden page in Arizona) "Arizona (no ocean coast)" */
+export const tsuCoast = (d) => (d.coastal ? `the ${d.prov.short} coast` : `${d.prov?.short || "this place"} (no ocean coast)`);
 const tsuName = (lv) => (lv >= 1 ? TSU_LEVELS[lv].label : "No threat");
 const tsuMsg = (m) => `${m.center} ${String(m.category || "message").toLowerCase()}${m.mag ? ` · M${m.mag}` : ""} · ${m.title}`;
 const tsuWhen = (s) => d3.timeFormat("%b %-d, %-I:%M %p")(new Date(s));
@@ -1536,7 +1576,7 @@ export const tsunami = mod({
   badge: (d) => (d.level >= 1 ? tsuName(d.level).toLowerCase() : "none"),
   tileKpis: (d) => { const m = d.msgs.find((x) => x.center === "NTWC") || d.msgs[0];
     return d.level >= 1 ? [[tsuName(d.level), d.nws[0]?.areaDesc?.split(";")[0] || `${d.prov.short} coast · NTWC region`], [m?.mag ? `M${m.mag}` : "—", m?.title || ""]]
-      : [["No threat", `for the ${d.prov.short} coast`], [m ? d3.timeFormat("%b %-d")(new Date(m.updated)) : "—", m ? `latest NTWC message: ${String(m.category || "").toLowerCase()}${m.mag ? `, M${m.mag}` : ""}` : "latest message"]]; },
+      : [["No threat", `for ${tsuCoast(d)}`], [m ? d3.timeFormat("%b %-d")(new Date(m.updated)) : "—", m ? `latest NTWC message: ${String(m.category || "").toLowerCase()}${m.mag ? `, M${m.mag}` : ""}` : "latest message"]]; },
   kpis: (d) => { const m = d.msgs.find((x) => x.center === "NTWC");
     return [["Status", tsuName(d.level), d.nws.length ? "NWS, live" : "NTWC + NWS"], ["Latest NTWC message", m ? d3.timeFormat("%b %-d")(new Date(m.updated)) : "—", m ? `${m.category || ""}${m.mag ? ` · M${m.mag}` : ""} · ${m.title}` : ""],
       ["US coastal alerts", `${d.nws.length}`, "NWS tsunami alerts on this coast"]]; },
@@ -1545,7 +1585,7 @@ export const tsunami = mod({
   main: (d) => ({ title: "Latest Tsunami Messages", sub: "NWS tsunami alerts for coastal zones on this coast (live), then each warning centre's newest message: NTWC (Alaska, BC and the US west coast) and PTWC (the Pacific basin).",
     draw: (host) => rowsList(host, [
       ...d.nws.map((p) => [`${p.event} · ${p.areaDesc?.split(";")[0] || ""}`, tsuWhen(p.sent), 0, { sev: /Warning/.test(p.event) ? 3 : 2, title: p.headline, tag: LIVE }]),
-      ...(d.level < 1 ? [[`No tsunami threat for the ${d.prov.short} coast`, "", 0, { sev: 0 }]] : []),
+      ...(d.level < 1 ? [[`No tsunami threat for ${tsuCoast(d)}`, "", 0, { sev: 0 }]] : []),
       ...d.msgs.map((m) => [tsuMsg(m), tsuWhen(m.updated), 0, { sev: CL.TSU_RANK[m.category] >= 1 ? 2 : 1, title: m.note || m.bulletin, tag: d.relay ? LIVE : DATA }])]),
     listTitle: d.prov.id === "bc" ? "Zones (Emergency Info BC)" : "Where to Check",
     list: (host) => rowsList(host, d.prov.id === "bc" ? [["Zone A", "outer coast"], ["Zone B", "Juan de Fuca Strait"], ["Zone C", "Greater Victoria, Strait of Georgia"], ["Zone D", "Haida Gwaii"], ["Zone E", "Central / north coast"], ["Official", "emergencyinfobc.gov.bc.ca · tsunami.gov"]]
@@ -1613,6 +1653,10 @@ const PATTERNS = [
 ];
 const fWin = (w) => { const a = parseDay(w.start), b = parseDay(w.end); return `${d3.timeFormat("%b %-d")(a)}${+a === +b ? "" : `–${a.getMonth() === b.getMonth() ? b.getDate() : d3.timeFormat("%b %-d")(b)}`}`; };
 const sgnC = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)} °C`;
+// the tide station's datum and agency: NOAA stations (climate/ocean.json, MLLW) or CHS Point Atkinson (Greater Vancouver, chart datum)
+const tDatum = (t) => (t?.datum === "chart datum" ? "chart datum" : "MLLW"), tBy = (t) => (t?.by === "CHS" ? "CHS" : "NOAA");
+const sgnM = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)} m`;
+const SURGE_M = 0.5;   // observed above predicted by this much: a storm-surge notice (Point Atkinson only)
 const unusualNeed = (ctx) => {
   const prov = provinceOf(ctx.place), c = isCA(ctx) ? ecccAlerts(ctx) : isUS(ctx) ? nwsPoint(ll(ctx), ctx) : null;
   if (c && !c.data && !c.err) return null;
@@ -1626,16 +1670,17 @@ const unusualNeed = (ctx) => {
     if (p.id === "blob") return !ocean?.last ? { ...p, on: false, text: oc?.err ? "SST snapshot unavailable" : "loading" }
       : { ...p, data: true, on: ocean.heat, text: `NE Pacific ${sgnC(ocean.last.mean)} · coast ${sgnC(ocean.coast?.mean ?? 0)} (${d3.timeFormat("%b %-d")(parseDay(ocean.last.t))})` };
     if (p.id === "tides") return !ocean?.next ? { ...p, on: false, text: ocean?.tide ? "no window ahead" : "no tide station wired" }
-      : { ...p, data: true, on: !!ocean.soon, text: `${ocean.soon ? "" : "next "}${fWin(ocean.next)} · ${ocean.next.peak_m.toFixed(2)} m at ${ocean.tide.name.split(",")[0]}` };
+      : { ...p, data: true, live: (ocean.tide.surge?.now_m ?? 0) >= SURGE_M || undefined, on: !!ocean.soon || (ocean.tide.surge?.now_m ?? 0) >= SURGE_M,
+        text: `${ocean.soon ? "" : "next "}${fWin(ocean.next)} · ${ocean.next.peak_m.toFixed(2)} m at ${ocean.tide.name.split(",")[0]}${ocean.tide.surge ? ` · surge ${sgnM(ocean.tide.surge.now_m)} now` : ""}` };
     return { ...p, on: false, text: p.quiet };
   }) };
 };
-export const unusual = mod({
+export const unusual = mod(MON.withArizona({
   id: "unusual", xBig: true, title: "Unusual Weather", tileTitle: "Unusual Weather", scale: "province", at: ["bc", "wa"], reach: 2, eyebrow: "Province / state", heading: "Unusual Weather", need: unusualNeed,
   urgent: (ctx) => !!unusualNeed(ctx)?.rows?.some((r) => r.live),
   status: (ctx) => { const o = unusualNeed(ctx)?.ocean;
-    return { kind: LIVE, text: o ? `Live · ${asOf(o.gen)}` : "Live", long: `Live ${isCA(ctx) ? "ECCC" : "NWS"} alerts flag storm surge, smoke, snow and heat; marine heat from NOAA OISST v2.1 SST anomalies and king tides from NOAA CO-OPS predictions, both in the daily snapshot (climate/ocean.json, public domain)` }; },
-  source: (ctx) => `${isCA(ctx) ? "ECCC" : "NWS"} alerts · NOAA OISST · NOAA tides`,
+    return { kind: LIVE, text: o ? `Live · ${asOf(o.gen)}` : "Live", long: `Live ${isCA(ctx) ? "ECCC" : "NWS"} alerts flag storm surge, smoke, snow and heat; marine heat from NOAA OISST v2.1 SST anomalies in the daily snapshot (climate/ocean.json, public domain); ${tBy(o?.tide) === "CHS" ? `king tides from CHS Point Atkinson predictions in the same snapshot and storm surge from its live observations through the relay (Open Government Licence – Canada, not for navigation)` : "king tides from NOAA CO-OPS predictions in the same snapshot (public domain)"}` }; },
+  source: (ctx) => `${isCA(ctx) ? "ECCC" : "NWS"} alerts · NOAA OISST · ${tBy(unusualNeed(ctx)?.ocean?.tide)} tides`,
   badge: (d) => `${d.rows.filter((r) => r.on).length} active`,
   tileKpis: (d) => { const on = d.rows.filter((r) => r.on); return [[`${on.length}`, "patterns active"], [on[0]?.name.split(" (")[0] || "None", on[0]?.text || "all quiet"]]; },
   kpis: (d) => { const on = d.rows.filter((r) => r.on); return on.length ? on.slice(0, 3).map((r) => [r.name.split(" (")[0], r.live ? "Live" : "Data", r.text]) : [["Patterns", "Quiet", "nothing unusual flagged"]]; },
@@ -1645,8 +1690,11 @@ export const unusual = mod({
     draw: (host) => rowsList(host, d.rows.map((r) => [r.name, r.text, 0, { sev: r.live ? 2 : r.on ? 1 : 0, tag: r.live ? LIVE : r.data ? DATA : null }])),
     listTitle: "Sources", list: (host) => rowsList(host, [["Heat, smoke, snow", `${d.al[0]?.src || (d.prov?.id === "bc" ? "ECCC" : "NWS")} alerts (live)`], ["Storm surge", "coastal flood statements (live)"],
       ["Marine heatwave", "NOAA OISST v2.1 (estimate)", 0, { title: "Weekly SST anomaly vs 1991–2020. Flagged when a third of 40–56°N, 160–124°W is at +1.5 °C or more, or the BC / Washington shelf averages that. An estimate, not NOAA's own heatwave product." }],
-      ["King tides", d.ocean?.tide ? `NOAA tides, ${d.ocean.tide.name.split(",")[0]} (≥ ${d.ocean.tide.threshold_m.toFixed(2)} m)` : "NOAA tide predictions", 0,
-        { title: d.ocean?.tide ? `NOAA CO-OPS station ${d.ocean.tide.station} ${d.ocean.tide.name}, ${d.ocean.tide.note}. King tides: the top 5% of the year's daily highest high tides, above MLLW. CHS Victoria predictions aren't used: their licence isn't open.` : "" }]]) }),
+      ["King tides", d.ocean?.tide ? `${tBy(d.ocean.tide)} tides, ${d.ocean.tide.name.split(",")[0]} (≥ ${d.ocean.tide.threshold_m.toFixed(2)} m)` : "NOAA tide predictions", 0,
+        { title: !d.ocean?.tide ? "" : tBy(d.ocean.tide) === "CHS"
+          ? `CHS station ${d.ocean.tide.station} ${d.ocean.tide.name}, ${d.ocean.tide.note}. King tides: the top 5% of the year's daily highest high tides, above chart datum. Storm surge: observed minus predicted water level, last 6 h. ${d.ocean.tide.source}.`
+          : `NOAA CO-OPS station ${d.ocean.tide.station} ${d.ocean.tide.name}, ${d.ocean.tide.note}. King tides: the top 5% of the year's daily highest high tides, above MLLW. Greater Vancouver uses CHS Point Atkinson (Open Government Licence – Canada) instead.` }],
+      ...(d.ocean?.tide?.surge ? [["Storm surge", `${sgnM(d.ocean.tide.surge.now_m)} now (max ${sgnM(d.ocean.tide.surge.max_m)} in 6 h)`, 0, { title: `Observed ${d.ocean.tide.surge.obs_m.toFixed(2)} m, predicted ${d.ocean.tide.surge.pred_m.toFixed(2)} m above chart datum at ${d.ocean.tide.name} (CHS, live). A notice from ${sgnM(SURGE_M)}.`, sev: d.ocean.tide.surge.now_m >= SURGE_M ? 2 : 0 }]] : [])]) }),
   extra: (d) => { const o = d.ocean; if (!o?.sst) return [];
     const ne = o.sst.series.map((p) => ({ x: parseDay(p.t), y: p.mean })), co = (o.sst.coast || []).map((p) => ({ x: parseDay(p.t), y: p.mean }));
     const thr = o.tide?.threshold_m, days = (o.tide?.daily || []).map(([t, v]) => ({ x: parseDay(t), v, c: v >= thr ? "warn" : "s1", note: v >= thr ? "king-tide range" : "highest high of the day" }));
@@ -1654,15 +1702,18 @@ export const unusual = mod({
       { title: "Sea-Surface Temperature Anomaly", sub: "Weekly mean anomaly vs 1991–2020 (°C), NOAA OISST: NE Pacific (solid) and the BC / Washington shelf (dashed). Data.",
         draw: (h) => lineChart(h, [{ values: ne, color: "var(--s1)", cssVar: "--s1", name: "NE Pacific °C" }, { values: co, color: "var(--s2)", cssVar: "--s2", dash: "4 3", name: "shelf °C" }],
           { time: true, hlines: [{ y: 1.5, color: "var(--muted)", label: "+1.5 °C" }, { y: 0, color: "var(--muted)" }], tipX: d3.timeFormat("%b %-d"), xFmt: d3.timeFormat("%b %-d"), yFmt: (v) => v.toFixed(1) }) },
-      days.length ? { title: "Highest Tide by Day", sub: `Next 60 days, predicted (m above MLLW), ${o.tide.name}. King-tide range in the caution colour. Data.`,
+      days.length ? { title: "Highest Tide by Day", sub: `Next 60 days, predicted (m above ${tDatum(o.tide)}), ${o.tide.name} (${tBy(o.tide)}). King-tide range in the caution colour. Data.`,
         draw: (h) => C.timeCols(h, days, { xFmt: d3.timeFormat("%b %-d"), tipX: d3.timeFormat("%a %b %-d"), hlines: [thr], min: thr, unit: "m", fmt: (v) => `${v.toFixed(2)} m` }) } : null,
     ]; },
   // alerts: a king-tide window starting within 3 days; the marine-heatwave estimate switching on
   detect: (d) => { const o = d.ocean, out = []; if (!o) return out;
-    if (o.next && (parseDay(o.next.start) - Date.now()) / 864e5 <= 3) out.push({ id: `tides:${o.tide.station}:${o.next.start}`, level: "info", href: "#weather/unusual", title: `King tides ${fWin(o.next)}`, body: `Highest predicted tides of the year: ${o.next.peak_m.toFixed(2)} m above MLLW at ${o.tide.name} (NOAA). Storm surge on top raises the water further.` });
+    if (o.next && (parseDay(o.next.start) - Date.now()) / 864e5 <= 3) out.push({ id: `tides:${o.tide.station}:${o.next.start}`, level: "info", href: "#weather/unusual", title: `King tides ${fWin(o.next)}`, body: `Highest predicted tides of the year: ${o.next.peak_m.toFixed(2)} m above ${tDatum(o.tide)} at ${o.tide.name} (${tBy(o.tide)}). Storm surge on top raises the water further.` });
+    const sg = o.tide?.surge;
+    if (sg && sg.now_m >= SURGE_M) out.push({ id: `surge:${o.tide.station}`, state: true, level: "notice", href: "#weather/unusual", title: `Storm surge ${sgnM(sg.now_m)} at ${o.tide.name.split(",")[0]}`,
+      body: `The water is ${sgnM(sg.now_m)} above the predicted tide at ${o.tide.name} (observed ${sg.obs_m.toFixed(2)} m above chart datum, CHS, live)${o.soon ? ", during a king-tide window" : ""}.` });
     if (o.heat) out.push({ id: "blob", state: true, level: "notice", href: "#weather/unusual", title: "Marine heatwave in the NE Pacific", body: `Sea-surface temperature ${sgnC(o.last.mean)} above normal on average (NOAA OISST, ${o.last.t}).` });
     return out; },
-});
+}, { rowsList }));
 const patternCells = (d) => d.rows.map((r) => ({ label: r.name.split(" (")[0].replace("Marine heatwave", "Marine heat").replace("King tides & storm surge", "King tides"), short: { heat: "Heat", blob: "Blob", tides: "Tides", smoke: "Smoke", snow: "Snow" }[r.id],
   on: r.on, mock: false, c: r.live ? "warn" : "s1", title: r.name, text: r.text }));
 
@@ -1832,7 +1883,9 @@ export const enso = mod({
 // pages above open from it as insets.
 export const patterns = mod(HZ.patternsDef({ LIVE, DATA, rowsList, lineChart, colChart, arEstimate: (ctx) => arEstimate(ctx) }));
 
-export const SPECIALS = [langford, lnotices, crime, quakes, blossom, foliage, sunday, salish, golf, trails, hot, surf, events, route95, airtraffic, waterways, waterwaysNext, ferries, wsferries, malahat, biking, galloping, ferry, bike, ttc, water,
+export const labike = mod(laBikeDef({ LIVE, rowsList }));   // Bike Share for Los Angeles (civic-mod-la-bike.js)
+export const lasea = mod(laSeaDef({ LIVE, PLANNED, rowsList }));   // Sea Traffic for Los Angeles (civic-mod-la-sea.js)
+export const SPECIALS = [langford, lnotices, crime, quakes, blossom, foliage, sunday, salish, golf, trails, hot, surf, events, route95, airtraffic, waterways, lasea, waterwaysNext, ferries, wsferries, malahat, bridges, biking, galloping, ferry, bike, labike, ttc, subway, torlake, rinks, torsafety, water,
   tsunami, hazards, ar, unusual, darksky, grid, natalerts, outlook, enso, patterns, oaks, wildlife];   // bigquakes: merged into quakes (its alerts too)
 export const ALL = [alerts, ...BASICS, ...SPECIALS];
 
@@ -1846,14 +1899,14 @@ export const TOPICS = [
   // fixed: tabs keep this order (not re-sorted by scale). insets: a leaf with no tab of its own, opened from a button on
   // its parent page (Route 95 inside Transit, the Malahat inside Traffic); its tab shows only while it is open.
   { id: "getting-around", title: "Getting around", color: "var(--m-transit)", badgeFrom: "transit", fixed: true,
-    leaves: [transit, roads, biking, ferries, waterways, waterwaysNext, airtraffic, wsferries, ferry, bike, ttc, route95, malahat, galloping],
-    insets: { route95: "transit", malahat: "roads", galloping: "biking" } },
-  { id: "hazard", title: "Hazards", color: "var(--m-hazards)", fixed: true, leaves: [hazards, quakes, tsunami] },
-  { id: "civic", title: "Civic", color: "var(--m-lnotices)", h: "This place", leaves: [lnotices, crime, langford, water, grid] },
+    leaves: [transit, roads, subway, biking, ferries, waterways, lasea, waterwaysNext, airtraffic, wsferries, ferry, bike, labike, ttc, route95, malahat, bridges, galloping],
+    insets: { route95: "transit", malahat: "roads", bridges: "roads", galloping: "biking" } },
+  { id: "hazard", title: "Hazards", color: "var(--m-hazards)", fixed: true, leaves: [hazards, quakes, tsunami, torlake] },
+  { id: "civic", title: "Civic", color: "var(--m-lnotices)", h: "This place", leaves: [lnotices, crime, torsafety, langford, water, grid] },
   // Nature: the natural world and its seasons. Things to Do (id "lifestyle", so old links hold): events and outings.
   // What's Hot Now (civic-mod-hot.js) has no tab any more; Surf still uses its surf table.
   { id: "nature", title: "Nature", color: "var(--m-sunday)", leaves: [salish, blossom, foliage, oaks, wildlife, darksky] },
-  { id: "lifestyle", title: "Things to Do", color: "var(--m-blossom)", fixed: true, sumAll: true, leaves: [events, trails, surf, golf, sunday] },
+  { id: "lifestyle", title: "Things to Do", color: "var(--m-blossom)", fixed: true, sumAll: true, leaves: [events, trails, surf, golf, sunday, rinks] },
 ];
 // earlier topic ids → their replacement (old links to a summary land on the new topic; links to a leaf follow the leaf)
 export const TOPIC_ALIAS = { "weather-air": "weather", climate: "weather", local: "civic", safety: "civic", growth: "civic", "water-power": "civic", seasons: "nature", outdoors: "nature" };

@@ -6,7 +6,8 @@
 Writes site/public/data/climate/:
   enso.json     NOAA CPC: ONI + RONI history, ENSO Alert System status, official probabilities and RONI outlook
   outlook.json  seasonal temperature outlook by region: ECCC CanSIPS (Canada, via MSC GeoMet) and NOAA CPC (US)
-  ocean.json    NE Pacific sea-surface temperature anomaly (NOAA OISST v2.1) and king-tide windows (NOAA CO-OPS)
+  ocean.json    NE Pacific sea-surface temperature anomaly (NOAA OISST v2.1) and king-tide windows (NOAA CO-OPS; Greater
+                Vancouver: CHS Point Atkinson, tides.metrovan; `python -m pipelines.climate.build chs` refreshes only that)
   tsunami.json  the latest NTWC / PTWC messages (tsunami.gov Atom), with a rolling 120-day history built up run by run
   ao.json       NOAA CPC daily Arctic Oscillation index (last 120 days) and the GEFS ensemble's 15-day AO forecast
   nps.json      US national-park alerts (NPS API), only when NPS_API_KEY is set (the owner registers the key)
@@ -276,6 +277,52 @@ def king_tides(station: str) -> dict:
             "daily": [[d, v] for d, (v, _) in days[:60]]}            # next 60 days' highest high, for a chart
 
 
+# Greater Vancouver: CHS station 07795 Point Atkinson (IWLS API). "Tides and Water Levels" on open.canada.ca (dataset
+# 87b08750-4180-4d31-9414-a9470eba9b42), predictions included, is under the Open Government Licence – Canada. Heights are
+# above chart datum. Days are Pacific (standard time, UTC-8: the highest high of a day never sits within an hour of midnight
+# often enough to matter). The live storm surge comes from the relay (workers/bct-relay/src/chs.js).
+CHS_IWLS = "https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/5cebf1de3d0f4a073c4bb94c/data"
+CHS_CREDIT = "Canadian Hydrographic Service, Fisheries and Oceans Canada · Open Government Licence – Canada · not for navigation"
+
+
+def chs_king_tides() -> dict:
+    t0 = datetime.now(timezone.utc).replace(microsecond=0, second=0) - timedelta(hours=8)
+    iso = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = get(CHS_IWLS, {"time-series-code": "wlp-hilo", "from": iso(t0), "to": iso(t0 + timedelta(days=366))}, pace=1.0).json()
+    highs: dict[str, tuple[float, str]] = {}
+    for r in rows:
+        if r.get("value") is None:
+            continue
+        t = datetime.fromisoformat(r["eventDate"].replace("Z", "+00:00"))
+        d, v = (t - timedelta(hours=8)).date().isoformat(), float(r["value"])
+        if d not in highs or v > highs[d][0]:
+            highs[d] = (v, r["eventDate"])
+    days = sorted(highs.items())
+    vals = sorted(v for _, (v, _) in days)
+    thr = vals[int(0.95 * (len(vals) - 1))] if vals else None    # top 5% of the year's daily highest highs, as for NOAA
+    wins, cur = [], None
+    for d, (v, t) in days:
+        if thr is not None and v >= thr:
+            if cur and (date.fromisoformat(d) - date.fromisoformat(cur["end"])).days <= 1:
+                cur["end"] = d
+                if v > cur["peak_m"]:
+                    cur.update(peak_m=v, peak_t=t)
+            else:
+                cur = {"start": d, "end": d, "peak_m": v, "peak_t": t}; wins.append(cur)
+    return {"station": "07795", "name": "Point Atkinson, BC", "note": "CHS's reference tide station for Vancouver Harbour and English Bay",
+            "by": "CHS", "ll": [-123.2647, 49.3304], "threshold_m": thr, "datum": "chart datum", "windows": wins,
+            "daily": [[d, v] for d, (v, _) in days[:60]],
+            "source": f"CHS tide predictions, station 07795 Point Atkinson ({CHS_CREDIT})"}
+
+
+def chs_tides() -> None:
+    """Refresh only tides.metrovan in the existing ocean.json."""
+    print("Ocean: CHS Point Atkinson king tides")
+    out = read("ocean.json") or {"generated": now_iso(), "tides": {}}
+    out.setdefault("tides", {})["metrovan"] = chs_king_tides()
+    write("ocean.json", out)
+
+
 def ocean() -> None:
     print("Ocean (NOAA OISST via ERDDAP; NOAA CO-OPS tide predictions)")
     out = {"generated": now_iso()}
@@ -296,6 +343,13 @@ def ocean() -> None:
                                   "source": f"NOAA CO-OPS tide predictions, station {sid} {name} (public domain)"}
         except Exception as e:  # noqa: BLE001
             print(f"  tides {sid}: {e}")
+    try:
+        out["tides"]["metrovan"] = chs_king_tides()
+    except Exception as e:  # noqa: BLE001
+        print(f"  tides CHS 07795: {e}")
+        old = (read("ocean.json") or {}).get("tides", {}).get("metrovan")
+        if old:
+            out["tides"]["metrovan"] = old   # keep yesterday's windows rather than drop the station
     write("ocean.json", out)
 
 
@@ -404,10 +458,10 @@ def ao() -> None:
     })
 
 
-PARTS = {"enso": enso, "outlook": outlook, "ocean": ocean, "tsunami": tsunami, "nps": nps, "ao": ao}
+PARTS = {"enso": enso, "outlook": outlook, "ocean": ocean, "chs": chs_tides, "tsunami": tsunami, "nps": nps, "ao": ao}
 
 if __name__ == "__main__":
-    want = sys.argv[1:] or list(PARTS)
+    want = sys.argv[1:] or [k for k in PARTS if k != "chs"]   # chs: part of ocean; on its own, a quick refresh
     bad = 0
     for k in want:
         try:

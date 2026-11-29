@@ -8,6 +8,8 @@
 //
 //   GET /ais/salish.json      ships in the Salish Sea box (Juan de Fuca, Haro Strait, the San Juans, Vancouver, the Fraser,
 //                             Bellingham, Puget Sound to Olympia); each ship's previous fix rides along as pv: [lat, lon, age_s]
+//   GET /ais/socal.json       the same for San Pedro Bay, the Ports of LA / Long Beach and Santa Monica Bay
+//   GET /ais/ontario.json     the same for Lake Ontario (Toronto harbour to Kingston)
 //
 // Without the secret the route answers 200 { needs_key: true, ships: [] } (a 200, so pages don't log an error) and
 // the page keeps its no-key views.
@@ -17,7 +19,26 @@ export const AIS_AREAS = {
   // [[south, west], [north, east]] as aisstream wants [lat, lon] corners: the whole Salish Sea, from the mouth of Juan de
   // Fuca (Neah Bay, Cape Flattery) to the south end of Puget Sound (Tacoma, Olympia), north to Howe Sound and the Fraser
   salish: [[46.95, -124.80], [49.45, -122.15]],
+  // Southern California: San Pedro Bay (Ports of Los Angeles and Long Beach, their anchorages and approaches), Santa
+  // Monica Bay and the Catalina Channel, out to Santa Catalina Island (Open Places place `la`)
+  socal: [[33.20, -118.95], [34.10, -117.75]],
+  // Lake Ontario: the Toronto harbour and islands, Hamilton and the Welland Canal entrance, east to Kingston and the head
+  // of the St. Lawrence (Open Places place `toronto`)
+  ontario: [[43.15, -79.95], [44.30, -76.20]],
 };
+// The hub (hub.js) holds ONE aisstream socket for every area above (aisstream allows 3 connections per key, and a second
+// Durable Object holding a socket would nearly double the relay's DO duration): its subscription lists every box, and
+// each area's answer is that one shared snapshot cut down to the area's box (cutArea).
+export const AIS_ALL = "all";
+export const allBoxes = () => Object.values(AIS_AREAS);
+/** true when [lat, lon] lies inside area's box */
+export const inArea = (area, lat, lon) => { const b = AIS_AREAS[area]; return !!b && lat >= b[0][0] && lat <= b[1][0] && lon >= b[0][1] && lon <= b[1][1]; };
+/** a shared (all-area) snapshot cut down to one area's box: the same body /ais/<area>.json always sent */
+export function cutArea(d, area) {
+  if (!d || !AIS_AREAS[area]) return d;
+  const ships = (d.ships || []).filter((s) => inArea(area, s.lat, s.lon));
+  return { ...d, area, count: ships.length, ships };
+}
 // aisstream's community feed for this box is thin (about 2–3 position reports a second for ~250 ships), so how fresh
 // the map looks depends almost entirely on how many seconds of each minute the relay spends listening. Measured
 // 2026-11-15 with the old 7-second listen once a minute: ~20 reports per refresh, moving ships' positions 12 minutes
@@ -61,7 +82,8 @@ const text = (d) => (typeof d === "string" ? d : new TextDecoder().decode(d));
 const num = (v, k = 5) => (v == null || Number.isNaN(+v) ? null : +(+v).toFixed(k));
 
 /** the subscribe message aisstream expects first on a new connection (holds the key: never log it) */
-export const subscription = (key, box) => JSON.stringify({ APIKey: key, BoundingBoxes: [box],
+// box: one [[s, w], [n, e]] box, or a list of them (the hub's one socket subscribes to every area)
+export const subscription = (key, box) => JSON.stringify({ APIKey: key, BoundingBoxes: typeof box[0][0] === "number" ? [box] : box,
   FilterMessageTypes: ["PositionReport", "StandardClassBPositionReport", "ExtendedClassBPositionReport", "ShipStaticData", "StaticDataReport"] });
 
 /** merge one decoded aisstream message into ships (keyed by MMSI); true when it carried a usable position */

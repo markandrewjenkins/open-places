@@ -45,11 +45,12 @@ import "./civic-mod-sea.css";
 const LEAF = "#getting-around/waterways";
 const MAX_AGE_S = 1800, NEAR_KM = 60, FADE_S = 600;
 // each region's waters (the map fits these): Victoria with Juan de Fuca and Haro Strait, Burrard Inlet and the Fraser, Elliott Bay
-const VIEWS = { crd: [[-123.95, 48.16], [-122.98, 48.76]], metrovan: [[-123.62, 48.98], [-122.78, 49.42]], seattle: [[-122.78, 47.45], [-122.22, 47.98]] };
+const VIEWS = { crd: [[-123.95, 48.16], [-122.98, 48.76]], metrovan: [[-123.62, 48.98], [-122.78, 49.42]], seattle: [[-122.78, 47.45], [-122.22, 47.98]],
+  la: [[-118.42, 33.56], [-117.98, 33.84]] };   // Los Angeles: San Pedro Bay (the ports of LA and Long Beach, the anchorages); module `lasea`, civic-mod-la-sea.js
 // where each region's ferries run: BC's Strait of Georgia triangle (civic-mod-ferries.js FERRY_TRIANGLE), Seattle's routes
 const FERRY_VIEWS = { crd: FERRY_TRIANGLE, metrovan: FERRY_TRIANGLE, seattle: [[-122.75, 47.45], [-122.2, 48.0]] };
 const regionOf = (ctx) => chainOf(ctx.place).find((n) => VIEWS[n.id])?.id || null;
-const opOf = (ctx) => (regionOf(ctx) === "seattle" ? { op: "wa", name: "WSF", long: "Washington State Ferries", hash: "#getting-around/wsferries" } : { op: "bc", name: "BC Ferries", long: "BC Ferries", hash: "#getting-around/ferries" });
+const opOf = (ctx) => (regionOf(ctx) === "la" ? null : regionOf(ctx) === "seattle" ? { op: "wa", name: "WSF", long: "Washington State Ferries", hash: "#getting-around/wsferries" } : { op: "bc", name: "BC Ferries", long: "BC Ferries", hash: "#getting-around/ferries" });
 const S = { sel: null, poi: null, route: undefined, focus: false, h: null, ctx: null, fly: false, relay: null };
 useWhaleFleet(WHALE_FLEET);
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -59,7 +60,7 @@ const bearing = (a, b) => ((Math.atan2((b[0] - a[0]) * Math.cos((a[1] * Math.PI)
 
 /** the vessels to draw: { s, id, cls, age, pos, moving, m, rot, fer } (m: src/ships/motion.js motionOf) */
 function vessels(ctx) {
-  const fer = ferryIds(opOf(ctx).op), now = Date.now();
+  const fer = opOf(ctx) ? ferryIds(opOf(ctx).op) : new Set(), now = Date.now();
   return aisShips().filter((s) => s.lat != null && s.lon != null).map((s) => {
     const age = aisAge(s), m = motionOf(s, now);
     const h = hdgOf(s), isFer = fer.has(String(s.mmsi));
@@ -308,7 +309,7 @@ export function shipCard(v, ctx) {
       ...row("Status", NAV[s.nav] || "not given"),
       ...row("Where", `${d < 10 ? d.toFixed(1) : Math.round(d)} km ${compass(bearing(ctx.place.ll, v.pos))} of ${ctx.place.short}`),
       ...row("Last report", `${ago(v.age)}${v.moving && v.age > 20 ? ` (moved on since by its speed and ${v.s.cog != null ? "course" : v.s.hdg != null ? "heading" : "track"}: an estimate${v.age > v.m.capS ? `, held after ${Math.round(v.m.capS)} s` : ""})` : ""}`)),
-    f && v.fer ? el("p", { class: "sea-links" }, el("a", { href: `${o.hash}/${encodeURIComponent(v.id)}` }, `In ${o.name} →`)) : null,
+    f && v.fer && o ? el("p", { class: "sea-links" }, el("a", { href: `${o.hash}/${encodeURIComponent(v.id)}` }, `In ${o.name} →`)) : null,
     el("p", { class: "air-note" }, `AIS from aisstream.io via the relay; not for navigation. MMSI ${s.mmsi}; flag from its MMSI${dest?.known ? "; port names from UN/LOCODE (UNECE)" : ""}; operator from Wikidata (CC0) or the fleet's public name; photo from Wikimedia Commons as credited.`));
 }
 
@@ -318,12 +319,13 @@ function seaPanel(ctx) {
   const st = aisState();
   if (!st.at) return el("p", { class: "note civ-empty" }, st.err ? `Live ships aren't answering (${st.err.message || st.err}); retrying.` : "Listening for ships…");
   const all = vessels(ctx), near = all.filter((v) => km(v.pos, ctx.place.ll) <= NEAR_KM).sort((a, b) => km(a.pos, ctx.place.ll) - km(b.pos, ctx.place.ll));
-  const o = opOf(ctx), dark = ctx.theme === "dark", nFer = near.filter((v) => v.fer).length;
+  const o = opOf(ctx), dark = ctx.theme === "dark", nFer = o ? near.filter((v) => v.fer).length : 0;
+  if (!o) S.focus = false;   // no ferry operator here (Los Angeles): no focus switch
   const sel = S.sel && all.find((v) => v.id === S.sel), port = S.poi && PORT[S.poi];
   const age = (Date.now() - st.asOf) / 1000;
   const strip = el("div", { class: `air-strip ${age < 300 ? "live" : "delayed"}`, title: "Live AIS from aisstream.io through the Open Places relay, every minute" },
     el("i", { class: "air-dot" }), el("span", {}, age < 300 ? "LIVE" : "DELAYED"), el("b", {}, `updated ${ago(age)}`));
-  const seg = el("div", { class: "sea-seg", role: "group", "aria-label": "Focus" },
+  const seg = !o ? null : el("div", { class: "sea-seg", role: "group", "aria-label": "Focus" },
     el("button", { type: "button", "aria-pressed": String(!S.focus), onclick: () => { if (S.focus) { S.focus = false; S.h?.paint(); ctx.refresh?.(); } } }, "All ships"),
     el("button", { type: "button", "aria-pressed": String(S.focus), title: S.focus ? `Show every ship` : `Highlight ${o.long} and fit the map to them`,
       onclick: () => { S.focus = !S.focus; S.h?.paint(); if (S.focus) S.h?.fitFerries(); ctx.refresh?.(); } }, el("img", { src: classURI("ferry-l", dark), alt: "", height: 15 }), `${o.name} · ${nFer}`));
@@ -343,7 +345,7 @@ function seaPanel(ctx) {
     port ? portCard(port, all, { onClose: () => pickPort(null), onShip: (id) => pick(id, { fly: true }), sel: S.sel, dark, classURI, className: (c) => CLASS[c]?.name }) : null,
     port ? null : legend,
     sel || port ? null : list,
-    el("p", { class: "note" }, `${near.length} ships within ${NEAR_KM} km (drag the map for the rest of the Salish Sea) · double-click a ship to follow it, right-click to stop · moving ships are moved on between reports (estimated) · harbours and terminals are marked: select one for its ships · aisstream.io via the relay · not for navigation`));
+    el("p", { class: "note" }, `${near.length} ships within ${NEAR_KM} km (drag the map for the rest of the ${o ? "Salish Sea" : "live ship area"}) · double-click a ship to follow it, right-click to stop · moving ships are moved on between reports (estimated) · harbours and terminals are marked: select one for its ships · aisstream.io via the relay · not for navigation`));
 }
 
 /** the module's `stage` (civic-layers.js stageOf): the map of the region's waters, the ship layer and the panel */

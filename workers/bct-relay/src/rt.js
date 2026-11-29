@@ -4,7 +4,7 @@
 // viewers cost the agency one request and the Worker one decode.
 
 import { decodeFeed } from "./gtfsrt.js";
-import { AGENCIES } from "./agencies.js";
+import { AGENCIES, feedUrl, feedKey, feedHeaders } from "./agencies.js";
 
 const FEEDS = ["vehicles", "trips", "alerts"];
 const MAX_STOPS = 30;
@@ -13,13 +13,15 @@ const json = (body, h, status = 200, ttl = 0) => new Response(JSON.stringify(bod
   status, headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": ttl ? `public, max-age=${ttl}` : "no-store" } });
 
 // upstream feed through Cloudflare's cache
-async function upstream(a, feed, ctx) {
-  const url = a.feeds[feed];
+async function upstream(a, feed, ctx, env) {
+  if (a.budget) throw Object.assign(new Error(`${a.name} is served only through the relay's live hub (its key allows a fixed number of requests a day)`), { status: 503, needsKey: !env?.[a.keyEnv] });   // translink.js
+  const url = feedUrl(a, feed, env);
+  if (!url) throw Object.assign(new Error(`${a.name}'s live feed needs the ${a.keyEnv} secret on the relay`), { status: 503, needsKey: true });
   const cache = globalThis.caches?.default;
-  const key = new Request(url);
+  const key = new Request(a.keyEnv ? feedKey(a, feed) : url);   // a keyed URL never becomes a cache key
   let res = cache && (await cache.match(key));
   if (!res) {
-    const up = await fetch(url, { headers: { "User-Agent": "openplaces transit-relay" }, redirect: "follow" });
+    const up = await fetch(url, { headers: { "User-Agent": "openplaces transit-relay", ...feedHeaders(a, env) }, redirect: "follow" });
     if (!up.ok) { const e = new Error(`upstream ${feed} returned ${up.status}`); e.status = up.status; throw e; }
     res = new Response(await up.arrayBuffer(), { headers: { "Content-Type": "application/x-protobuf", "Cache-Control": `public, max-age=${a.ttl}` } });
     if (cache) ctx?.waitUntil?.(cache.put(key, res.clone()));
@@ -103,9 +105,9 @@ function trips(a, buf, stops) {
   return { as_of_epoch: F.timestamp, count: out.length, departures: out };
 }
 
-export async function rtRoute(req, url, h, ctx) {
+export async function rtRoute(req, url, h, ctx, env = {}) {
   const [, , id, file] = url.pathname.split("/");
-  if (!id) return json({ agencies: Object.entries(AGENCIES).map(([k, a]) => ({ id: k, name: a.name, feeds: Object.keys(a.feeds), credit: a.credit, ttl: a.ttl, big_trips: !!a.big })) }, h, 200, 3600);
+  if (!id) return json({ agencies: Object.entries(AGENCIES).map(([k, a]) => ({ id: k, name: a.name, feeds: Object.keys(a.feeds), credit: a.credit, ttl: a.ttl, big_trips: !!a.big, ...(a.keyEnv ? { needs_key: !env[a.keyEnv] } : {}) })) }, h, 200, 3600);
   const a = AGENCIES[id];
   if (!a || !file) return json({ error: "unknown agency; see /rt/" }, h, 404);
   const credit = a.credit;
@@ -113,7 +115,7 @@ export async function rtRoute(req, url, h, ctx) {
     if (file.endsWith(".pb")) {
       const feed = file.slice(0, -3);
       if (!FEEDS.includes(feed) || !a.feeds[feed]) return json({ error: `no ${feed} feed for ${id}`, credit }, h, 404);
-      return new Response(await upstream(a, feed, ctx), { headers: { ...h, "Content-Type": "application/x-protobuf", "Cache-Control": `public, max-age=${a.ttl}` } });
+      return new Response(await upstream(a, feed, ctx, env), { headers: { ...h, "Content-Type": "application/x-protobuf", "Cache-Control": `public, max-age=${a.ttl}` } });
     }
     const q = url.searchParams;
     const route = q.get("route")?.replace(/[^0-9A-Za-z_. -]/g, "").slice(0, 40) || null;
@@ -121,20 +123,20 @@ export async function rtRoute(req, url, h, ctx) {
     if (file === "vehicles.json") {
       if (!a.feeds.vehicles) return json({ error: `${a.name} publishes no vehicle positions`, credit, count: 0, vehicles: [] }, h, 200, 3600);
       const bbox = parseBbox(q.get("bbox"));
-      make = async () => vehicles(a, await upstream(a, "vehicles", ctx), route, bbox);
+      make = async () => vehicles(a, await upstream(a, "vehicles", ctx, env), route, bbox);
     } else if (file === "alerts.json") {
       if (!a.feeds.alerts) return json({ credit, count: 0, alerts: [] }, h, 200, 3600);
-      make = async () => alerts(a, await upstream(a, "alerts", ctx), route);
+      make = async () => alerts(a, await upstream(a, "alerts", ctx, env), route);
     } else if (file === "trips.json") {
       if (a.big) return json({ error: "trip updates too large to decode here; fetch trips.pb and decode it in the page", use: `/rt/${id}/trips.pb`, credit }, h, 413, 3600);
       const stops = (q.get("stops") || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, MAX_STOPS);
       if (!stops.length) return json({ error: "?stops=a,b,c needed", credit }, h, 400);
-      make = async () => trips(a, await upstream(a, "trips", ctx), stops);
+      make = async () => trips(a, await upstream(a, "trips", ctx, env), stops);
     } else return json({ error: "not found", credit }, h, 404);
     const text = await cachedJSON(url, a.ttl, ctx, async () => ({ agency: id, fetched_epoch: Math.floor(Date.now() / 1000), ...(await make()), credit }));
     return new Response(text, { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${a.ttl}` } });
   } catch (e) {
-    const s = e.status === 429 ? 429 : 502;
-    return new Response(JSON.stringify({ error: String(e.message || e), credit }), { status: s, headers: { ...h, "Content-Type": "application/json", ...(s === 429 ? { "Retry-After": "60" } : {}) } });
+    const s = e.status === 429 ? 429 : e.needsKey ? 503 : 502;
+    return new Response(JSON.stringify({ error: String(e.message || e), credit, ...(e.needsKey ? { needs_key: true } : {}) }), { status: s, headers: { ...h, "Content-Type": "application/json", ...(s === 429 ? { "Retry-After": "60" } : {}) } });
   }
 }

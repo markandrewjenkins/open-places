@@ -346,7 +346,10 @@ def build(key: str, a: dict, zpath: Path) -> dict:
             dirs.append({"dir": int(dirv) if str(dirv).isdigit() else 0, "h": head.iloc[0] if len(head) else "",
                          "shape": si, "wd": hours,
                          "sa": int(g.sa.sum()), "su": int(g.su.sum())})
-        out_routes.append({"id": r.route_id, "s": r.route_short_name or "", "l": r.route_long_name or "", "t": int(r.rt),
+        short = r.route_short_name or ""
+        if a.get("unpad") and short.isdigit():   # "017" → "17" (agencies.py unpad: TransLink)
+            short = short.lstrip("0") or "0"
+        out_routes.append({"id": r.route_id, "s": short, "l": r.route_long_name or "", "t": int(r.rt),
                            "c": hexcol(r.route_color, ""), "tc": hexcol(r.route_text_color, ""), "d": dirs})
 
     # ---------------------------------------------------------------- stops: departures and gaps by day type and band

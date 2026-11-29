@@ -5,6 +5,7 @@
 //     until the relay is redeployed with that route, the daily snapshot (climate/tsunami.json) stands in.
 import { file } from "./civic-data.js";
 import { relayURL } from "../src/shared/relay.js";
+import { vanTide } from "./civic-mod-vancouver-tides.js";   // Greater Vancouver: CHS Point Atkinson (OGL-Canada), surge via the relay
 
 const POLL = 5 * 60e3;
 const cache = new Map();
@@ -90,7 +91,7 @@ export function oceanData(ctx, provId) {
   const c = file("climate/ocean.json", ctx);
   if (c.err) return { err: c.err };
   if (!c.data) return null;
-  const o = c.data, sst = o.sst, tide = o.tides?.[provId] || null;
+  const o = c.data, sst = o.sst, tide = vanTide(ctx, o) || o.tides?.[provId] || null;   // Greater Vancouver: CHS Point Atkinson
   const last = sst?.series?.at(-1), coast = sst?.coast?.at(-1);
   // "marine heatwave" (estimate): a third of the NE Pacific box ≥ +1.5 °C, or the BC/WA shelf averaging ≥ +1.5 °C
   const heat = !!last && (last.f15 >= 0.33 || (coast?.mean ?? 0) >= 1.5);

@@ -19,8 +19,13 @@ import { color } from "./civic-stage.js";
 import { water, grid, enso, outlook, unusual, ar, arSeries, tsunami, hazards, bigquakes, natalerts, wx, aq, ferry, bike, ttc, waterwaysNext } from "./civic-modules.js";
 import { radarLayer, radarPanel } from "./civic-mod-weather.js";
 import { rainPanel } from "./civic-wxfx.js";   // Forecast: the rain line at the top
+import { AN_PTS, AN_LBL, usAirLede, usAirCredit } from "./civic-mod-airnow.js";   // US Air Quality: EPA AirNow stations
+import { heatPanel } from "./civic-mod-phoenix-heat.js";   // Forecast: the Heat panel for Arizona places
+import * as MON from "./civic-mod-phoenix-monsoon.js";   // Unusual Weather in Arizona: USGS gauges, the Valley view
+import * as MW from "./civic-mod-phoenix-water.js";   // Water Supply in Arizona: Powell + SRP reservoirs (USGS)
 import { parentView, arNowPanel, ensoNowPanel, arFieldLayer, arFieldPanel, arCoverage, arView } from "./civic-mod-hazards.js";
 import * as TR from "../src/blink/transit.js";
+import { ferryNowPanel } from "./civic-mod-toronto-transit.js";   // Island Ferry: the live 15-minute ticket counts (Toronto)
 import "./civic-stage-civic.css";
 
 const fc = (features) => ({ type: "FeatureCollection", features });
@@ -106,6 +111,9 @@ const listBody = (lede, rows, credit) => el("div", { class: "civ-fp-body" }, el(
 function waterOddsPanel(ctx) {
   const d = need(water, ctx);
   if (!d) return { id: "w-odds", title: "Shortage Odds", place: "right", el: body({ note: failed(water, ctx) ? "Couldn't load the data." : "Loading…", credit: W_CREDIT }) };
+  if (MW.covers(ctx)) return { id: "w-odds", title: "Shortage Odds", place: "right", el: listBody(MW.azLede(d.w),   // Arizona: Powell and the SRP reservoirs, not California's
+    [rowsEl(d.w.risk.mead.map((r) => [`${r.label} · ${f0(r.elev)} ft`, pct(r.p_below_jan1), r.p_below_jan1, r.elev === 1075])),
+      el("p", { class: "civ-leg-t" }, "Arizona reservoirs"), rowsEl(MW.azRows(ctx, d.w)), el("p", { class: "note" }, el("a", { href: MW.SRP_LINK, target: "_blank", rel: "noopener" }, "SRP Daily Water Report ↗"), " for Roosevelt and the Salt River system.")], MW.W_CREDIT_AZ) };
   const res = d.w.california.reservoirs.slice().sort((a, b) => b.capacity - a.capacity);
   return { id: "w-odds", title: "Shortage Odds", place: "right", el: listBody(
     `Odds Lake Mead sits below each shortage tier on January 1 (our model), then California's largest reservoirs, share of capacity.`,
@@ -166,10 +174,10 @@ const UN_LBL = { id: "un-l", title: "Sea temperature labels", kind: "label", pas
   data: (ctx) => { const o = need(unusual, ctx)?.ocean; if (!o?.last) return null;
     return fc([pt([-142, 41], { title: "NE Pacific", label: `NE Pacific ${sgnC(o.last.mean)}` }), ...(o.coast ? [pt([-126.8, 46.1], { title: "Shelf", label: `Shelf ${sgnC(o.coast.mean)}` })] : [])]); } };
 const UN_TIDE = { id: "un-tide", title: "King tides", icon: "waves", color: "var(--warn)", kind: "circle",
-  data: (ctx) => { const o = need(unusual, ctx)?.ocean; const ll = o?.tide && TIDE_LL[o.tide.station]; if (!ll) return null;
+  data: (ctx) => { const o = need(unusual, ctx)?.ocean; const ll = o?.tide && (o.tide.ll || TIDE_LL[o.tide.station]); if (!ll) return null;   // CHS Point Atkinson carries its own ll
     return fc([pt(ll, { id: "tide", title: `${o.tide.name} tide station`, r: 7, color: o.soon ? "var(--warn)" : "var(--s1)",
-      body: o.next ? `${o.soon ? "King tides" : "Next king tides"} ${o.next.start === o.next.end ? o.next.start : `${o.next.start} to ${o.next.end}`}, peak ${o.next.peak_m.toFixed(2)} m above MLLW` : "No king-tide window in the next 60 days",
-      meta: `NOAA CO-OPS ${o.tide.station} · ${o.tide.note} · king tide ≥ ${o.tide.threshold_m.toFixed(2)} m` })]); } };
+      body: o.next ? `${o.soon ? "King tides" : "Next king tides"} ${o.next.start === o.next.end ? o.next.start : `${o.next.start} to ${o.next.end}`}, peak ${o.next.peak_m.toFixed(2)} m above ${o.tide.datum === "chart datum" ? "chart datum" : "MLLW"}${o.tide.surge ? ` · surge ${o.tide.surge.now_m >= 0 ? "+" : "−"}${Math.abs(o.tide.surge.now_m).toFixed(2)} m now` : ""}` : "No king-tide window in the next 60 days",
+      meta: `${o.tide.by === "CHS" ? "CHS (OGL-Canada, not for navigation)" : "NOAA CO-OPS"} ${o.tide.station} · ${o.tide.note} · king tide ≥ ${o.tide.threshold_m.toFixed(2)} m` })]); } };
 
 // ================================================================== Hazards
 // Atmospheric rivers: the same IVT estimate as the leaf, at points along the coast (one Open-Meteo call per session)
@@ -311,9 +319,9 @@ const TTC_ST = { id: "ttc-st", title: "Delays by station", icon: "train", color:
 // ================================================================== the stage entries
 const view = (center, zoom, bounds = null) => () => ({ center, zoom, bounds });
 export const CIVIC_STAGES = {
-  water: { layout: "map", pane: "none", layers: W_LAYERS, view: view([-114.5, 37.5], 6, [[-124.6, 31.4], [-104.6, 43.6]]),
-    panels: (ctx) => [modPanel(water, ctx, { id: "w", title: "Lake Mead", h: 200, credit: W_CREDIT, lede: "Elevation, last 15 years. The line is the Tier 1 shortage trigger (1,075 ft). Map: reservoirs by storage against the average for the date." ,
-      legend: swatches(null, [["var(--live, var(--good))", "80%+ of average"], ["var(--warn)", "50–80%"], ["var(--bad)", "under 50%"]]) }), waterOddsPanel(ctx)] },
+  water: { layout: "map", pane: "none", layers: [...W_LAYERS, MW.AZ_RES], view: (ctx) => MW.azView(ctx) || view([-114.5, 37.5], 6, [[-124.6, 31.4], [-104.6, 43.6]])(),
+    panels: (ctx) => [modPanel(water, ctx, { id: "w", title: "Lake Mead", h: 200, credit: MW.covers(ctx) ? MW.W_CREDIT_AZ : W_CREDIT, lede: MW.covers(ctx) ? "Elevation, last 15 years. The line is the Tier 1 shortage trigger (1,075 ft). Map: Arizona's reservoirs from USGS gauges (live)." : "Elevation, last 15 years. The line is the Tier 1 shortage trigger (1,075 ft). Map: reservoirs by storage against the average for the date." ,
+      legend: MW.covers(ctx) ? null : swatches(null, [["var(--live, var(--good))", "80%+ of average"], ["var(--warn)", "50–80%"], ["var(--bad)", "under 50%"]]) }), waterOddsPanel(ctx)] },
   grid: { layout: "map", pane: "none", layers: [GRID_PIN, GRID_LABEL], view: view([-119.4, 37.2], 6.4, [[-124.5, 32.5], [-114.1, 42.05]]),
     panels: (ctx) => [modPanel(grid, ctx, { id: "g", title: "Net Load Forecast", h: 230, credit: G_CREDIT,
       lede: (d) => `${gridAge(d) >= 2 ? `Old snapshot: published ${gridAge(d)} days ago, so this is not tomorrow's forecast. ` : ""}Forecast net load (demand minus solar and wind, with its 80% range) and total demand (dashed), CAISO, ${d3.timeFormat("%a %b %-d")(new Date(d.g.tomorrow))}. Published data of ${d3.timeFormat("%b %-d")(new Date(d.g.generated))}.` }), gridYearsPanel(ctx)] },
@@ -327,9 +335,9 @@ export const CIVIC_STAGES = {
       const b = bboxOf([{ coordinates: pts }]); return { center: [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2], zoom: 5, bounds: [[b[0][0] - 5, b[0][1] - 3.5], [b[1][0] + 5, b[1][1] + 3.5]] }; },
     panels: (ctx) => [modPanel(outlook, ctx, { id: "out", title: "Odds by Region", h: 240, credit: isUS(ctx) ? "NOAA CPC seasonal outlook (public domain), daily snapshot" : "ECCC CanSIPS (Open Government Licence – Canada), daily snapshot",
       lede: (d, v) => `${v.sub} Map: each region's point, coloured the way its odds lean.` })] },
-  unusual: { layout: "map", pane: "none", layers: [UN_OCEAN, UN_LBL, "warnings", UN_TIDE], view: view([-138, 48], 4, [[-161, 38.5], [-119, 57]]),
-    panels: (ctx) => [modPanel(unusual, ctx, { id: "un", title: "Unusual Weather", list: true, lede: "Live weather alerts, the NE Pacific sea-temperature anomaly and the year's highest predicted tides.",
-      credit: `${isUS(ctx) ? "NWS" : "ECCC"} alerts (live) · NOAA OISST and CO-OPS tide predictions (public domain)` })] },
+  unusual: { layout: "map", pane: "none", layers: [UN_OCEAN, UN_LBL, "warnings", UN_TIDE, MON.FLOW_PTS], view: (ctx) => MON.unusualView(ctx) || view([-138, 48], 4, [[-161, 38.5], [-119, 57]])(),
+    panels: (ctx) => [modPanel(unusual, ctx, { id: "un", title: "Unusual Weather", list: true, lede: MON.covers(ctx) ? MON.unusualLede : "Live weather alerts, the NE Pacific sea-temperature anomaly and the year's highest predicted tides.",
+      credit: MON.covers(ctx) ? "NWS alerts and HeatRisk · USGS gauges (public domain), live" : `${isUS(ctx) ? "NWS" : "ECCC"} alerts (live) · NOAA OISST (public domain) · ${need(unusual, ctx)?.ocean?.tide?.by === "CHS" ? "CHS Point Atkinson tides (OGL-Canada, not for navigation)" : "NOAA CO-OPS tide predictions (public domain)"}` })] },
 
   // the moisture band itself over the North Pacific, Hawaii to the coast (civic-mod-hazards.js arFieldLayer; the coast arrows AR_PTS are no longer drawn here)
   ar: { layout: "map", pane: "none", layers: [{ id: "ar-field", custom: arFieldLayer, rerun: true }], view: arView, coverage: arCoverage,
@@ -337,7 +345,7 @@ export const CIVIC_STAGES = {
       lede: `Estimated water-vapour transport over ${ctx.place.name}, next 7 days (kg/m/s); 250 starts an atmospheric river.` })] },
   // opens on the place's parent area (Langford → Greater Victoria), like Wildfires and Earthquakes; messages from further out stay on the map
   tsunami: { layout: "map", pane: "none", layers: [TSU_PTS], view: parentView,
-    panels: (ctx) => [modPanel(tsunami, ctx, { id: "tsu", title: "Latest Messages", list: true, lede: (d) => (d.level >= 1 ? "A tsunami message is in effect on this coast: follow local officials." : `No tsunami watch, advisory or warning for the ${d.prov.short} coast. Map: where the latest messages were centred.`),
+    panels: (ctx) => [modPanel(tsunami, ctx, { id: "tsu", title: "Latest Messages", list: true, lede: (d) => (d.level >= 1 ? "A tsunami message is in effect on this coast: follow local officials." : (d.coastal ? `No tsunami watch, advisory or warning for the ${d.prov.short} coast. Map: where the latest messages were centred.` : `${d.prov.short} has no ocean coast, so no tsunami threat here. Map: where the warning centres' latest Pacific messages were centred.`)),
       credit: "NOAA NTWC / PTWC (tsunami.gov) and NWS alerts, public domain" })] },
   hazards: { layout: "map", pane: "none", layers: HZ_LAYERS, view: view([-126.5, 54], 5, [[-139.1, 48.2], [-114, 60]]),
     panels: (ctx) => [modPanel(hazards, ctx, { id: "hz", title: "Wildfire Starts", h: 200, credit: "BC Wildfire Service · River Forecast Centre (OGL-BC) · NRCan, published snapshot",
@@ -352,18 +360,18 @@ export const CIVIC_STAGES = {
       legend: isUS(ctx) ? null : swatches("Map", [["var(--bad)", "warning"], ["var(--warn)", "watch / advisory"], ["var(--s3)", "statement"]]) })] },
 
   weather: { layout: "map", pane: "none", layers: [{ id: "wx-radar", custom: radarLayer }, "warnings"], view: (ctx) => ({ center: ctx.place.ll, zoom: 7.4 }),
-    panels: (ctx) => [rainPanel(ctx), { id: "radar", title: "Rain Radar", place: "left", el: radarPanel(ctx) },
-      modPanel(wx, ctx, { id: "wx", title: "Next Three Days", h: 230, credit: "Open-Meteo forecast (CC BY 4.0), live", lede: `Temperature (top, °C) and chance of precipitation (bottom), ${ctx.place.name}. Shaded: night.` })] },
-  air: { layout: "map", pane: "none", layers: [AQ_PTS, AQ_LBL], view: (ctx) => ({ center: ctx.place.ll, zoom: 8.6 }),
+    panels: (ctx) => [rainPanel(ctx), heatPanel(ctx), { id: "radar", title: "Rain Radar", place: "left", el: radarPanel(ctx) },
+      modPanel(wx, ctx, { id: "wx", title: "Next Three Days", h: 230, credit: "Open-Meteo forecast (CC BY 4.0), live", lede: `Temperature (top, °C) and chance of precipitation (bottom), ${ctx.place.name}. Shaded: night.` })].filter(Boolean) },
+  air: { layout: "map", pane: "none", layers: [AQ_PTS, AQ_LBL, AN_PTS, AN_LBL], view: (ctx) => ({ center: ctx.place.ll, zoom: 8.6 }),
     panels: (ctx) => { const n = nearestStation(ctx);
       return [modPanel(aq, ctx, { id: "aq", title: "Pollutants", h: 210,
-        credit: isUS(ctx) ? "Open-Meteo air quality (CC BY 4.0). Stations: AirNow needs a key, not set up" : "Stations: ECCC AQHI observations (OGL-Canada), live · chart: Open-Meteo air-quality model (CC BY 4.0)",
-        lede: isUS(ctx) ? "No keyless open station feed here (AirNow needs a key), so the map shows no stations. Chart: PM2.5, ozone and NO₂ from the model (µg/m³); the line is now."
+        credit: isUS(ctx) ? usAirCredit(ctx) : "Stations: ECCC AQHI observations (OGL-Canada), live · chart: Open-Meteo air-quality model (CC BY 4.0)",
+        lede: isUS(ctx) ? usAirLede(ctx)
           : `${n ? `Nearest station: ${n.p.location_name_en}, AQHI ${Math.round(n.p.aqhi)} (${aqhiRisk(Math.round(n.p.aqhi)).toLowerCase()}), ${Math.round(n.km)} km. ` : ""}Chart: PM2.5, ozone and NO₂ from the model (µg/m³); the line is now.` })]; } },
 
   ferry: { layout: "map", pane: "none", layers: [FERRY_ROUTES, FERRY_PTS], view: view([-79.376, 43.629], 13.6),
-    panels: (ctx) => [modPanel(ferry, ctx, { id: "fy", title: "Ridership Forecast", h: 210,
-      lede: (d, v) => { const age = Math.floor((Date.now() - new Date(d.t.generated)) / 864e5); return `${age >= 2 ? `Old snapshot: published ${age} days ago, so these days are past, not ahead. ` : ""}${v.sub}`; }, credit: "City of Toronto ferry ticket counts (OGL-Toronto) · forecast from the weather (estimate)" })] },
+    panels: (ctx) => [ferryNowPanel(ctx), modPanel(ferry, ctx, { id: "fy", title: "Ridership Forecast", h: 210,
+      lede: (d, v) => { const age = Math.floor((Date.now() - new Date(d.t.generated)) / 864e5); return `${age >= 2 ? `Old snapshot: published ${age} days ago, so these days are past, not ahead. ` : ""}${v.sub}`; }, credit: "City of Toronto ferry ticket counts (OGL-Toronto) · forecast from the weather (estimate)" })].filter(Boolean) },
   bike: { layout: "map", pane: "none", layers: [BIKE_PTS], view: view([-79.39, 43.66], 12.4),
     panels: (ctx) => { const p = modPanel(bike, ctx, { id: "bk", title: "Bike Share", h: 190, lede: " ", credit: "Live: Bike Share Toronto GBFS (terms unconfirmed) · trips: Bike Share ridership (OGL-Toronto)",
       legend: swatches("Map, live", [["var(--live, var(--good))", "bikes"], ["var(--warn)", "1–2 left"], ["var(--bad)", "empty"]]) });

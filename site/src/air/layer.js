@@ -94,7 +94,7 @@ export function airFeed({ lat, lon, every = 10000, nm = FETCH_NM, common = [], s
     // in a region the relay's live hub covers (set = an Open Places place id, see src/shared/livehub.js) the feed rides
     // the place's one shared /live poll, cut down to this circle; 10 s polling becomes the hub's fast mode. The hub's
     // own copy is the fallback when it is behind (stale): /air/point.json would answer from the same snapshot.
-    if (set && hubAirCovers(F.center.lat, F.center.lon, nm)) {
+    if (set && hubAirCovers(F.center.lat, F.center.lon, nm, set)) {
       const h = livePart(set, "air", { fast: every <= 10000,
         onData: (d, m) => {
           F.hubErr = m.error || null;

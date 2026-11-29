@@ -10,18 +10,34 @@
 //    tile makes, no extra request): wind and gusts, rain, temperature, daylight, now and for the next 8 hours.
 //  * Bike counters: PLANNED (the CRD's Eco-Counter counts have no open licence or API). Bike share: no open GBFS feed is
 //    listed for Greater Victoria (MobilityData's GBFS catalogue, checked 2026-11-16), so none is shown.
+//  * Regions (REG below): Greater Victoria (crd) and Greater Vancouver (metrovan: data/bike/vancouver.json, the same
+//    pipeline with its region argument, plus Mobi bike share live, civic-mod-vancouver-bike.js).
 import maplibregl from "maplibre-gl";
 import { el } from "../src/shared/ui.js";
-import { file, weather } from "./civic-data.js";
+import { file, weather, chainOf } from "./civic-data.js";
 import { color } from "./civic-stage.js";
 import { icon } from "./civic-icons.js";
 import { float } from "./civic-float.js";
 import "./civic-mod-bike.css";
+import * as VB from "./civic-mod-vancouver-bike.js";   // Greater Vancouver: Mobi bike share, live
 
 const OSM = "© OpenStreetMap contributors (ODbL)";
 const WX = "Open-Meteo (CC BY 4.0)";
 const fc = (features) => ({ type: "FeatureCollection", features });
-export const net = (ctx) => file("bike/crd.json", ctx);
+// region → its network file, name, the view a region's page opens on, and the planned / missing pieces
+const REG = {
+  crd: { file: "bike/crd.json", name: "Greater Victoria", bounds: [[-123.62, 48.38], [-123.3, 48.56]], zoom: 11.6,   // Langford and Colwood to Victoria and Saanich
+    trails: "Galloping Goose, Lochside, E&N Rail Trail and other shared-use paths",
+    extra: "Bike counters planned (no open licence); no open bike-share feed in Greater Victoria.",
+    plan: [["Bike counters · Planned. ", "The CRD's counters (Galloping Goose, Lochside and others) publish 15-minute counts on an Eco-Counter page with no open licence or API, so they wait for the CRD to share them openly."],
+      ["Bike share · None open. ", "No open GBFS feed is listed for Greater Victoria (MobilityData's GBFS catalogue), so no bikes or docks are shown."]] },
+  metrovan: { file: "bike/vancouver.json", name: "Greater Vancouver", bounds: [[-123.235, 49.2], [-122.98, 49.335]], zoom: 12,   // the downtown peninsula, Kitsilano to East Van and the North Shore
+    trails: "the Seawall, Arbutus and Central Valley greenways, the Spirit Trail and other shared-use paths",
+    extra: `Bike share: ${VB.MOBI_CREDIT}, live every minute. The network file covers Vancouver, Burnaby, the North Shore and north Richmond.`,
+    plan: [["Bike counters · Not yet. ", "The City of Vancouver's bike counter data isn't in its open data catalogue as a live feed, so no counts are shown."]] },
+};
+export const regionOf = (ctx) => REG[chainOf(ctx?.place || {}).find((n) => REG[n.id])?.id] || REG.crd;
+export const net = (ctx) => file(regionOf(ctx).file, ctx);
 // times in the place's own time zone (the forecast's), not the viewer's
 export const hhmm = (t, tz) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: tz || undefined }).replace(/\s?([AP])M/i, (m, a) => ` ${a.toLowerCase()}m`);
 export const hr = (t, tz) => new Date(t).toLocaleTimeString([], { hour: "numeric", timeZone: tz || undefined }).replace(/\s?([AP])M/i, (m, a) => a.toLowerCase());
@@ -205,13 +221,12 @@ function netPanel(ctx, d) {
   // the legend's line samples, in the map's own colours and dashes
   leg.querySelectorAll(".civ-bk-sw").forEach((s, i) => { const c = CLASSES[i];
     s.innerHTML = `<svg viewBox="0 0 28 8" width="28" height="8"><line x1="2" y1="4" x2="26" y2="4" style="stroke:${c.css}" stroke-width="${Math.min(4, c.w + 0.4)}" stroke-linecap="${c.dash ? "butt" : "round"}"${c.dash ? ` stroke-dasharray="${c.dash.map((x) => (x * c.w).toFixed(1)).join(" ")}"` : ""}/></svg>`; });
+  const RG = regionOf(ctx);
   body.append(
-    N ? el("p", { class: "civ-fp-lede" }, `Greater Victoria's bike network from OpenStreetMap, ${Math.round(Object.values(N.km).reduce((a, b) => a + b, 0))} km. Click a line or point for details.`)
+    N ? el("p", { class: "civ-fp-lede" }, `${RG.name}'s bike network from OpenStreetMap, ${Math.round(Object.values(N.km).reduce((a, b) => a + b, 0))} km. Click a line or point for details.`)
       : el("p", { class: "note civ-empty" }, d.netErr ? "The bike network file didn't load." : "Loading the bike network…"),
     leg,
-    el("div", { class: "civ-bk-plan" },
-      el("p", {}, el("b", {}, "Bike counters · Planned. "), "The CRD's counters (Galloping Goose, Lochside and others) publish 15-minute counts on an Eco-Counter page with no open licence or API, so they wait for the CRD to share them openly."),
-      el("p", {}, el("b", {}, "Bike share · None open. "), "No open GBFS feed is listed for Greater Victoria (MobilityData's GBFS catalogue), so no bikes or docks are shown.")),
+    el("div", { class: "civ-bk-plan" }, ...RG.plan.map(([b, t]) => el("p", {}, el("b", {}, b), t))),
     foot(`Network: ${OSM}${N?.generated ? `, built ${new Date(N.generated).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" })}` : ""}`));
   return { id: "bknet", title: "Bike Network", place: "right", el: float(body, "biking:net") };
 }
@@ -229,40 +244,40 @@ export function nearKm(N, p, r = 5) {
     for (let i = 1; i < l.g.length; i++) sum += Math.hypot((l.g[i][0] - l.g[i - 1][0]) * kx, (l.g[i][1] - l.g[i - 1][1]) * ky); }
   nearMemo.set(key, sum); return sum;
 }
-const BOUNDS = [[-123.62, 48.38], [-123.3, 48.56]];   // the core network: Langford and Colwood to Victoria and Saanich
 export function coverageOf(ctx) {
   const N = net(ctx).data; if (!N?.bbox) return null;
   const [w, s, e, n] = N.bbox;
-  return { feature: { type: "Feature", geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] }, properties: {} }, label: "OpenStreetMap bike network, Greater Victoria" };
+  return { feature: { type: "Feature", geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] }, properties: {} }, label: `OpenStreetMap bike network, ${regionOf(ctx).name}` };
 }
 export function bikeDef(h) {
   const need = (ctx) => {
     const n = net(ctx), w = weather(ctx.place.ll, ctx);
     if (!n.data && !n.err && !w.data && !w.err) return null;
-    return { p: ctx.place, net: n.data, netErr: !!n.err, w: w.data && !w.data.err ? w.data : null, wErr: !!w.err };
+    return { p: ctx.place, rg: regionOf(ctx), net: n.data, netErr: !!n.err, w: w.data && !w.data.err ? w.data : null, wErr: !!w.err, mobi: VB.mobi(ctx) };
   };
   const tot = (d) => (d.net ? Math.round(Object.values(d.net.km).reduce((a, b) => a + b, 0)) : null);
   // "· 63 km near Langford": the network within 5 km of a town's centre (a region's page shows only the total)
   const near = (d) => { const k = nearKm(d.net, d.p); return k == null ? "" : ` · ${Math.round(k)} km near ${d.p.short || d.p.name}`; };
   return {
-    id: "biking", title: "Biking", tileTitle: "Biking", scale: "region", at: ["crd"], reach: 2, eyebrow: "Region", heading: "Biking",
+    id: "biking", title: "Biking", tileTitle: "Biking", scale: "region", at: ["crd", "metrovan"], reach: 2, eyebrow: "Region", heading: "Biking",
     color: "var(--m-bike)",
     need,
-    status: () => ({ kind: h.LIVE, text: "Live", long: `Riding conditions: ${WX}, the page's own forecast (live). Bike network, parking and repair stations: ${OSM}, built by pipelines/bike/network.py. Bike counters planned (no open licence); no open bike-share feed in Greater Victoria.` }),
-    source: () => `OpenStreetMap (ODbL) · ${WX}`,
+    status: (ctx) => ({ kind: h.LIVE, text: "Live", long: `Riding conditions: ${WX}, the page's own forecast (live). Bike network, parking and repair stations: ${OSM}, built by pipelines/bike/network.py. ${regionOf(ctx).extra}` }),
+    source: (ctx) => `OpenStreetMap (ODbL) · ${WX}${regionOf(ctx) === REG.metrovan ? " · Mobi GBFS (ODbL)" : ""}`,
     badge: (d) => conditions(d.w)?.word || "",
-    tileKpis: (d) => { const c = conditions(d.w); return [[c ? c.verdict : "—", c ? `${Math.round(c.now.wind ?? 0)} km/h wind · ${c.now.rain > 0 ? "wet" : "dry"}` : "riding conditions"], [tot(d) != null ? `${tot(d)} km` : "—", `in Greater Victoria${d.net ? near(d) : ""}`]]; },
+    tileKpis: (d) => { const c = conditions(d.w); return [[c ? c.verdict : "—", c ? `${Math.round(c.now.wind ?? 0)} km/h wind · ${c.now.rain > 0 ? "wet" : "dry"}` : "riding conditions"], d.mobi?.stations ? [`${d.mobi.bikes}`, `Mobi bikes free (${d.mobi.ebikes} e-bikes) · ${d.mobi.docks} docks`] : [tot(d) != null ? `${tot(d)} km` : "—", `in ${d.rg.name}${d.net ? near(d) : ""}`]]; },
     kpis: (d) => { const c = conditions(d.w), N = d.net;
       return [["Riding", c ? c.verdict : "—", c ? `${c.now.temp != null ? `${Math.round(c.now.temp)}° · ` : ""}${Math.round(c.now.wind ?? 0)} km/h wind` : d.wErr ? "forecast unavailable" : "loading"],
-        ["Network", tot(d) != null ? `${tot(d)} km` : "—", N ? `Greater Victoria${near(d)}` : "OpenStreetMap"],
-        ["Parking", N ? `${N.parking.length}` : "—", N ? `${N.repair.length} repair stations` : ""], ["Counters", "Planned", "no open licence yet"]]; },
+        ["Network", tot(d) != null ? `${tot(d)} km` : "—", N ? `${d.rg.name}${near(d)}` : "OpenStreetMap"],
+        ["Parking", N ? `${N.parking.length}` : "—", N ? `${N.repair.length} repair stations` : ""],
+        d.rg === REG.metrovan ? ["Mobi", d.mobi?.stations ? `${d.mobi.bikes} bikes` : "—", d.mobi?.stations ? `${d.mobi.docks} docks free · live` : d.mobi?.err ? "feed not answering" : "loading"] : ["Counters", "Planned", "no open licence yet"]]; },
     mini: (host, d) => { const c = conditions(d.w);
       h.rowsList(host, [[c ? c.verdict : "Riding conditions", c ? `${Math.round(c.now.wind ?? 0)} km/h` : "—"], ...(d.net ? CLASSES.map((x) => [x.label, `${Math.round(d.net.km[x.k] || 0)} km`]) : [])], { fit: true }); },
     stage: {
-      layout: "map", pane: "none", layers: [BIKE_NET, BIKE_PTS],
+      layout: "map", pane: "none", layers: [BIKE_NET, BIKE_PTS, VB.MOBI],
       // the whole region's network is loaded; a town's page opens on the town (pan for the rest), the region on its core
-      view: (ctx) => (ctx.place.level === "muni" ? null : { center: [(BOUNDS[0][0] + BOUNDS[1][0]) / 2, (BOUNDS[0][1] + BOUNDS[1][1]) / 2], zoom: 11.6, bounds: BOUNDS }),
-      panels: (ctx) => { const d = need(ctx) || { p: ctx.place }; return [condPanel(ctx, d), netPanel(ctx, d)]; },
+      view: (ctx) => { const { bounds: B, zoom } = regionOf(ctx); return ctx.place.level === "muni" ? null : { center: [(B[0][0] + B[1][0]) / 2, (B[0][1] + B[1][1]) / 2], zoom, bounds: B }; },
+      panels: (ctx) => { const d = need(ctx) || { p: ctx.place }; return [condPanel(ctx, d), VB.mobiPanel(ctx), netPanel(ctx, d)].filter(Boolean); },
       coverage: coverageOf,
     },
   };

@@ -1,0 +1,18 @@
+/* Open Places: Greater Vancouver panels (civic-mod-vancouver-roads.js, civic-mod-vancouver-bike.js) */
+.civ-vx { gap: 6px; }
+.civ-vx-rows { display: flex; flex-direction: column; gap: 1px; overflow: auto; min-height: 0; }
+.civ-vx-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 4px 6px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--ink); font: 600 12px/1.3 var(--font); text-align: left; cursor: pointer; }
+.civ-vx-row:hover { background: var(--surface-2, rgba(127, 127, 127, 0.12)); }
+.civ-vx-row.on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.civ-vx-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.civ-vx-row > small { font: 500 11px/1.3 var(--fig, var(--font)); color: var(--muted); white-space: nowrap; }
+.civ-vx-dot { width: 8px; height: 8px; border-radius: 50%; }
+.civ-vx-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.civ-vx-head b { font: 650 14px/1.3 var(--font); }
+.civ-vx-st { font: 650 11px/1.2 var(--fig, var(--font)); letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 6px; border-radius: 5px;
+  color: var(--vx-c, var(--muted)); background: color-mix(in srgb, var(--vx-c, var(--muted)) 14%, transparent); }
+.civ-vx-cams { flex: 1 1 auto; min-height: 220px; }
+.civ-vx-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font: 500 12px/1.3 var(--font); }
+.civ-vx-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.civ-vx-bar > i { display: block; height: 100%; background: var(--vx-c, var(--m-bike, var(--accent))); }

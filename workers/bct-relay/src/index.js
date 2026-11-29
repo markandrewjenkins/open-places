@@ -16,8 +16,11 @@
 //   /air/point.json, /air/metar.json     air traffic (adsb.lol / adsb.fi) and aviation weather (NOAA AWC): see air.js
 //   /ais/salish.json                     live ships for Waterways (aisstream.io; needs the AISSTREAM_API_KEY secret): see ais.js
 //   /local/meetings.json?org=langford, /local/police.json   council meetings + police news headlines: see local.js
+//   /chs/surge.json                      storm surge at Point Atkinson, Greater Vancouver (CHS IWLS, OGL-Canada): see chs.js
 //   /tsunami/latest.json                 latest NTWC / PTWC tsunami messages for Open Places (tsunami.gov Atom): see tsunami.js
 //   /drivebc/events.json?bbox=w,s,e,n   DriveBC road events for Open Places (Roads & Cameras, Malahat): see cams.js
+//   /caltrans/d7.json                    Caltrans District 7 lane closures + message signs, trimmed (Los Angeles): see caltrans.js
+//   /faa/status.json[?airports=LAX,BUR]  FAA airport delays, ground stops and closures as JSON: see faa.js
 //   /live?set=<place>[&parts=…][&fast=air]   every live part for one Open Places place in one answer, from the hub: see hub.js
 //   /track.json?set=<place>&part=air|ais&id=<hex|mmsi>   where one aircraft / ship has been (90 min), from the hub: see hub.js
 //
@@ -33,7 +36,13 @@ import { aisJSON } from "./ais.js";
 import { rtRoute } from "./rt.js";
 import { drivebcRoute } from "./cams.js";
 import { tsunamiRoute } from "./tsunami.js";
+import { chsRoute } from "./chs.js";
 import { localRoute } from "./local.js";
+import { caltransRoute } from "./caltrans.js";
+import { faaRoute } from "./faa.js";
+import { torontoRoute } from "./toronto.js";
+import { airnowRoute } from "./airnow.js";
+import { az511Route } from "./az511.js";
 import { hubRoute } from "./hub.js";
 export { LiveHub } from "./hub.js";   // the live hub Durable Object (wrangler.toml binding HUB): see hub.js
 
@@ -115,10 +124,19 @@ export default {
     { const r = await hubRoute(req, url, env, ctx, h); if (r) return r; }   // /live and hub-served sources (null without the HUB binding): see hub.js
     const [, system, file] = url.pathname.split("/");
     if (!system) return new Response(`Open Places live relay (public transit, aircraft).\nTry /rt/ for the transit agencies, ${env.HUB ? "/live?set=langford (every live part for one place), " : ""}/rt/victoria/vehicles.json?route=95, /air/point.json?lat=48.53&lon=-123.42&r=40 or /ais/salish.json\n${CREDIT}\n`, { headers: { ...h, "Content-Type": "text/plain; charset=utf-8" } });
-    if (system === "rt") return rtRoute(req, url, h, ctx);      // multi-agency GTFS-Realtime: see rt.js
+    if (system === "rt") return rtRoute(req, url, h, ctx, env);      // multi-agency GTFS-Realtime: see rt.js (env: keyed feeds)
     if (system === "drivebc") return drivebcRoute(req, url, h, ctx);   // DriveBC Open511 events for Open Places roads: see cams.js
+    if (system === "chs") { try { const r = file && (await chsRoute(file, ctx)); return r ? new Response(JSON.stringify(r.body), { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${r.ttl}` } }) : new Response("Not found", { status: 404, headers: h }); } catch (e) { return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { ...h, "Content-Type": "application/json" } }); } }   // CHS storm surge, Point Atkinson: see chs.js
     if (system === "tsunami") { try { const r = await tsunamiRoute(file, ctx); return r ? new Response(JSON.stringify(r.body), { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${r.ttl}` } }) : new Response("Not found", { status: 404, headers: h }); } catch (e) { return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { ...h, "Content-Type": "application/json" } }); } }   // tsunami.gov messages for Open Places: see tsunami.js
+    if (system === "caltrans" || system === "faa") {   // Caltrans closures + signs (caltrans.js), FAA airport status (faa.js): small cached JSON
+      try {
+        const r = file && (system === "caltrans" ? await caltransRoute(file, ctx) : await faaRoute(file, url.searchParams, ctx));
+        return r ? new Response(JSON.stringify(r.body), { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${r.ttl}` } }) : new Response("Not found", { status: 404, headers: h });
+      } catch (e) { return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { ...h, "Content-Type": "application/json" } }); }
+    }
     if (system === "local") { try { const r = file && (await localRoute(file, url.searchParams, ctx)); return r ? new Response(JSON.stringify(r.body), { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${r.ttl}` } }) : new Response("Not found", { status: 404, headers: h }); } catch (e) { return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { ...h, "Content-Type": "application/json" } }); } }   // council meetings + police news for Open Places: see local.js
+    if (system === "toronto") { try { const r = file && (await torontoRoute(file, ctx)); return r ? new Response(JSON.stringify(r.body), { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${r.ttl}` } }) : new Response("Not found", { status: 404, headers: h }); } catch (e) { return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { ...h, "Content-Type": "application/json" } }); } }   // City of Toronto roads, ferry, rinks for Open Places: see toronto.js
+    if (system === "airnow" || system === "az511") { try { const r = file && (system === "airnow" ? await airnowRoute(file, url.searchParams, ctx) : await az511Route(file, url.searchParams, ctx, env)); return r ? new Response(JSON.stringify(r.body), { status: r.status || 200, headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": r.ttl ? `public, max-age=${r.ttl}` : "no-store" } }) : new Response("Not found", { status: 404, headers: h }); } catch (e) { return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { ...h, "Content-Type": "application/json" } }); } }   // EPA AirNow stations (airnow.js), AZ511 events + cameras with the AZ511_KEY secret (az511.js)
     if (system === "air") {
       try {
         const r = file && (await airRoute(file, url.searchParams, ctx, env));

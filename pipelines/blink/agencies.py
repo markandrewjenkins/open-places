@@ -88,10 +88,35 @@ AGENCIES: dict[str, dict] = {
         "name": "BART", "operator": "Bay Area Rapid Transit", "static": "https://www.bart.gov/dev/schedules/google_transit.zip",
         "terms": "https://www.bart.gov/schedules/developers/developer-license-agreement",
         "credit": "Schedule and real-time data from BART under the BART Developer License Agreement.", "tz": "America/Los_Angeles"},
+    # Valley Metro (Phoenix): static GTFS on the City of Phoenix Open Data portal (ODC-BY). Its GTFS-Realtime URLs carry a
+    # shared key (published by the City, CC BY); the relay reads it only from the Worker secret VALLEYMETRO_KEY
+    "valleymetro": {
+        "name": "Valley Metro", "operator": "Valley Metro",
+        "static": "https://www.phoenixopendata.com/dataset/3eae9a4a-98b9-40c8-8df7-8c00c1756235/resource/28ccc0a5-49c8-495c-b91f-193de5ce2cb7/download/googletransit.zip",
+        "terms": "https://www.phoenixopendata.com/dataset/valley-metro-bus-schedule",
+        "credit": "Valley Metro GTFS from the City of Phoenix Open Data portal, Open Data Commons Attribution License. Not endorsed by Valley Metro.",
+        "tz": "America/Phoenix"},
+    # LA Metro (Los Angeles): bus and rail are separate GTFS feeds on GitLab (developer.metro.net). Bus "master" is the base
+    # schedule (weekly calendar fixes are on the weekly-updated-service branch); rail is updated most weekday mornings.
+    # Display is allowed under Metro's developer terms (credit Metro, unmodified, no Metro marks). Live positions and
+    # predictions come through Swiftly, which needs a key (Worker secret SWIFTLY_API_KEY, the owner's to request).
+    "lametro": {
+        "name": "LA Metro Bus", "operator": "LA Metro",
+        "static": "https://gitlab.com/LACMTA/gtfs_bus/-/raw/weekly-updated-service/gtfs_bus.zip",
+        "terms": "https://developer.metro.net/terms-conditions/",
+        "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
+        "tz": "America/Los_Angeles"},
+    "lametro-rail": {
+        "name": "LA Metro Rail", "operator": "LA Metro",
+        "static": "https://gitlab.com/LACMTA/gtfs_rail/-/raw/master/gtfs_rail.zip",
+        "terms": "https://developer.metro.net/terms-conditions/",
+        "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
+        "tz": "America/Los_Angeles"},
     # timetables only: TransLink's realtime needs a (free) key, which stays the owner's choice
     "translink": {
         "name": "TransLink", "operator": "TransLink", "static": "https://gtfs-static.translink.ca/gtfs/google_transit.zip",
         "terms": "https://www.translink.ca/about-us/doing-business-with-translink/app-developer-resources/gtfs/gtfs-data",
         "credit": "Route and arrival data used in this product or service is provided by permission of TransLink. TransLink assumes no responsibility for the accuracy or currency of the Data used in this product or service.",
-        "tz": "America/Vancouver", "static_only": True},
+        # unpad: TransLink writes bus numbers zero-padded ("017"); riders and signs say "17"
+        "tz": "America/Vancouver", "static_only": True, "unpad": True},
 }

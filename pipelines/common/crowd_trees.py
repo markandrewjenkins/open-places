@@ -2,7 +2,7 @@
 
 - District of Saanich "Significant Trees" (map.saanich.ca, SaanichMapService_External layer 21): 138 notable trees with
   species. The layer states no licence (Saanich's data licence covers only its open data catalogue), so every tree is
-  labelled "no licence stated", as Esquimalt's inventory is.
+  labelled "no licence stated · non-commercial use", as Esquimalt's inventory is.
 - iNaturalist observations as reported trees: verifiable (research grade or needs ID) records, open location (not obscured
   or private), positional accuracy within 50 m, licensed CC0, CC BY or CC BY-NC (each credited to its observer). Cultivated
   street trees are "casual" on iNaturalist; those casual only for being captive / cultivated, with a photo and a date, are

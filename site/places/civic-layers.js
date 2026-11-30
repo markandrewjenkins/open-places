@@ -12,6 +12,7 @@ import * as TO from "./civic-mod-toronto.js";   // Toronto Vehicle Traffic: City
 import * as VR from "./civic-mod-vancouver-roads.js";   // Greater Vancouver Vehicle Traffic: City closures and camera links
 import * as CT from "./civic-mod-la-roads.js";   // Los Angeles Vehicle Traffic: Caltrans closures, cameras and message signs
 import * as AZR from "./civic-mod-phoenix-roads.js";   // Arizona: AZ511 events and cameras (relay, AZ511_KEY)
+import * as SCW from "./civic-mod-scw.js";   // Sun City West: the roads view and its Transit & Rides panel
 import maplibregl from "maplibre-gl";
 import { addAirLayers, aircraftCard, idOf } from "../src/air/layer.js";
 import { callsign } from "../src/air/feed.js";
@@ -212,7 +213,7 @@ export const STAGES = {
   // the whole region's network and fleet; a town's page opens on the town (pan for the rest), a region on its core
   transit: { layout: "map", custom: transitLayer("transit"), view: (ctx) => (ctx.place.level === "muni" ? null : metroView()(ctx)), panels: transitPanels("transit") },
   // Traffic: bus speeds on the West Shore's bus corridors, DriveBC events and camera buttons (civic-mod-traffic.js)
-  roads: { layout: "map", layers: ["warnings", "bustraffic", TRF.BUS_VIEW, "roads", "cams", ...TO.torRoadsLayers(), ...CT.LAYERS, ...AZR.LAYERS, VR.CLOSURES, VR.WEBCAMS], wide: true, view: (ctx) => CT.view(ctx) || TO.torView(ctx) || TRF.trafficView(ctx), panels: (ctx) => [TRF.busPanel(ctx), TO.torRoadsPanel(ctx)].filter(Boolean), coverage: (ctx) => CT.coverage(ctx) || TRF.trafficCoverage(ctx) },
+  roads: { layout: "map", layers: ["warnings", "bustraffic", TRF.BUS_VIEW, "roads", "cams", ...TO.torRoadsLayers(), ...CT.LAYERS, ...AZR.LAYERS, VR.CLOSURES, VR.WEBCAMS], wide: true, view: (ctx) => CT.view(ctx) || TO.torView(ctx) || TRF.trafficView(ctx) || SCW.roadsView(ctx), panels: (ctx) => [TRF.busPanel(ctx), TO.torRoadsPanel(ctx), SCW.ridesPanel(ctx)].filter(Boolean), coverage: (ctx) => CT.coverage(ctx) || TRF.trafficCoverage(ctx) },
   // the Malahat Corridor inset: the map on Hwy 1 to Mill Bay, only the corridor's events and cameras, compact panels
   malahat: { layout: "map", pane: "none", layers: ["bustraffic", TRF.MAL_LABELS, TRF.MAL_EVENTS, TRF.MAL_CAMS], view: TRF.malView, panels: TRF.malPanels, coverage: TRF.malCoverage },
   // Route 95 Spotlight (an inset of Transit): the same map fitted to Route 95's corridor, compact panels, no chart pane

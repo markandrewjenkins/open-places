@@ -4,12 +4,13 @@
 //   year, and by neighbourhood (158), counted by the TPS ArcGIS layer itself (statistics queries, no records pulled).
 //   Open Government Licence – Ontario (TPS Public Safety Data Portal). Published data: the TPS refreshes it quarterly,
 //   so it is tagged Data with its latest report date, never Live.
-//   Live calls for service (the TPS "calls for service" layer) stay PLANNED: the layer states no licence, so nothing
-//   from it is shown until the TPS confirms the portal's terms cover it.
+//   Live calls for service have their own page, Police Calls (civic-mod-toronto-calls.js); the right panel here
+//   points to it with the count of calls in progress.
 // No names: these are counts by category and neighbourhood only (the layer carries no personal names).
 import * as d3 from "d3";
 import { el } from "../src/shared/ui.js";
 import { ttlGet, getJSON, fc, pt, foot } from "./civic-mod-toronto.js";
+import { callsNow } from "./civic-mod-toronto-calls.js";
 
 const OGL_ON = "Open Government Licence – Ontario";
 const Q = "https://services.arcgis.com/S9th0jAJ7bqgIRjw/arcgis/rest/services/Major_Crime_Indicators_Open_Data/FeatureServer/0/query";
@@ -68,16 +69,19 @@ function csiPanel(ctx) {
     foot(`Toronto Police Service, Community Safety Indicators (Public Safety Data Portal) · ${OGL_ON}`));
   return { id: "torcsi", title: "Reported This Year", place: "left", el: body };
 }
-function plannedPanel() {
+function callsLinkPanel(ctx) {
+  const c = callsNow(ctx);
   return { id: "torcalls", title: "Calls for Service", place: "right", el: el("div", { class: "civ-fp-body" },
-    el("p", { class: "note" }, el("em", { class: "civ-tag", "data-kind": "planned" }, "Planned"), " Live police calls for service (call type, cross streets, division; no names) are published by the Toronto Police Service as an open map layer, but the layer states no licence. They stay off this page until the TPS confirms its Public Safety Data Portal terms cover them."),
-    el("p", { class: "tor-note" }, "Police news headlines are left out too: missing-person releases carry names.")) };
+    el("a", { class: "tor-row", href: "#civic/torcalls" }, el("i", { style: "--kc:var(--live, var(--good))" }),
+      el("span", {}, el("b", {}, "Police Calls"), el("small", {}, "calls in progress now: type, time, cross streets, division")),
+      el("em", {}, c?.rows ? `${f0(c.rows.length)} now` : c?.err ? "not answering" : "…")),
+    el("p", { class: "tor-note" }, "Live from the TPS calls-for-service layer (Open Government Licence – Ontario), no names. Police news headlines are left out: missing-person releases carry names.")) };
 }
 const stage = {
   layout: "map", pane: "none",
   view: () => ({ center: [-79.39, 43.71], zoom: 10.6, bounds: [[-79.64, 43.58], [-79.12, 43.86]] }),
   layers: [HOODS],
-  panels: (ctx) => [csiPanel(ctx), plannedPanel()],
+  panels: (ctx) => [csiPanel(ctx), callsLinkPanel(ctx)],
 };
 
 /** the leaf (wrapped by mod() in civic-modules.js); h: { LIVE, DATA, PLANNED, rowsList } */
@@ -88,7 +92,7 @@ export function safetyDef(h) {
     need: (ctx) => safetyNow(ctx),
     season: () => 0.5, seasonal: false,
     status: (ctx) => { const d = safetyNow(ctx);
-      return { kind: h.DATA, text: d?.latest ? `Data · to ${d3.utcFormat("%b %-d")(new Date(d.latest))}` : "Data", long: `Toronto Police Service Community Safety Indicators, counted live from the TPS open layer but published quarterly${d?.latest ? ` (latest report date ${fDate(d.latest)})` : ""}. ${OGL_ON}. Live calls for service are planned: their layer states no licence.` }; },
+      return { kind: h.DATA, text: d?.latest ? `Data · to ${d3.utcFormat("%b %-d")(new Date(d.latest))}` : "Data", long: `Toronto Police Service Community Safety Indicators, counted live from the TPS open layer but published quarterly${d?.latest ? ` (latest report date ${fDate(d.latest)})` : ""}. ${OGL_ON}. Live calls for service: see Police Calls.` }; },
     source: () => "Toronto Police Service · OGL-Ontario",
     badge: (d) => f0(d.total),
     tileKpis: (d) => [[f0(d.total), `reports in ${d.year} to ${d3.utcFormat("%b %-d")(new Date(d.latest))}`], [pct(d.total, d.prevTotal), `on ${d.year - 1}, same span`]],

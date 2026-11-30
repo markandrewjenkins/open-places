@@ -11,13 +11,16 @@
 //     Crowding: no course publishes open tee-sheet data, so busyness is a typical-by-day-and-hour heuristic, always
 //              labelled "typical". No course status feed either (open / closed / cart-path-only): Vancouver Open Data
 //              has no golf dataset (checked 2026-11-23) and the courses' own pages carry no open licence, so none is used.
-//   Courses and outlines: golf/courses.json and golf/geo_<region>.json (pipelines/golf, OpenStreetMap, ODbL).
+//   Courses and outlines: golf/courses.json and golf/geo_<region>.json (pipelines/golf, OpenStreetMap, ODbL); Phoenix:
+//   phoenix/golf_courses.json and golf_geo.json (pipelines/phoenix/scw.py, OpenStreetMap, ODbL). A Phoenix municipality
+//   (Sun City West) gets only the courses within FOCUS_KM of it; US places get NWS alerts instead of ECCC's, and the
+//   verdict counts desert heat (35 / 40 °C) and dust storm warnings.
 // Exports golfDef(h): the leaf (wrapped by mod() in civic-modules.js), with its own map stage.
 import * as d3 from "d3";
 import maplibregl from "maplibre-gl";
 import { el } from "../src/shared/ui.js";
-import { file, dataKey, ecccAlerts, inGeom } from "./civic-data.js";
-import { color } from "./civic-stage.js";
+import { file, dataKey, ecccAlerts, nwsPoint, inGeom, km, countryOf, provinceOf } from "./civic-data.js";
+import { color, circleFeature } from "./civic-stage.js";
 import { float } from "./civic-float.js";
 import { bcHolidays } from "./civic-mod-events.js";
 import "./civic-mod-golf.css";
@@ -32,11 +35,19 @@ const VL = { good: "Good", fair: "Fair", poor: "Poor" };
 const short = (n) => n.replace(/ (Golf (and|&) Country Club|Golf (Course|Club)|Golf)$/i, "").replace(/ Resort - /, " · ").replace(/ Golf Course - /, " · ");
 
 // ------------------------------------------------------------------ courses and outlines
+// regions whose courses come from their own files (not the golf pipeline's), and the municipality focus radius
+const SRC = { phoenix: { courses: "phoenix/golf_courses.json", geo: "phoenix/golf_geo.json" } };
+const FOCUS_KM = 6;
+const geoPath = (k) => SRC[k]?.geo || `golf/geo_${k}.json`;
+const isUSp = (ctx) => countryOf(ctx.place)?.id === "us";
+/** a municipality in a region with its own course file: only the courses near it (Sun City West's seven, its neighbours') */
+const focusOf = (ctx, k) => (SRC[k] && ctx.place.level === "muni" ? ctx.place : null);
 function coursesOf(ctx) {
   const k = dataKey(ctx.place, "golf"); if (!k) return null;
-  const c = file("golf/courses.json", ctx); if (c.err) return { err: c.err }; if (!c.data) return null;
-  const list = c.data.courses.filter((x) => x.region === k && KINDS.has(x.kind));
-  return { k, list };
+  const c = file(SRC[k]?.courses || "golf/courses.json", ctx); if (c.err) return { err: c.err }; if (!c.data) return null;
+  const f = focusOf(ctx, k);
+  const list = c.data.courses.filter((x) => x.region === k && KINDS.has(x.kind) && (!f || km([x.lon, x.lat], f.ll) <= FOCUS_KM));
+  return { k: f ? `${k}:${f.id}` : k, region: k, list, focus: f };
 }
 const cellOf = (x) => `${(Math.round(x.lat * 10) / 10).toFixed(1)},${(Math.round(x.lon * 10) / 10).toFixed(1)}`;
 
@@ -75,17 +86,29 @@ const r0 = (v) => Math.round(v ?? 0), r1 = (v) => (Math.round((v ?? 0) * 10) / 1
 const sum = (a, i, j) => d3.sum(a.slice(Math.max(0, i), Math.max(0, j)), (v) => v ?? 0);
 
 // ------------------------------------------------------------------ typical busyness (a heuristic, never live)
+// the place's public holidays: US federal for US places, Ontario's for Ontario, BC's otherwise (W.hol, set in golfData)
+const nthDay = (y, mo, dow, n) => { const d = new Date(y, mo, 1); d.setDate(1 + ((dow - d.getDay() + 7) % 7) + 7 * (n - 1)); return d; };
+const lastMon = (y, mo) => { const d = new Date(y, mo + 1, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+const usHolidays = (y) => [new Date(y, 0, 1), nthDay(y, 0, 1, 3), nthDay(y, 1, 1, 3), lastMon(y, 4), new Date(y, 5, 19), new Date(y, 6, 4), nthDay(y, 8, 1, 1), nthDay(y, 9, 1, 2), new Date(y, 10, 11), nthDay(y, 10, 4, 4), new Date(y, 11, 25)];
+// Ontario: BC's list minus BC-only days (Truth and Reconciliation, Remembrance Day, Easter Monday), with Boxing Day and the
+// Civic Holiday (the first Monday of August, B.C. Day's date) as holidays
+const onHolidays = (y) => bcHolidays(y).filter((x) => (x.stat || /Boxing/.test(x.name)) && !/Truth|Remembrance/.test(x.name)).map((x) => x.date);
+const HOLS = { us: usHolidays, on: onHolidays, bc: (y) => bcHolidays(y).filter((x) => x.stat).map((x) => x.date) };
+const holJur = (ctx) => (isUSp(ctx) ? "us" : provinceOf(ctx.place)?.id === "on" ? "on" : "bc");
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const holiday = (W, e) => { const d = local(W, e), y = d.getUTCFullYear(), key = d.toISOString().slice(0, 10);
-  return bcHolidays(y).some((x) => x.stat && `${x.date.getFullYear()}-${String(x.date.getMonth() + 1).padStart(2, "0")}-${String(x.date.getDate()).padStart(2, "0")}` === key); };
+  return (HOLS[W.hol] || HOLS.bc)(y).some((x) => ymd(x) === key); };
 function typical(W, e) {
-  const d = local(W, e), h = d.getUTCHours(), we = d.getUTCDay() === 0 || d.getUTCDay() === 6 || holiday(W, e), winter = [10, 11, 0, 1].includes(d.getUTCMonth());
+  const d = local(W, e), h = d.getUTCHours(), we = d.getUTCDay() === 0 || d.getUTCDay() === 6 || holiday(W, e), mo = d.getUTCMonth();
+  // the quiet season: winter in Canada; summer in the desert (Phoenix's busy season is winter and spring)
+  const off = W.desert ? [5, 6, 7, 8].includes(mo) : [10, 11, 0, 1].includes(mo);
   let lvl = we ? (h >= 7 && h < 13 ? 2 : h >= 13 && h < 16 ? 1 : 0) : (h >= 7 && h < 10) || (h >= 15 && h < 19) ? 1 : 0;
-  if (winter && lvl > 0) lvl -= 1;   // the winter season is quieter
-  return { lvl, txt: ["typically quiet", "typically moderate", "typically busy"][lvl], why: `${we ? "weekend or holiday" : "weekday"}, ${hm(W, e)}${winter ? ", winter season" : ""}` };
+  if (off && lvl > 0) lvl -= 1;
+  return { lvl, txt: ["typically quiet", "typically moderate", "typically busy"][lvl], why: `${we ? "weekend or holiday" : "weekday"}, ${hm(W, e)}${off ? (W.desert ? ", summer heat season" : ", winter season") : ""}` };
 }
 
 // ------------------------------------------------------------------ the verdict
-const BAD_ALERT = /rainfall|wind|snowfall|winter storm|freezing|blizzard|flood|thunderstorm|extreme cold|heat/i, SOFT_ALERT = /special weather|fog|frost|air quality/i;
+const BAD_ALERT = /rainfall|wind|snowfall|winter storm|freezing|blizzard|flood|thunderstorm|extreme cold|heat|dust/i, SOFT_ALERT = /special weather|fog|frost|air quality/i;
 /** one course at time T, looking `span` hours ahead → { v, score, reasons: [{ l: 0|1|2, t }], line, … } */
 function judge(W, x, T, span, alerts) {
   const n = W.t.length, i0 = Math.max(0, Math.min(n - 1, d3.bisectRight(W.t, T) - 1)), i1 = Math.min(n, i0 + span);
@@ -104,6 +127,8 @@ function judge(W, x, T, span, alerts) {
   else if (rain >= 0.5 || pop >= 60) add(1, `Showers possible: ${r0(pop)}% chance, ${r1(rain)} mm`);
   if (gust >= 60 || wind >= 40) add(2, `Gusts to ${r0(gust)} km/h`);
   else if (gust >= 40 || wind >= 25) add(1, `Breezy: gusts to ${r0(gust)} km/h`);
+  if (temp >= 40) add(2, `Too hot: ${r0(temp)} °C, play at first light`);
+  else if (temp >= 35) add(1, `Hot: ${r0(temp)} °C, play early, carry water`);
   if (temp <= 1) add(2, `Near freezing: ${r0(temp)} °C`);
   else if (temp <= 5) add(1, `Cold: ${r0(temp)} °C`);
   // frost delay: a morning that has sat near 0 °C, until the air passes 3 °C after sunrise
@@ -142,14 +167,17 @@ function golfData(ctx, pick = GO.when) {
   const cells = [...new Set(C.list.map(cellOf))].sort();
   const w = golfWx(C.k, cells, ctx);
   if (!w.data) return w.err ? { err: w.err } : null;
-  const al = ecccAlerts(ctx).data || [];
-  const W0 = wxOf(w.data[0]), now = Date.now(), dark = darkNow(W0, now), when = pick || (dark ? "morning" : "now");
-  const key = `${C.k}|${w.at}|${when}|${al.length}|${Math.floor(now / 6e5)}`;
+  const us = isUSp(ctx), al = us ? [] : ecccAlerts(ctx).data || [];
+  // US: the NWS alerts at the place apply to every course (they're zone-wide; the place is the region's centre or the town)
+  const nws = us ? [...new Set((nwsPoint(ctx.place.ll, ctx).data || []).map((f) => String(f.properties.event || "").toLowerCase()).filter(Boolean))] : [];
+  const hol = holJur(ctx), desert = C.region === "phoenix", tag = (W) => Object.assign(W, { hol, desert });
+  const W0 = tag(wxOf(w.data[0])), now = Date.now(), dark = darkNow(W0, now), when = pick || (dark ? "morning" : "now");
+  const key = `${C.k}|${w.at}|${when}|${al.length}|${nws.length}|${Math.floor(now / 6e5)}`;
   if (memo.get(`${C.k}|${when}`)?.key === key) return memo.get(`${C.k}|${when}`).d;
   const m9 = next9(W0, now), T = when === "morning" ? m9.T : now;
   const courses = C.list.map((x) => {
-    const j = w.data[cells.indexOf(cellOf(x))], W = j ? wxOf(j) : W0;
-    const alerts = al.filter((f) => f.geometry && safeIn(f.geometry, [x.lon, x.lat])).map((f) => String(f.properties.alert_name_en || "").toLowerCase()).filter(Boolean);
+    const j = w.data[cells.indexOf(cellOf(x))], W = j ? tag(wxOf(j)) : W0;
+    const alerts = us ? nws : al.filter((f) => f.geometry && safeIn(f.geometry, [x.lon, x.lat])).map((f) => String(f.properties.alert_name_en || "").toLowerCase()).filter(Boolean);
     return { ...x, W, alerts: [...new Set(alerts)], j: judge(W, x, T, 3, [...new Set(alerts)]) };
   }).sort((a, b) => b.j.score - a.j.score);
   const counts = { good: 0, fair: 0, poor: 0 }; for (const x of courses) counts[x.j.v]++;
@@ -193,7 +221,7 @@ function goLayer(map, ctx) {
   const k = dataKey(ctx.place, "golf");
   const outlines = () => {
     if (geo) return geo;
-    const g = k ? file(`golf/geo_${k}.json`, ctx).data : null; if (!g) return null;   // no golf data here: no outlines
+    const g = k ? file(geoPath(k), ctx).data : null; if (!g) return null;   // no golf data here: no outlines
     geo = new Map(g.courses.filter((x) => x.outline?.[0]?.[0]?.length).map((x) => [x.id, Array.isArray(x.outline[0][0][0]) ? { type: "MultiPolygon", coordinates: x.outline } : { type: "Polygon", coordinates: x.outline }]));
     return geo;
   };
@@ -231,7 +259,7 @@ function goLayer(map, ctx) {
   const onMove = (e) => { if (hit(e.point)) map.getCanvas().style.cursor = "pointer"; };
   const onStyle = () => { close(); add(); };
   map.on("click", onClick); map.on("mousemove", onMove); map.on("style.load", onStyle);
-  if (k) file(`golf/geo_${k}.json`, { refresh: () => GO.layer?.update() });
+  if (k) file(geoPath(k), { refresh: () => GO.layer?.update() });
   add();
   return {
     update() {
@@ -280,12 +308,12 @@ function paint() {
       row("Rain, past 24 / 72 h", `${r1(wet24)} / ${r1(wet)} mm`, "Median course, Open-Meteo (past_days)"),
       row("Sunset", hm(W, j0.day.set)),
       row("Last 18-hole tee", `~${hm(W, j0.day.set - 4.25 * H)}`, "About 4¼ hours before sunset; 9 holes take about 2"),
-      row("Warnings", d.alerts.length ? d.alerts.map((a) => a.replace(/\b\w/g, (m) => m.toUpperCase())).join(", ") : "none in effect", "ECCC weather alerts covering any course (OGL-Canada)")),
+      row("Warnings", d.alerts.length ? d.alerts.map((a) => a.replace(/\b\w/g, (m) => m.toUpperCase())).join(", ") : "none in effect", isUSp(ctx) ? "NWS alerts at the place (public domain)" : "ECCC weather alerts covering any course (OGL-Canada)")),
     el("div", { class: "go-key" }, ...["good", "fair", "poor"].map((v) => el("span", {}, el("i", { style: `background:${VC[v]}` }), `${VL[v]} weather`))),
     el("p", { class: "go-rules go-only" }, "Good, Fair and Poor say only how the current and coming weather is expected to affect play at each course: rain, wet greens and ground, wind, cold and frost delays, heat, flooding and warnings, daylight left, with typical crowding beside them. They are not a rating of any course's quality or merits; courses differ here only by where they are and how exposed they are to the weather."),
-    el("p", { class: "go-rules" }, "Poor: rain ≥ 3 mm in 3 h, gusts ≥ 60 km/h, near freezing, a long frost delay, very wet ground, a weather warning, or too late to finish. Fair: showers likely, breezy, cold, soggy ground, or time for 9 only."),
+    el("p", { class: "go-rules" }, "Poor: rain ≥ 3 mm in 3 h, gusts ≥ 60 km/h, near freezing or 40 °C and over, a long frost delay, very wet ground, a weather warning (heat and dust storms too), or too late to finish. Fair: showers likely, breezy, cold, hot (35 °C and over), soggy ground, or time for 9 only."),
     el("p", { class: "go-rules" }, "Crowds are typical for the day and hour, not live: no course publishes open tee-sheet or open / closed / cart-path data."),
-    el("div", { class: "civ-fp-foot" }, el("span", {}, "Open-Meteo (CC BY 4.0) · ECCC alerts (OGL-Canada) · courses © OpenStreetMap (ODbL)")));
+    el("div", { class: "civ-fp-foot" }, el("span", {}, `Open-Meteo (CC BY 4.0) · ${isUSp(ctx) ? "NWS alerts (public domain)" : "ECCC alerts (OGL-Canada)"} · courses © OpenStreetMap (ODbL)`)));
 }
 
 // ------------------------------------------------------------------ coverage: Greater Victoria plus Mill Bay / Cobble Hill
@@ -294,7 +322,9 @@ function paint() {
 // stays one polygon (no seam).
 let covMemo = null;
 function coverage(ctx) {
-  if (dataKey(ctx.place, "golf") !== "victoria") return null;
+  const fk = dataKey(ctx.place, "golf"), fo = fk && focusOf(ctx, fk);
+  if (fo) return { feature: circleFeature(fo.ll, FOCUS_KM), label: `Golf courses within ${FOCUS_KM} km of ${fo.name}` };
+  if (fk !== "victoria") return null;
   const b = file("places/boundaries.json", ctx).data; if (!b) return null;
   if (covMemo) return covMemo;
   const f = b.features.find((x) => x.id === "crd"); if (!f || f.geometry.type !== "MultiPolygon") return null;
@@ -314,7 +344,7 @@ const stage = {
   view: (ctx) => {
     const C = coursesOf(ctx); if (!C?.list?.length) return null;
     const xs = C.list.map((x) => x.lon), ys = C.list.map((x) => x.lat), b = [[d3.min(xs) - 0.03, d3.min(ys) - 0.025], [d3.max(xs) + 0.03, d3.max(ys) + 0.025]];
-    return { center: [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2], zoom: 10.5, bounds: b };
+    return { center: [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2], zoom: C.focus ? 12.4 : 10.5, bounds: b };
   },
   coverage,
   layers: (map, ctx) => { if (!dataKey(ctx.place, "golf")) return () => {};   // no golf data for this place: no layer, no fetch
@@ -333,11 +363,11 @@ const stage = {
 export function golfDef(h) {
   const need = (ctx) => golfData(ctx, "now");
   return {
-    id: "golf", title: "Golfing", tileTitle: "Golfing", scale: "region", at: ["crd", "metrovan"], reach: 1, eyebrow: "Region", heading: "Golfing",
+    id: "golf", title: "Golfing", tileTitle: "Golfing", scale: "region", at: ["crd", "metrovan", "phoenix"], reach: 1, eyebrow: "Region", heading: "Golfing",
     stage, need,
     season: () => 0.6, seasonal: false,
-    status: () => ({ kind: h.LIVE, text: "Live", long: "Live: Open-Meteo forecast (CC BY 4.0) at every course, refreshed every 30 minutes, with ECCC weather warnings (OGL-Canada). Good / Fair / Poor is how the weather is expected to affect play (rain, wet ground, wind, cold, frost delays, warnings, daylight), not a rating of the courses. Crowds are a typical-by-day-and-hour heuristic, not live." }),
-    source: () => "Open-Meteo · ECCC alerts",
+    status: (ctx) => ({ kind: h.LIVE, text: "Live", long: (ctx && isUSp(ctx) ? "Live: Open-Meteo forecast (CC BY 4.0) at every course, refreshed every 30 minutes, with NWS alerts (public domain); desert heat and dust count against play." : "Live: Open-Meteo forecast (CC BY 4.0) at every course, refreshed every 30 minutes, with ECCC weather warnings (OGL-Canada).") + " Good / Fair / Poor is how the weather is expected to affect play (rain, wet ground, wind, cold, frost delays, warnings, daylight), not a rating of the courses. Crowds are a typical-by-day-and-hour heuristic, not live." }),
+    source: (ctx) => (ctx && isUSp(ctx) ? "Open-Meteo · NWS alerts" : "Open-Meteo · ECCC alerts"),
     badge: (d) => `${d.counts.good} good weather`,
     tileKpis: (d) => [[short(d.courses[0].name), `best weather now · ${VL[d.courses[0].j.v].toLowerCase()}`], [`${d.counts.good} / ${d.courses.length}`, "courses, good weather now"]],
     kpis: (d) => [["Best weather now", short(d.courses[0].name), d.courses[0].j.line], ["Good weather", `${d.counts.good}`, "courses"], ["Fair weather", `${d.counts.fair}`, "courses"], ["Poor weather", `${d.counts.poor}`, "courses"]],

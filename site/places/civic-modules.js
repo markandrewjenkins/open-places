@@ -53,6 +53,8 @@ import * as WS from "./civic-mod-transit.js";   // Local Stops + West Shore road
 import * as VT from "./civic-mod-vancouver-transit.js";   // TransLink: live once the relay has its key (else timetables, said so)
 import * as CT from "./civic-mod-la-roads.js";   // Vehicle Traffic for Los Angeles (Caltrans District 7 closures, cameras, signs)
 import { laBikeDef } from "./civic-mod-la-bike.js";   // Bike Share for Los Angeles (Metro Bike Share GBFS, live)
+import { laBeachDef } from "./civic-mod-la-beach.js";   // Beach Water Quality for Los Angeles (LA County DPH sampling map)
+import { laCallsDef } from "./civic-mod-la-calls.js";   // Police Calls for Los Angeles (LAPD calls for service, data)
 import { laSeaDef } from "./civic-mod-la-sea.js";   // Sea Traffic for Los Angeles (live AIS, San Pedro Bay)
 import { faaPanel } from "./civic-mod-la-air.js";   // Air Traffic, Los Angeles: FAA airport status panel
 import { socalPlace } from "./civic-mod-la-hazards.js";   // Southern California: no atmospheric-river alert (Santa Ana Winds instead)
@@ -61,11 +63,15 @@ import * as TT from "./civic-mod-toronto-transit.js";   // Toronto: Subway Statu
 import { lakeDef } from "./civic-mod-toronto-lake.js";   // Toronto: Lake & Rivers (CHS lake level, ECCC river gauges)
 import { rinksDef } from "./civic-mod-toronto-rinks.js";   // Toronto: Ice Rinks (City rinks and live notices)
 import { safetyDef } from "./civic-mod-toronto-safety.js";   // Toronto: Public Safety (TPS Community Safety Indicators)
+import { callsDef as torCallsDef } from "./civic-mod-toronto-calls.js";   // Toronto: Police Calls (TPS calls in progress, live)
 import * as AN from "./civic-mod-airnow.js";   // US Air Quality: EPA AirNow stations and action days (Right Now)
 import * as PH from "./civic-mod-phoenix-heat.js";   // Arizona heat: HeatRisk, 110 °F days, Phoenix trail heat rule (Right Now + Forecast)
 import * as AZR from "./civic-mod-phoenix-roads.js";   // Vehicle Traffic for Arizona: AZ511 events + cameras once the relay has its key
 import * as MON from "./civic-mod-phoenix-monsoon.js";   // Unusual Weather for Arizona: heat, dust, flash floods, smoke, freeze; USGS washes
 import * as MW from "./civic-mod-phoenix-water.js";   // Water Supply for Arizona: Lake Powell and the SRP reservoirs (USGS), no California list
+import * as SCW from "./civic-mod-scw.js";
+import * as NWV from "./civic-mod-scw-nw.js";
+import * as NWC from "./civic-mod-scw-calls.js";   // Police Calls for Tempe, Mesa, Phoenix, Glendale, Scottsdale and Chandler (city calls-for-service feeds)   // the northwest Valley's towns around Sun City West: Community Profile, Public Safety, Heat & Health   // Sun City West (Phoenix): Community Profile, Public Safety, Heat & Health, Local Recreation
 
 const tip = tooltip();
 const $ = (t) => (typeof t === "string" ? document.getElementById(t) : t);
@@ -1486,7 +1492,7 @@ export const malahat = mod({
   xBig: true,
 });
 // Biking (Greater Victoria): the OSM bike network, riding conditions from the page's forecast, parking and repair stations.
-// It replaces the planned "Galloping Goose & bike counters" leaf; the counters stay planned inside it (no open licence).
+// It replaces the planned "Galloping Goose & bike counters" leaf; the counters aren't shown (no public data feed; see civic-mod-goose.js).
 export const biking = mod(bikeDef({ LIVE, DATA, PLANNED, rowsList }));
 // Galloping Goose (an inset of Biking): the regional trail from the Johnson Street Bridge to Leechtown.
 export const galloping = mod(gooseDef({ LIVE, DATA, PLANNED, rowsList }));
@@ -1513,9 +1519,12 @@ export const subway = mod(TT.subwayDef({ LIVE, DATA, PLANNED, rowsList }));
 export const torlake = mod(lakeDef({ LIVE, DATA, PLANNED, rowsList }));
 export const rinks = mod(rinksDef({ LIVE, DATA, PLANNED, rowsList }));
 export const torsafety = mod(safetyDef({ LIVE, DATA, PLANNED, rowsList }));
+export const torcalls = mod(torCallsDef({ LIVE, DATA, PLANNED, rowsList }));
 export const bike = mod({
   id: "bike", title: "Bike Share", scale: "region", at: ["toronto"], reach: 2, eyebrow: "Region", heading: "Bike Share",
-  need: torNeed, season: (m) => 0.15 + 0.8 * bump(m, 7.2, 1.8), status: torStatus, source: () => "Bike Share Toronto ridership",
+  need: torNeed, season: (m) => 0.15 + 0.8 * bump(m, 7.2, 1.8), source: () => "Bike Share Toronto · live docks + ridership",
+  // the map is live (GBFS station status every 60 s, civic-stage-civic.js); the figures are published trip data and a forecast
+  status: (ctx) => { const c = file("toronto/toronto.json", ctx).data; return { kind: LIVE, text: "Live", long: `Bike Share Toronto station status (GBFS), live on the map every 60 s while open; the GBFS feed itself states no licence, but the City of Toronto Open Data portal lists it (dataset "Bike Share Toronto") under the Open Government Licence – Toronto. Trips and the forecast (an estimate from the weather) are published data${c?.generated ? ` (published ${fDate(parseDay(c.generated))})` : ""}.` }; },
   badge: (d) => f0(d.t.bike.forecast[0].pred),
   tileKpis: (d) => [[f0(d.t.bike.forecast[0].pred), `trips · ${fDay(d.t.bike.forecast[0].date)}`], [`${(d.t.bike.total_trips / 1e6).toFixed(1)} M`, "trips since 2023"]],
   kpis: (d) => [["Trips forecast", f0(d.t.bike.forecast[0].pred), fDay(d.t.bike.forecast[0].date)], ["Since 2023", `${(d.t.bike.total_trips / 1e6).toFixed(1)} M`], ["Busiest station", d.t.bike.stations[0][0]]],
@@ -1692,7 +1701,7 @@ export const unusual = mod(MON.withArizona({
       ["Marine heatwave", "NOAA OISST v2.1 (estimate)", 0, { title: "Weekly SST anomaly vs 1991–2020. Flagged when a third of 40–56°N, 160–124°W is at +1.5 °C or more, or the BC / Washington shelf averages that. An estimate, not NOAA's own heatwave product." }],
       ["King tides", d.ocean?.tide ? `${tBy(d.ocean.tide)} tides, ${d.ocean.tide.name.split(",")[0]} (≥ ${d.ocean.tide.threshold_m.toFixed(2)} m)` : "NOAA tide predictions", 0,
         { title: !d.ocean?.tide ? "" : tBy(d.ocean.tide) === "CHS"
-          ? `CHS station ${d.ocean.tide.station} ${d.ocean.tide.name}, ${d.ocean.tide.note}. King tides: the top 5% of the year's daily highest high tides, above chart datum. Storm surge: observed minus predicted water level, last 6 h. ${d.ocean.tide.source}.`
+          ? `CHS station ${d.ocean.tide.station} ${d.ocean.tide.name}, ${d.ocean.tide.note}. King tides: the top 5% of the year's daily highest high tides, above chart datum.${d.ocean.tide.surge ? " Storm surge: observed minus predicted water level, last 6 h." : ""} ${d.ocean.tide.source}.`
           : `NOAA CO-OPS station ${d.ocean.tide.station} ${d.ocean.tide.name}, ${d.ocean.tide.note}. King tides: the top 5% of the year's daily highest high tides, above MLLW. Greater Vancouver uses CHS Point Atkinson (Open Government Licence – Canada) instead.` }],
       ...(d.ocean?.tide?.surge ? [["Storm surge", `${sgnM(d.ocean.tide.surge.now_m)} now (max ${sgnM(d.ocean.tide.surge.max_m)} in 6 h)`, 0, { title: `Observed ${d.ocean.tide.surge.obs_m.toFixed(2)} m, predicted ${d.ocean.tide.surge.pred_m.toFixed(2)} m above chart datum at ${d.ocean.tide.name} (CHS, live). A notice from ${sgnM(SURGE_M)}.`, sev: d.ocean.tide.surge.now_m >= SURGE_M ? 2 : 0 }]] : [])]) }),
   extra: (d) => { const o = d.ocean; if (!o?.sst) return [];
@@ -1884,9 +1893,20 @@ export const enso = mod({
 export const patterns = mod(HZ.patternsDef({ LIVE, DATA, rowsList, lineChart, colChart, arEstimate: (ctx) => arEstimate(ctx) }));
 
 export const labike = mod(laBikeDef({ LIVE, rowsList }));   // Bike Share for Los Angeles (civic-mod-la-bike.js)
+export const labeach = mod(laBeachDef({ LIVE, rowsList }));   // Beach Water Quality for Los Angeles (civic-mod-la-beach.js)
+export const lacalls = mod(laCallsDef({ DATA, rowsList }));   // Police Calls for Los Angeles (civic-mod-la-calls.js)
 export const lasea = mod(laSeaDef({ LIVE, PLANNED, rowsList }));   // Sea Traffic for Los Angeles (civic-mod-la-sea.js)
-export const SPECIALS = [langford, lnotices, crime, quakes, blossom, foliage, sunday, salish, golf, trails, hot, surf, events, route95, airtraffic, waterways, lasea, waterwaysNext, ferries, wsferries, malahat, bridges, biking, galloping, ferry, bike, labike, ttc, subway, torlake, rinks, torsafety, water,
-  tsunami, hazards, ar, unusual, darksky, grid, natalerts, outlook, enso, patterns, oaks, wildlife];   // bigquakes: merged into quakes (its alerts too)
+// Sun City West, Arizona (municipality under Phoenix): its own pages, data and stages in civic-mod-scw.js
+export const scwprofile = mod(SCW.profileDef({ rowsList }));
+export const scwsafety = mod(SCW.safetyDef({ rowsList }));
+export const scwheat = mod(SCW.heatDef({ rowsList }));
+export const scwplay = mod(SCW.playDef({ rowsList }));
+export const nwprofile = mod(NWV.profileDef({ rowsList }));
+export const nwsafety = mod(NWV.safetyDef({ rowsList }));
+export const nwheat = mod(NWV.heatDef({ rowsList }));
+export const nwcalls = mod(NWC.callsDef({ rowsList }));
+export const SPECIALS = [langford, lnotices, crime, quakes, blossom, foliage, sunday, salish, golf, trails, hot, surf, events, route95, airtraffic, waterways, lasea, waterwaysNext, ferries, wsferries, malahat, bridges, biking, galloping, ferry, bike, labike, labeach, lacalls, ttc, subway, torlake, rinks, torsafety, torcalls, water,
+  tsunami, hazards, ar, unusual, darksky, grid, natalerts, outlook, enso, patterns, oaks, wildlife, scwprofile, scwsafety, scwheat, scwplay, nwprofile, nwsafety, nwheat, nwcalls];   // bigquakes: merged into quakes (its alerts too)
 export const ALL = [alerts, ...BASICS, ...SPECIALS];
 
 // ------------------------------------------------------------------ navigation: main topics (rail) → leaves (tabs above the content)
@@ -1901,12 +1921,12 @@ export const TOPICS = [
   { id: "getting-around", title: "Getting around", color: "var(--m-transit)", badgeFrom: "transit", fixed: true,
     leaves: [transit, roads, subway, biking, ferries, waterways, lasea, waterwaysNext, airtraffic, wsferries, ferry, bike, labike, ttc, route95, malahat, bridges, galloping],
     insets: { route95: "transit", malahat: "roads", bridges: "roads", galloping: "biking" } },
-  { id: "hazard", title: "Hazards", color: "var(--m-hazards)", fixed: true, leaves: [hazards, quakes, tsunami, torlake] },
-  { id: "civic", title: "Civic", color: "var(--m-lnotices)", h: "This place", leaves: [lnotices, crime, torsafety, langford, water, grid] },
+  { id: "hazard", title: "Hazards", color: "var(--m-hazards)", fixed: true, leaves: [hazards, scwheat, nwheat, quakes, tsunami, torlake] },
+  { id: "civic", title: "Civic", color: "var(--m-lnotices)", h: "This place", leaves: [lnotices, crime, torcalls, lacalls, torsafety, scwprofile, scwsafety, nwprofile, nwsafety, nwcalls, langford, water, grid] },
   // Nature: the natural world and its seasons. Things to Do (id "lifestyle", so old links hold): events and outings.
   // What's Hot Now (civic-mod-hot.js) has no tab any more; Surf still uses its surf table.
   { id: "nature", title: "Nature", color: "var(--m-sunday)", leaves: [salish, blossom, foliage, oaks, wildlife, darksky] },
-  { id: "lifestyle", title: "Things to Do", color: "var(--m-blossom)", fixed: true, sumAll: true, leaves: [events, trails, surf, golf, sunday, rinks] },
+  { id: "lifestyle", title: "Things to Do", color: "var(--m-blossom)", fixed: true, sumAll: true, leaves: [events, trails, surf, labeach, golf, scwplay, sunday, rinks] },
 ];
 // earlier topic ids → their replacement (old links to a summary land on the new topic; links to a leaf follow the leaf)
 export const TOPIC_ALIAS = { "weather-air": "weather", climate: "weather", local: "civic", safety: "civic", growth: "civic", "water-power": "civic", seasons: "nature", outdoors: "nature" };

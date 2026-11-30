@@ -1,6 +1,6 @@
 // Pipeline: the City of Langford Development Tracker — applications by stage, time between stages, monthly flow, map.
-// UNLICENSED SOURCE (no licence stated by the City): every view carries the "local preview" label, and main.js only
-// registers this module when tracker.json is present. Self-contained topic module for the shared console.
+// City of Langford data, no licence stated: published for non-commercial use with that credit on every view; main.js
+// registers this module when tracker.json loads. Self-contained topic module for the shared console.
 import * as d3 from "d3";
 import maplibregl from "maplibre-gl";
 import "../shared/basemap.js";   // dark basemap labels match the light style's size and case
@@ -9,7 +9,7 @@ import { el, cssVar, tipRow, tooltip } from "../shared/ui.js";
 import { frame, axisClean, gridY } from "../shared/charts.js";
 import { dStats, dNote, dLink, dHead } from "../shared/console.js";
 import { lines, ranges, stackCols } from "./lfcharts.js";
-import { L, $, fmt0, pct0, dollars, fDate, fMonthS, month, LANGFORD_BBOX, UNLICENSED, unlicensedHTML, probeOptional, legendKey, clamp01 } from "./common.js";
+import { L, $, fmt0, pct0, dollars, fDate, fMonthS, month, LANGFORD_BBOX, CITY_CREDIT, cityCreditHTML, loadCity, legendKey, clamp01 } from "./common.js";
 
 const tip = tooltip();
 const T = () => L.TR;
@@ -28,7 +28,7 @@ export const pipeline = {
   eyebrow: "City of Langford Development Tracker", heading: "Pipeline & Approval Times",
   footprint: { bbox: LANGFORD_BBOX }, kind: "only-here",
   relevance: (ctx, date = new Date()) => clamp01(T() ? 0.6 + 0.3 * Math.max(0, 1 - (date - new Date(T().fetched)) / 864e5 / 14) : 0),
-  load: () => probeOptional("tracker.json").then((d) => { if (!d) throw new Error("tracker.json not available"); L.TR = d; }),
+  load: () => loadCity("tracker.json").then((d) => { if (!d) throw new Error("tracker.json not available"); L.TR = d; }),
   badge: () => [fmt0(T().stage_totals["In review"]), "applications in review"],
   kpis: () => {
     const t = T(), d = t.durations_days;
@@ -41,7 +41,6 @@ export const pipeline = {
   },
   tile: (t) => {
     const s = T().stage_totals, d = T().durations_days;
-    t.status("No licence · local preview");
     t.kpis([
       [fmt0(s["In review"]), "applications in review"],
       [fmt0(s["Under construction"]), "permits under construction"],
@@ -51,28 +50,28 @@ export const pipeline = {
   },
   subs: [
     { id: "stages", title: "By stage", short: "Stages", class: "pane-lf-stages",
-      html: `${unlicensedHTML}
+      html: `${cityCreditHTML("Development Tracker")}
       <div class="cx-row cols-13-1">
         <div class="card cx-fill"><h3 class="cx-card-title">Applications by type and stage</h3><p class="note cx-card-sub">Rezoning → development permit → building permit → complete. Click a type for its files.</p><div class="legend" id="pl-st-leg"></div><div class="chart" id="pl-st"></div></div>
         <div class="card cx-fill"><h3 class="cx-card-title">Biggest projects on the list</h3><p class="note cx-card-sub">Building permits by declared valuation. Click one to see it on the map.</p><ol class="lf-list" id="pl-big"></ol></div>
       </div>`,
       view: (host, ctx) => renderStages(ctx) },
     { id: "timing", title: "Time between stages", short: "Timing", class: "pane-lf-timing",
-      html: `${unlicensedHTML}
+      html: `${cityCreditHTML("Development Tracker")}
       <div class="cx-row cols-2">
         <div class="card cx-fill"><h3 class="cx-card-title">Share of files still waiting for approval</h3><p class="note cx-card-sub">Kaplan–Meier: files still open count until today, so slow files aren't dropped. Building permits are listed only once issued, so theirs is "time to issue among issued permits".</p><div class="chart" id="pl-km"></div></div>
         <div class="card cx-fill"><h3 class="cx-card-title">Typical time at each step</h3><p class="note cx-card-sub">Median (tick) and middle half (bar), in days.</p><div class="chart" id="pl-rng"></div></div>
       </div>`,
       view: (host, ctx) => renderTiming(ctx) },
     { id: "flow", title: "Monthly flow", short: "Flow", class: "pane-lf-flow",
-      html: `${unlicensedHTML}
+      html: `${cityCreditHTML("Development Tracker")}
       <div class="cx-row cols-2">
         <div class="card cx-fill"><h3 class="cx-card-title">New applications per month, by type</h3><p class="note cx-card-sub">By date entered. The tracker is a rolling list, so early months are thin.</p><div class="legend" id="pl-in-leg"></div><div class="chart" id="pl-in"></div></div>
         <div class="card cx-fill"><h3 class="cx-card-title">Building permits issued per month</h3><p class="note cx-card-sub" id="pl-out-sub"></p><div class="chart" id="pl-out"></div></div>
       </div>`,
       view: (host, ctx) => renderFlow(ctx) },
     { id: "map", title: "Map", short: "Map", class: "pane-lf-map",
-      html: `${unlicensedHTML}
+      html: `${cityCreditHTML("Development Tracker")}
       <div class="card lf-mapcard"><div class="lf-map" id="pl-map"></div><div class="lf-maplegend" id="pl-map-leg"></div></div>`,
       view: (host, ctx) => renderMap(ctx) },
   ],
@@ -133,7 +132,7 @@ function typeDrawer(ctx, ty) {
       waiting.length ? dHead(`Waiting longest (${waiting.length} in review)`) : null,
       waiting.length ? el("ul", { class: "lf-dlist" }, ...waiting.slice(0, 12).map((a) => el("li", {}, el("a", { href: ctx.href("pipeline", "map", a.id) }, a.address || a.id),
         el("span", {}, `${Math.round((now - day(a.entered)) / 864e5)} days · ${a.description ? a.description.slice(0, 60) : a.id}`)))) : null,
-      dNote(UNLICENSED),
+      dNote(CITY_CREDIT),
     ],
   };
 }
@@ -233,7 +232,7 @@ function renderMap(ctx) {
   if (!map) {
     mapTheme = theme;
     map = new maplibregl.Map({ container: "pl-map", style: theme === "dark" ? MAP_STYLE.dark : MAP_STYLE.light, bounds: [[LANGFORD_BBOX[0], LANGFORD_BBOX[1]], [LANGFORD_BBOX[2], LANGFORD_BBOX[3]]],
-      attributionControl: { compact: true, customAttribution: "Applications: City of Langford (no licence stated)" } });
+      attributionControl: { compact: true, customAttribution: "Applications: City of Langford (no licence stated · non-commercial use)" } });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => addLayers(ctx));
   } else {
@@ -258,7 +257,7 @@ function appDrawer(ctx, id) {
       dStats([[a.class || "–", "building class"], [a.zoning || "–", "zoning"]]),
       a.address ? null : dNote("Single-family, duplex and alteration permits are shown without an address and at ~100 m precision."),
       dLink(ctx.href("pipeline", "stages", a.type), `All ${TYPE_SHORT[a.type].toLowerCase()}s`),
-      dNote(UNLICENSED),
+      dNote(CITY_CREDIT),
     ],
   };
 }

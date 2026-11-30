@@ -3,7 +3,7 @@ most of them, Saanich's notable ones, Garry oak meadow / woodland polygons and t
 
 Sources (same rules as the blossom and foliage trees, pipelines/common/crowd_trees.py):
 - City of Victoria tree inventory (Open Government Licence - Victoria); Township of Esquimalt tree inventory and District
-  of Saanich significant trees (no licence stated)
+  of Saanich significant trees (no licence stated · non-commercial use)
 - OpenStreetMap natural=tree points with species (ODbL), and its park polygons for Best Places
 - iNaturalist: verifiable records, then casual ones that are casual only for being cultivated (with photo and date), open
   geoprivacy, accuracy 50 m or better, CC0 / CC BY / CC BY-NC, credited per observer; repeats within 10 m collapse
@@ -40,8 +40,8 @@ SEI_PROJECT = "SEI of East Vancouver Island And Gulf Islands 2002 Update"
 BOX = (-123.80, 48.30, -123.20, 48.75)
 SOURCES = {
     "victoria": ["City of Victoria tree inventory", "Open Government Licence – Victoria"],
-    "esquimalt": ["Township of Esquimalt tree inventory", "no licence stated"],
-    "saanich": ["District of Saanich significant trees", "no licence stated"],
+    "esquimalt": ["Township of Esquimalt tree inventory", "no licence stated · non-commercial use"],
+    "saanich": ["District of Saanich significant trees", "no licence stated · non-commercial use"],
     "osm": ["Tree mapped in OpenStreetMap", "ODbL 1.0"],
     "inat": ["Tree reported on iNaturalist", "CC0, CC BY or CC BY-NC, per observer"],
 }

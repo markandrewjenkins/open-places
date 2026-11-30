@@ -25,3 +25,7 @@
 .gr-list .civ-row-bar i { background: var(--m-water, var(--s1)); }
 .gr-facts .civ-row { justify-content: space-between; }
 .gr-facts .civ-row-v { text-align: right; }
+/* Langford: the City of Langford Development Tracker panel (civic-mod-growth-city.js) */
+.gr-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.gr-sub { margin: 2px 0 4px; font-size: 11.5px; }
+.gr-big .civ-row-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

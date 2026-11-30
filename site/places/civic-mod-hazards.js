@@ -8,8 +8,9 @@
 //                     BCWS_ActiveFires_PublicView (Fire Locations – Current: every fire of the fire year, stage of control, size)
 //                     BCWS_FirePerimeters_PublicView (Fire Perimeters – Current)
 //                     Evacuation_Orders_and_Alerts (EMCR evacuation orders and alerts)
-//                   Not used: BCWS Danger Rating and Bans & Prohibitions are "Access Only" in the catalogue (no open licence),
-//                   so the page links to them. Fire danger comes from Natural Resources Canada's Canadian Wildland Fire
+//                   Not used: BCWS Danger Rating and Bans & Prohibitions are "Access Only" in the catalogue, which means they
+//                   may not be reproduced without the Province's written consent (an explicit restriction, so still out under the
+//                   2026-11-29 rule), so the page links to them. Fire danger comes from Natural Resources Canada's Canadian Wildland Fire
 //                   Information System instead (cwfis.cfs.nrcan.gc.ca GeoServer: fdr_current, Open Government Licence – Canada).
 //   Wildfires, US:  NIFC WFIGS open data (services3.arcgis.com/T4QMspbfLg3qTGWY): current incident locations, current
 //                   interagency perimeters, year-to-date incidents. US federal data (public domain, NIFC disclaimer).
@@ -430,7 +431,7 @@ function firePanels(ctx) {
       dangerRow,
       d.bc ? row("Evacuation orders", d.evacErr ? "unavailable" : `${d.orders} · alerts ${d.alerts}`, { dot: d.orders ? "var(--bad)" : "var(--muted)", title: "Wildfire evacuation orders and alerts in BC (EMCR, OGL-BC)" })
         : row("Evacuations", "no open feed", { title: "No open statewide evacuation feed: follow the county and state emergency pages." }),
-      d.bc ? row("Fire bans", el("a", { href: BANS_URL, target: "_blank", rel: "noopener" }, "BC Wildfire Service ↗"), { title: "BCWS bans and prohibitions are 'Access Only' in the BC Data Catalogue (no open licence), so they're linked, not shown." }) : null,
+      d.bc ? row("Fire bans", el("a", { href: BANS_URL, target: "_blank", rel: "noopener" }, "BC Wildfire Service ↗"), { title: "BCWS bans and prohibitions are 'Access Only' in the BC Data Catalogue (not to be reproduced without the Province's written consent), so they're linked, not shown." }) : null,
       d.season ? row(`${d.season.year} season`, `${f0(d.season.n)} fires · ${f0(d.season.size)} ${d.season.unit}`) : null),
     fireLegend(d.bc),
     d.bc ? swatches("Danger", [["#3b6fd8", "low"], ["#3aa845", "moderate"], ["#e8d43a", "high"], ["#ef8a2a", "very high"], ["#d8342c", "extreme"]]) : null,
@@ -468,7 +469,7 @@ export function wildfiresDef(h) {
     season: (m) => Math.max(0.25, Math.exp(-0.5 * ((m - 7.8) / 1.3) ** 2)),
     urgent: (ctx) => { const d = safe(() => fireNeed(ctx)); return !!d && !d.err && (!!d.nearest && d.nearest.km <= 50 || (d.bc && d.orders > 0 && d.evac.some((f) => safe(() => inGeom(f.geometry, ctx.place.ll))))); },
     status: (ctx) => ({ kind: h.LIVE, text: "Live", long: isUS(ctx) ? "Live: NIFC WFIGS current incidents, perimeters and year-to-date totals (US federal data, public domain); NWS red flag warnings (public domain)."
-      : "Live: BC Wildfire Service fire locations and perimeters and EMCR evacuation orders and alerts (Open Government Licence – BC); fire danger from NRCan's CWFIS (Open Government Licence – Canada). BCWS danger ratings and bans are 'Access Only', so linked." }),
+      : "Live: BC Wildfire Service fire locations and perimeters and EMCR evacuation orders and alerts (Open Government Licence – BC); fire danger from NRCan's CWFIS (Open Government Licence – Canada). BCWS danger ratings and bans are 'Access Only' (no reproduction without written consent), so linked." }),
     source: (ctx) => (isUS(ctx) ? "NIFC WFIGS · NWS" : "BC Wildfire Service · CWFIS"),
     badge: (d) => (d.quiet ? "quiet" : `${d.burning.length}`),
     tileKpis: (d) => [[`${d.burning.length}`, d.bc ? `burning · ${d.counts[0][1]} out of control` : "not contained"], d.season ? [f0(d.season.n), `fires in ${d.season.year}`] : ["—", "this year"]],

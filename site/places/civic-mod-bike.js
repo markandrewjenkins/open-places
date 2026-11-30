@@ -8,7 +8,8 @@
 //    A click on a line or point opens a popup; a second click on the same one closes it.
 //  * Riding conditions: the page's own Open-Meteo forecast (civic-data.js weather(): the same cached call the Weather
 //    tile makes, no extra request): wind and gusts, rain, temperature, daylight, now and for the next 8 hours.
-//  * Bike counters: PLANNED (the CRD's Eco-Counter counts have no open licence or API). Bike share: no open GBFS feed is
+//  * Bike counters: not shown. The CRD's Eco-Counter page allows non-commercial sharing (credit the CRD), but since its 2026
+//    move it has no public data endpoint, so the counts need an export from the CRD. Bike share: no open GBFS feed is
 //    listed for Greater Victoria (MobilityData's GBFS catalogue, checked 2026-11-16), so none is shown.
 //  * Regions (REG below): Greater Victoria (crd) and Greater Vancouver (metrovan: data/bike/vancouver.json, the same
 //    pipeline with its region argument, plus Mobi bike share live, civic-mod-vancouver-bike.js).
@@ -28,8 +29,8 @@ const fc = (features) => ({ type: "FeatureCollection", features });
 const REG = {
   crd: { file: "bike/crd.json", name: "Greater Victoria", bounds: [[-123.62, 48.38], [-123.3, 48.56]], zoom: 11.6,   // Langford and Colwood to Victoria and Saanich
     trails: "Galloping Goose, Lochside, E&N Rail Trail and other shared-use paths",
-    extra: "Bike counters planned (no open licence); no open bike-share feed in Greater Victoria.",
-    plan: [["Bike counters · Planned. ", "The CRD's counters (Galloping Goose, Lochside and others) publish 15-minute counts on an Eco-Counter page with no open licence or API, so they wait for the CRD to share them openly."],
+    extra: "Bike counters not shown (no public data feed); no open bike-share feed in Greater Victoria.",
+    plan: [["Bike counters · Not shown. ", "The CRD's counters (Galloping Goose, Lochside and others) are on an Eco-Counter page that allows non-commercial sharing, but it has no public data feed since its 2026 move, so the counts wait for an export from the CRD."],
       ["Bike share · None open. ", "No open GBFS feed is listed for Greater Victoria (MobilityData's GBFS catalogue), so no bikes or docks are shown."]] },
   metrovan: { file: "bike/vancouver.json", name: "Greater Vancouver", bounds: [[-123.235, 49.2], [-122.98, 49.335]], zoom: 12,   // the downtown peninsula, Kitsilano to East Van and the North Shore
     trails: "the Seawall, Arbutus and Central Valley greenways, the Spirit Trail and other shared-use paths",
@@ -270,7 +271,7 @@ export function bikeDef(h) {
       return [["Riding", c ? c.verdict : "—", c ? `${c.now.temp != null ? `${Math.round(c.now.temp)}° · ` : ""}${Math.round(c.now.wind ?? 0)} km/h wind` : d.wErr ? "forecast unavailable" : "loading"],
         ["Network", tot(d) != null ? `${tot(d)} km` : "—", N ? `${d.rg.name}${near(d)}` : "OpenStreetMap"],
         ["Parking", N ? `${N.parking.length}` : "—", N ? `${N.repair.length} repair stations` : ""],
-        d.rg === REG.metrovan ? ["Mobi", d.mobi?.stations ? `${d.mobi.bikes} bikes` : "—", d.mobi?.stations ? `${d.mobi.docks} docks free · live` : d.mobi?.err ? "feed not answering" : "loading"] : ["Counters", "Planned", "no open licence yet"]]; },
+        d.rg === REG.metrovan ? ["Mobi", d.mobi?.stations ? `${d.mobi.bikes} bikes` : "—", d.mobi?.stations ? `${d.mobi.docks} docks free · live` : d.mobi?.err ? "feed not answering" : "loading"] : ["Counters", "—", "no public feed"]]; },
     mini: (host, d) => { const c = conditions(d.w);
       h.rowsList(host, [[c ? c.verdict : "Riding conditions", c ? `${Math.round(c.now.wind ?? 0)} km/h` : "—"], ...(d.net ? CLASSES.map((x) => [x.label, `${Math.round(d.net.km[x.k] || 0)} km`]) : [])], { fit: true }); },
     stage: {

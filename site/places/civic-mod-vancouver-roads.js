@@ -4,17 +4,19 @@
 //    road closures" (opendata.vancouver.ca, dataset road-ahead-current-road-closures, Open Government Licence – Vancouver;
 //    CORS-open, no key). One GeoJSON export per 30 min, kept in localStorage so reloads don't refetch.
 //  * City traffic cameras (layer "vancams"): the 220 camera locations in the City's web-cam-url-links dataset (OGL –
-//    Vancouver). The pictures themselves live on trafficcams.vancouver.ca pages under the City's general terms of use, not
-//    the open licence, so each marker links to the City's camera page; no image is copied or hot-linked.
+//    Vancouver), plus each camera's picture URLs and directions from roads/vancams.json (pipelines/roads/vancams.py, run
+//    weekly at most). The pictures are © City of Vancouver; vancouver.ca's Terms of Use allow non-commercial reproduction
+//    with a copyright notice and the Terms of Use URL, so a selected camera shows its pictures, hot-linked from
+//    trafficcams.vancouver.ca only while its popup is open (reloaded every 5 min at most), with that credit and link.
 //  * Bridges & Tunnels (leaf "bridges", an inset of Vehicle Traffic): the region's crossings of Burrard Inlet, False Creek
 //    and the Fraser, each with the DriveBC events on it or within 800 m (Open511, live), its DriveBC highway cameras
-//    within 1.2 km (OGL – BC) and nearby City cameras (links). The crossing's state: Closed (a closure in effect), Incident,
+//    within 1.2 km (OGL – BC) and nearby City cameras (a thumbnail each). The crossing's state: Closed (a closure in effect), Incident,
 //    Works (an event in effect), Scheduled (events listed but not in effect now) or Clear. No camera is named for the
 //    Massey Tunnel or the Pattullo Bridge in DriveBC's list; their nearest highway cameras stand in where any are close.
 //    Click a crossing (map or list) to select it; click it again to clear.
 // Exports: CLOSURES, WEBCAMS (layer specs, `when` = Greater Vancouver only), bridgesDef(h) (the leaf for mod()).
 import { el } from "../src/shared/ui.js";
-import { chainOf, km } from "./civic-data.js";
+import { chainOf, km, file } from "./civic-data.js";
 import * as R from "./civic-mod-roads.js";
 import * as RS from "./civic-mod-roadsigns.js";
 import { camImage, camPopup, CAM_SIZE } from "./civic-mod-traffic.js";
@@ -70,12 +72,41 @@ export const CLOSURES = { id: "vanclose", title: "City closures", icon: "car", c
       properties: { id: x.id, title: "Road closed (City of Vancouver)", body: x.project, w: 4, op: 0.85, color: "var(--bad)",
         meta: `${x.until ? `Until ${fDate(x.until)} · ` : ""}City of Vancouver Road Ahead · OGL-Vancouver`, href: x.url || undefined, link: x.url ? "City project page ↗" : undefined } })));
   } };
-export const WEBCAMS = { id: "vancams", title: "City camera links", icon: "camera", color: "var(--ink-2)", kind: "circle", optional: true, on: false, when: inVan,
+// the pictures: © City of Vancouver, non-commercial reproduction allowed with the notice and the Terms of Use URL
+export const VANCAM_TERMS = "https://vancouver.ca/your-government/terms-of-use.aspx";
+export const VANCAM_CREDIT = "© City of Vancouver · non-commercial use (vancouver.ca terms of use)";
+const RELOAD_MS = 5 * 60e3;
+/** camera id → [{ dir, img }] from roads/vancams.json (built weekly at most), or null while it loads */
+const camViews = (ctx) => { const c = file("roads/vancams.json", ctx); if (!c.data?.cams) return null; return (c.vmap ||= new Map(c.data.cams.map((x) => [x.id, x.views || []]))); };
+/** a City camera picture: lazy, no referrer, a fresh copy every 5 min while it stays on the page */
+function camImg(v, alt) {
+  const img = el("img", { src: v.img, alt, loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
+  const t = setInterval(() => { if (!img.isConnected) { clearInterval(t); return; } img.src = `${v.img}?t=${Math.floor(Date.now() / RELOAD_MS)}`; }, RELOAD_MS);   // gone (popup or panel closed): stop
+  img.addEventListener("error", () => img.closest("figure")?.classList.add("off"), { once: true });
+  return img;
+}
+const credit = () => el("p", { class: "civ-popm civ-vcam-cr" }, el("a", { href: VANCAM_TERMS, target: "_blank", rel: "noopener" }, VANCAM_CREDIT));
+/** the City camera popup: every direction at the site, the credit with the Terms of Use link, and the City's page */
+function vanCamPopup(x, views) {
+  return el("div", { class: "civ-popc civ-vcam" },
+    el("div", { class: "civ-popk" }, "City camera"),
+    el("b", { class: "civ-popt" }, x.name),
+    el("p", { class: "civ-popm" }, [x.area, views.length ? `${views.length} ${views.length === 1 ? "view" : "views"} · updated about every 10–15 min` : null].filter(Boolean).join(" · ")),
+    views.length ? el("div", { class: "civ-vcam-g", style: { gridTemplateColumns: `repeat(${views.length === 1 ? 1 : 2}, minmax(0, 1fr))` } },
+      ...views.map((v) => el("figure", {}, el("a", { href: x.url, target: "_blank", rel: "noopener", title: "Open the City's camera page" }, camImg(v, `${x.name}${v.dir ? `, looking ${v.dir}` : ""}`)), v.dir ? el("figcaption", {}, v.dir) : null)))
+      : el("p", { class: "civ-popb" }, "Pictures on the City's camera page."),
+    credit(),
+    el("a", { class: "civ-popa", href: x.url, target: "_blank", rel: "noopener" }, "City camera page ↗"));
+}
+const camById = new Map();
+export const WEBCAMS = { id: "vancams", title: "City cameras", icon: "camera", color: "var(--ink-2)", kind: "circle", optional: true, on: false, when: inVan,
   data: (ctx) => {
     const c = webcams(ctx); if (!c.data) return null;
-    return fc(c.data.map((x) => pt(x.ll, { id: x.id, title: x.name, body: "A City of Vancouver traffic camera. Its pictures are on the City's own page (linked, not copied: they aren't under the open licence).",
-      meta: `${x.area ? `${x.area} · ` : ""}location: City of Vancouver Open Data (OGL-Vancouver)`, href: x.url, link: "City camera page ↗", r: 3.6, color: "var(--ink-2)" })));
-  } };
+    camViews(ctx);
+    return fc(c.data.map((x) => { camById.set(String(x.id), x); return pt(x.ll, { id: x.id, title: x.name, body: "A City of Vancouver traffic camera.",
+      meta: `${x.area ? `${x.area} · ` : ""}${VANCAM_CREDIT}`, href: x.url, link: "City camera page ↗", r: 3.6, color: "var(--ink-2)" }); }));
+  },
+  select: (f, ctx) => { const x = camById.get(String(f.properties.id)); return x ? vanCamPopup(x, camViews(ctx)?.get(x.id) || []) : null; } };
 
 // ------------------------------------------------------------------ Bridges & Tunnels
 // [id, name, kind, [lon, lat], words that name it in DriveBC's text]
@@ -158,6 +189,15 @@ function listPanel(ctx) {
     foot(`${DBC} · ${COV}`));
   return { id: "vanxlist", title: "Crossings", place: "left", el: float(body, "bridges:list") };
 }
+/** nearby City cameras: the first view of each as a small picture linking to the City's page (names only until the list loads) */
+function cityThumbs(cams, views) {
+  return el("div", { class: "civ-vcam-near" },
+    el("p", { class: "note" }, "City cameras nearby: ", el("a", { href: VANCAM_TERMS, target: "_blank", rel: "noopener" }, VANCAM_CREDIT)),
+    el("div", { class: "civ-vcam-g", style: { gridTemplateColumns: `repeat(${Math.min(cams.length, 4)}, minmax(0, 1fr))` } },
+      ...cams.map((w) => { const v = views?.get(w.id)?.[0];
+        return el("figure", {}, el("a", { href: w.url, target: "_blank", rel: "noopener", title: `${w.name}: the City's camera page` }, v ? camImg(v, `${w.name}${v.dir ? `, looking ${v.dir}` : ""}`) : null),
+          el("figcaption", {}, `${w.name}${v?.dir ? ` · ${v.dir}` : ""}`)); })));
+}
 function detailPanel(ctx) {
   const d = bridgesData(ctx); if (!d?.xs) return null;
   const x = d.xs.find((c) => c.id === sel.id) || worst(d);
@@ -170,8 +210,8 @@ function detailPanel(ctx) {
       : el("p", { class: "note" }, "DriveBC lists no events on this crossing now."),
     ...x.city.slice(0, 3).map((k) => el("p", { class: "note" }, `City closure nearby: ${k.project}${k.until ? ` (until ${fDate(k.until)})` : ""}.`)),
     x.sites.length ? host : el("p", { class: "note civ-empty" }, d.camsReady ? `No DriveBC highway camera within ${CAM_KM} km of the ${x.kind}.` : "Loading cameras…"),
-    x.citycams.length ? el("p", { class: "note" }, "City cameras nearby (the City's own pages): ", ...x.citycams.slice(0, 4).flatMap((w, i) => [i ? " · " : "", el("a", { href: w.url, target: "_blank", rel: "noopener" }, `${w.name} ↗`)])) : null,
-    foot(x.citycams.length ? `${DBC} · camera links: ${COV}` : DBC)].filter(Boolean));
+    x.citycams.length ? cityThumbs(x.citycams.slice(0, 4), camViews(ctx)) : null,
+    foot(x.citycams.length ? `${DBC} · City cameras: ${VANCAM_CREDIT}` : DBC)].filter(Boolean));
   if (x.sites.length) requestAnimationFrame(() => { if (host.isConnected) R.camGrid(host, x.sites.slice(0, 6)); });
   return { id: "vanxdetail", title: x.kind === "tunnel" ? "Tunnel" : "Bridge", place: "right", el: float(body, "bridges:detail") };
 }
@@ -185,7 +225,7 @@ export function bridgesDef(h) {
     id: "bridges", title: "Bridges & Tunnels", tileTitle: "Bridges & Tunnels", scale: "region", at: ["metrovan"], reach: 3, eyebrow: "Region", heading: "Bridges & Tunnels",
     color: "var(--m-roads)", need,
     urgent: (ctx) => { const d = need(ctx); return !!d?.xs && d.xs.some((x) => x.st === "closed" || x.st === "incident"); },
-    status: () => ({ kind: h.LIVE, text: "Live", long: `DriveBC Open511 events and highway cameras at ${CROSSINGS.length} crossings (Open Government Licence – BC), live; City of Vancouver Road Ahead closures and camera locations (Open Government Licence – Vancouver), camera pictures linked to the City's pages` }),
+    status: () => ({ kind: h.LIVE, text: "Live", long: `DriveBC Open511 events and highway cameras at ${CROSSINGS.length} crossings (Open Government Licence – BC), live; City of Vancouver Road Ahead closures and camera locations (Open Government Licence – Vancouver); City camera pictures ${VANCAM_CREDIT}, shown from the City's camera server` }),
     source: () => "DriveBC + City of Vancouver",
     badge: (d) => (affected(d).length ? `${affected(d).length}` : ""),
     tileKpis: (d) => { const a = affected(d); return [[a.length ? `${a.length}` : "Clear", a.length ? `of ${d.xs.length} crossings with events in effect` : `${d.xs.length} crossings, no events in effect`], [`${d.xs.reduce((s, x) => s + x.sites.length, 0)}`, "DriveBC camera sites at crossings"]]; },

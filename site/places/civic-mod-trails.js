@@ -11,8 +11,10 @@
 //       BC Parks, ecological reserves and protected areas from the BC Data Catalogue (OGL-BC); national (Parks Canada),
 //       regional (CRD Regional Parks) and municipal parks, their trails (sac_scale, mtb:scale, length from the geometry) and
 //       facilities from OpenStreetMap (ODbL). The CRD's own park layer has no stated open licence, so OSM stands in.
-//   Linked, not copied (no feed, or terms that don't allow reuse): CRD Regional Parks alerts (crd.ca, no feed, © CRD),
-//       Parks Canada (Fort Rodd Hill, no API), Avalanche Canada (public API, but its terms forbid reproduction without
+//   CRD Regional Parks and trail alerts: the CRD's alerts list (crd.ca; disclaimer only, no licence stated · non-commercial
+//       use), daily snapshot local/crd_alerts.json (pipelines/local/crd_alerts.py): active park and trail alerts, title,
+//       date and link, under the advisories (Greater Victoria only).
+//   Linked, not copied (no feed, or terms that don't allow reuse): Parks Canada (Fort Rodd Hill, no API), Avalanche Canada (public API, but its terms forbid reproduction without
 //       written consent), BC Wildfire Service fire bans.
 //   US: NPS alerts API needs a free key → PLANNED until the owner sets NPS_API_KEY for the climate pipeline, which then
 //       writes climate/nps.json (read here as DATA).
@@ -118,11 +120,19 @@ const inCRD = (ctx) => chainOf(ctx.place).some((n) => n.id === "crd");
 const fDay = d3.timeFormat("%b %-d, %Y");
 const recent = (r, days) => r.date && Date.now() - r.date < days * 864e5;
 
+/** Greater Victoria: active CRD Regional Parks and trail alerts from the daily snapshot (headline, date, link) */
+function crdAlerts(ctx) {
+  const c = file("local/crd_alerts.json", ctx).data; if (!c?.items) return null;
+  const A = c.items.filter((a) => a.status !== "Resolved" && (a.kind === "park" || a.kind === "trail"));
+  return el("div", { class: "trl-links trx-crd" }, el("b", {}, `CRD Parks & Trails Alerts (${A.length})`),
+    ...(A.length ? A.slice(0, 5).map((a) => el("div", { title: a.message || "" }, el("a", { href: a.url, target: "_blank", rel: "noopener" }, `${a.title.trim()} ↗`),
+      el("span", {}, `${fDay(new Date(a.updated || a.published))}${a.message ? ` · ${a.message}` : ""}`))) : [el("span", {}, "None active.")]),
+    el("span", { class: "note" }, `Capital Regional District alerts · no licence stated · non-commercial use · as of ${fDay(new Date(c.generated))}`));
+}
 /** links to sources we can't read as data, by place */
 function otherSources(ctx) {
   const out = [];
   if (inCRD(ctx)) {
-    out.push(["CRD Regional Parks alerts", "https://www.crd.ca/news/alerts", "Galloping Goose, Thetis Lake, Mount Work, Sooke Hills: CRD posts closures on its site; no feed, © CRD, so linked."]);
     out.push(["Fort Rodd Hill & Fisgard Lighthouse", "https://parks.canada.ca/lhn-nhs/bc/fortroddhill", "Parks Canada: notices on the site's page; no open API."]);
   }
   if (isBC(ctx)) {
@@ -468,11 +478,11 @@ function advPanel(ctx) {
   })) : el("p", { class: "note civ-empty" }, tr ? `No advisories posted for ${tr.t.n}, or for ${onlyName} as a whole.` : only ? `No advisories posted for ${onlyName}.` : d.planned ? "No US feed yet: NPS alerts need the owner's free API key." : `Nothing posted for parks within ${RADIUS} km.`);
   const scope = tr ? el("p", { class: "trx-hint trx-only" }, `${tr.t.n} only, with ${onlyName}'s park-wide advisories. Click the trail again for the whole park.`)
     : only ? el("p", { class: "trx-hint trx-only" }, `${onlyName} only. Click the park again for every advisory within ${RADIUS} km.`) : null;
-  const links = otherSources(ctx);
+  const links = otherSources(ctx), crd = inCRD(ctx) && !only ? crdAlerts(ctx) : null;
   const more = links.length ? el("details", { class: "trx-more" }, el("summary", {}, `Other sources (${links.length}, linked)`),
     el("div", { class: "trl-links" }, ...links.map(([nm, u, t]) => el("div", {}, el("a", { href: u, target: "_blank", rel: "noopener" }, `${nm} ↗`), el("span", {}, t))))) : null;
   const was = b.querySelector(".trx-more")?.open;
-  b.replaceChildren(...[head, scope, list, only ? null : more].filter(Boolean), el("div", { class: "civ-fp-foot" }, el("span", {}, d.bc ? `BC Parks · OGL-BC · ${d.at ? `checked ${d3.timeFormat("%-I:%M %p")(new Date(d.at)).toLowerCase()}` : ""}` : d.us ? "NPS alerts" : ""),
+  b.replaceChildren(...[head, scope, crd, list, only ? null : more].filter(Boolean), el("div", { class: "civ-fp-foot" }, el("span", {}, d.bc ? `BC Parks · OGL-BC · ${d.at ? `checked ${d3.timeFormat("%-I:%M %p")(new Date(d.at)).toLowerCase()}` : ""}` : d.us ? "NPS alerts" : ""),
     el("a", { class: "civ-open", href: "https://bcparks.ca/active-advisories/", target: "_blank", rel: "noopener" }, "All advisories ↗")));
   if (was && more) more.open = true;
 }

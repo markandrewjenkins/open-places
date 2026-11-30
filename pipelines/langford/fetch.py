@@ -230,7 +230,7 @@ def starts() -> dict:
     return {"newest": newest}
 
 
-# ============================================================================= Langford Development Tracker (UNLICENSED)
+# ============================================================================= Langford Development Tracker (no licence stated)
 
 def arcgis_query_all(layer: str, params: dict, page: int = 1000) -> list[dict]:
     """Page through an ArcGIS FeatureServer layer with resultOffset until exceededTransferLimit is false."""
@@ -249,7 +249,8 @@ def arcgis_query_all(layer: str, params: dict, page: int = 1000) -> list[dict]:
 
 
 def tracker() -> dict:
-    """Full snapshot of the City's development applications (≈500 rows: one or two pages). UNLICENSED source.
+    """Full snapshot of the City's development applications (≈500 rows: one or two pages). No licence stated: published for
+    non-commercial use.
     Parcel IDs and roll numbers are dropped before anything is written. Each snapshot's status is also appended to
     tracker_history.parquet (one row per permit per status change) so stage timings can be refined over time."""
     expected = get_json(f"{TRACKER}/query", {"where": "1=1", "returnCountOnly": "true", "f": "json"}, min_interval=ARCGIS_INTERVAL).get("count")
@@ -285,7 +286,7 @@ def tracker() -> dict:
     return {"newest": newest.strftime("%Y-%m-%d"), "n": int(len(df))}
 
 
-# ============================================================================= ORTHOS aerial photos (UNLICENSED)
+# ============================================================================= ORTHOS aerial photos (no licence stated)
 
 def _merc(lon: float, lat: float) -> tuple[float, float]:
     return lon * 20037508.34 / 180, math.log(math.tan((90 + lat) * math.pi / 360)) * 6378137.0
@@ -294,7 +295,8 @@ def _merc(lon: float, lat: float) -> tuple[float, float]:
 def orthos() -> dict:
     """Service metadata for every ORTHOS MapServer (years parsed from names: `2025_Orthos`, `Orthos_2026`) plus one
     small export image per hotspot and year, downloaded once and cached (historic orthos don't change). The
-    thumbnails are only used to measure vegetation loss; they're never copied to the site. UNLICENSED source."""
+    thumbnails are only used to measure vegetation loss; they're never copied to the site (the page shows the City's
+    own map service). No licence stated: published for non-commercial use."""
     folder = get_json(ORTHOS_FOLDER, {"f": "json"}, min_interval=ARCGIS_INTERVAL)
     services = []
     for s in folder.get("services", []):

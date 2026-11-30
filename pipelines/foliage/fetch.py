@@ -123,7 +123,7 @@ def _num(v) -> str:
 
 
 def crd_frames() -> list[pd.DataFrame]:
-    """Greater Victoria: the City of Victoria (OGL-Victoria) and Township of Esquimalt (no licence stated) inventories,
+    """Greater Victoria: the City of Victoria (OGL-Victoria) and Township of Esquimalt (no licence stated · non-commercial use) inventories,
     with house numbers, then trees mapped in OpenStreetMap (ODbL) elsewhere in the region, where no municipality
     publishes an open inventory (Saanich, Oak Bay, Langford, Colwood, View Royal, Sidney, the Saanich Peninsula…)."""
     frames = []
@@ -156,7 +156,7 @@ CROWD = ["saanich", "osm", "inat"]
 
 
 def crowd_frames(inv: pd.DataFrame, refresh_inat: bool = False) -> list[pd.DataFrame]:
-    """Greater Victoria beyond the inventories: Saanich's significant trees (no licence stated), trees mapped in
+    """Greater Victoria beyond the inventories: Saanich's significant trees (no licence stated · non-commercial use), trees mapped in
     OpenStreetMap (ODbL), then iNaturalist observations of the street-tree genera as reported trees (CC0 / CC BY /
     CC BY-NC, credited per observer). Each source drops trees within 10-25 m of one already placed."""
     frames = []

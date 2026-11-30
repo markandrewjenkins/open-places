@@ -35,7 +35,7 @@ const about = {
       <h3>Data sources</h3>
       <ul class="sources">
         <li><a href="https://open.toronto.ca/dataset/toronto-island-ferry-ticket-counts/">City of Toronto: Toronto Island Ferry Ticket Counts</a></li>
-        <li><a href="https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/">Bike Share Toronto ridership data</a> and the live <a href="https://tor.publicbikesystem.net/customer/gbfs/v2/gbfs.json">GBFS feed</a></li>
+        <li><a href="https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/">Bike Share Toronto ridership data</a> and the live <a href="https://tor.publicbikesystem.net/customer/gbfs/v2/gbfs.json">GBFS feed</a> (listed on the City's portal as <a href="https://open.toronto.ca/dataset/bike-share-toronto/">Bike Share Toronto</a>; the feed itself states no licence)</li>
         <li><a href="https://open.toronto.ca/dataset/ttc-subway-delay-data/">TTC subway delay data</a></li>
         <li>All under the Open Government Licence – Toronto. Weather: Environment and Climate Change Canada; forecast via <a href="https://open-meteo.com/">Open-Meteo</a></li>
         <li>Basemap © <a href="https://openfreemap.org">OpenFreeMap</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></li>

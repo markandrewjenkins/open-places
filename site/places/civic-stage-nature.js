@@ -419,8 +419,8 @@ function foliageModel(ctx) {
 // coloured by its species' modelled colour today; below TREE_Z the dashboard's coarse map squares stand in.
 const TREE_Z = 12.5;
 const FSRC = {   // where each tile's trees come from (index.json "cities"; the last tile column indexes it)
-  victoria: ["City of Victoria tree inventory", "Open Government Licence – Victoria"], esquimalt: ["Township of Esquimalt tree inventory", "no licence stated"],
-  saanich: ["District of Saanich significant trees", "no licence stated"], osm: ["Tree mapped in OpenStreetMap", "ODbL 1.0"],
+  victoria: ["City of Victoria tree inventory", "Open Government Licence – Victoria"], esquimalt: ["Township of Esquimalt tree inventory", "no licence stated · non-commercial use"],
+  saanich: ["District of Saanich significant trees", "no licence stated · non-commercial use"], osm: ["Tree mapped in OpenStreetMap", "ODbL 1.0"],
   inat: ["Tree reported on iNaturalist", "CC0, CC BY or CC BY-NC, per observer"], vancouver: ["City of Vancouver public trees", "Open Government Licence – Vancouver"],
   toronto: ["City of Toronto street trees", "Open Government Licence – Toronto"],
 };
@@ -961,7 +961,7 @@ const golfStage = {
   },
 };
 
-// Galloping Goose & bike counters stays planned: the CRD's counter data has no open licence or API yet (see civic-modules.js).
+// Galloping Goose bike counters: not shown, the CRD's Eco-Counter page has no public data feed since its 2026 move (see civic-mod-goose.js).
 // every page here: no full-height pane (pane "none"), its panels float over the map and fold to their title (civic-float.js)
 const floated = (leaf, s) => ({ ...s, pane: "none", panels: (ctx) => s.panels(ctx).map((p) => ({ ...p, el: float(p.el, `${leaf}:${p.id}`, { keep: leaf === "sunday" }) })) });
 export const NATURE_STAGES = Object.fromEntries(Object.entries({ blossom: blossomStage, foliage: foliageStage, salish: salishStage, darksky: darkStage, sunday: sundayStage, golf: golfStage })

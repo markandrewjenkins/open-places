@@ -18,7 +18,7 @@ among regions, so a circle stands in.
 | Getting Around · Vehicle Traffic | Vehicle Traffic | **PLANNED**: no events, no cameras. `roadsrc` "City of Toronto + Ontario 511" | Build (see §2) |
 | Getting Around · Air Traffic | Air Traffic | **LIVE** through the relay's city pool: 39 aircraft in 30 nm, `key: used`. Only polled while someone watches. Pearson and Billy Bishop are both inside the 40 nm circle | Good |
 | Getting Around · Island Ferry | Island Ferry | **DATA**: daily snapshot (toronto.json of 2026-11-24, last full day 2026-11-23) with a weather forecast (ESTIMATE). The source is **live in 15-minute buckets**: CKAN `datastore_search` sorted by Timestamp showed 16:45 local at about 18:30 local. Not used live | Adapt: make it live |
-| Getting Around · Bike Share | Bike Share | **LIVE** docks: GBFS `station_status` (ttl 7 s, `ACAO: *`), polled every 60 s on the stage. Trip history is DATA (through 2026-09-29). GBFS licence unstated (data-limits.md) | Good, terms still open |
+| Getting Around · Bike Share | Bike Share | **LIVE** docks: GBFS `station_status` (ttl 7 s, `ACAO: *`), polled every 60 s on the stage. Trip history is DATA (through 2026-09-29). The feed states no licence, but the City portal lists it (dataset `bike-share-toronto`, "Real-time") under OGL-Toronto; credited that way since 2026-11-29 | Good |
 | Getting Around · TTC Subway Delays | TTC Subway Delays | **DATA**: delay log 2022-01 to 2026-10 (43,886 delays), stations on the subway map. The heading uses an acronym; "Subway Delays" would follow the rule | Keep, rename |
 | Getting Around · Sea Traffic | (hidden) `waterways-next` PLANNED | No AIS area for Lake Ontario | Build (relay) |
 | Hazards | Earthquakes | USGS + NRCan, works (western Quebec seismic zone). Wildfires and Tsunamis don't apply to `on` | Partial |
@@ -58,10 +58,10 @@ Effort: S = under half a day, M = 1 to 2 days, L = 3 days or more. "Relay" means
 | Earthquakes | Keep | USGS · NRCan | PD · OGL-Canada | yes | yes | live | — |
 | Tsunamis | Drop. Replaced by Lake Ontario & Flooding (below) | — | — | — | — | — | — |
 | City Notices | Adapt later: Council and committee meetings (TMMIS) and City news. Feeds not checked yet | to check: CKAN meeting datasets, toronto.ca news RSS | OGL-Toronto (if listed) | ? | ? | daily | M |
-| **Public Safety** | Build: **live calls for service** (103 active calls; call type, cross streets, division; **no names**), plus Major Crime Indicators and StatCan CSI. TPS news headlines only after a no-names filter: missing-person headlines carry names | `services.arcgis.com/S9th0jAJ7bqgIRjw/arcgis/rest/services/C4S_Public_NoGO/FeatureServer/0/query`; MCI layers on the same org | **unclear**: the layer states no licence; confirm against the TPS Public Safety Data Portal terms before showing it (PLANNED until then) | yes | **yes** (`ACAO: *`) | minutes (last edit seconds before the probe) | M |
+| **Public Safety** | Build: **live calls for service** (103 active calls; call type, cross streets, division; **no names**), plus Major Crime Indicators and StatCan CSI. TPS news headlines only after a no-names filter: missing-person headlines carry names | `services.arcgis.com/S9th0jAJ7bqgIRjw/arcgis/rest/services/C4S_Public_NoGO/FeatureServer/0/query`; MCI layers on the same org | **OGL-Ontario** (TPS version): the layer's copyrightText is empty, but its ArcGIS item (`d6d48b3d9ccf42faa8e656b78f8289d3`) carries the licence; published 2026-11-29 as Police Calls | yes | **yes** (`ACAO: *`) | minutes (last edit seconds before the probe) | M |
 | Growth & Building | Adapt: City building permits (active and cleared), CMHC starts for the Toronto CMA | CKAN `building-permits-active-permits` (not probed for freshness) | OGL-Toronto | yes | pipeline | daily? | M |
 | Water Supply | Drop (Lake Ontario supply is not a worry) | — | — | — | — | — | — |
-| **Electricity Grid** | Adapt to `on`: Ontario demand now (Total Load 19,670 MW, hour 19), the supply mix, and the peak day | `reports-public.ieso.ca/public/RealtimeTotals/PUB_RealtimeTotals.xml` (5-min); `…/GenOutputbyFuelHourly/` | IESO terms of use: **to read** before display | yes | **relay or pipeline** (no CORS, XML) | 5 min | M |
+| **Electricity Grid** | Adapt to `on`: Ontario demand now (Total Load 19,670 MW, hour 19), the supply mix, and the peak day | `reports-public.ieso.ca/public/RealtimeTotals/PUB_RealtimeTotals.xml` (5-min); `…/GenOutputbyFuelHourly/` | IESO Terms of Use: a limited licence to use and reproduce, with the notice "Copyright © 2004-2026 Independent Electricity System Operator, all rights reserved. This information is subject to the Terms of Use set out in the IESO's website (www.ieso.ca)" (read 2026-11-29). Usable; not built yet | yes | **relay or pipeline** (no CORS, XML) | 5 min | M |
 | Whale Watching | Drop. Nothing replaces it in Nature; its slot goes to Lake Ontario | — | — | — | — | — | — |
 | Cherry Blossom Watch | **Drop the page.** High Park's sakura are real but last about a week in one park, and nobody publishes open bloom data (the City posts status on a web page). Add a **High Park Sakura** calendar card in What's Hot (CALENDAR tag, late April to mid May, link to the City page) | toronto.ca page (link only) | — | — | — | — | S |
 | Fall Foliage Watch | Keep (season ends now) | City street trees + iNaturalist | OGL-Toronto · CC | yes | data | daily | — |
@@ -93,7 +93,7 @@ Effort: S = under half a day, M = 1 to 2 days, L = 3 days or more. "Relay" means
 | Gardiner / DVP closures | In the City road restrictions feed | Corridor page plus alerts |
 | Road restrictions, construction | 2,001 entries live | Vehicle Traffic |
 | 311 | Open311 API retired (2019). Yearly request files refreshed monthly (2026 file of 2026-11-08) | Later, DATA only (M) |
-| Toronto Police | Live calls for service (no names) and the MCI layers are CORS-open; licence unclear | Public Safety, PLANNED until the licence is confirmed |
+| Toronto Police | Live calls for service (no names) and the MCI layers are CORS-open; both under OGL-Ontario (TPS) | Police Calls (live) + Public Safety (data), 2026-11-29 |
 | Events, festivals | 245 MB City feed | Events via pipeline |
 | Ravines and trails | No advisory feed; OSM plus City park data | Later |
 | Ski hills nearby | No open conditions feed found | Drop |
@@ -121,7 +121,7 @@ Effort: S = under half a day, M = 1 to 2 days, L = 3 days or more. "Relay" means
 2. **Metrolinx key** (GO Transit and UP Express live): request API access on Metrolinx's Open Data page
    (metrolinx.com → About us → Open data; the key comes by email after approval) → `npx.cmd wrangler secret put METROLINX_KEY`.
    Read the Metrolinx Open Data licence for display and commercial terms.
-3. **Confirm terms by email** (no key): Toronto Police calls-for-service layer (is it covered by the Public Safety Data Portal
+3. ~~**Confirm terms by email**~~ (settled 2026-11-29 under the owner's licence rule: publish unlicensed and non-commercial sources; see §8): Toronto Police calls-for-service layer (is it covered by the Public Safety Data Portal
    licence?), IESO public reports, Bike Share Toronto GBFS (keyless and CORS-open, but no licence stated), and whether the
    "Retired" TTC GTFS-RT dataset page matters.
 4. **Relay redeploy** after stage 2's relay work: `npx.cmd wrangler deploy` in `workers/bct-relay` (new Toronto routes, AIS box,
@@ -159,7 +159,23 @@ Build-order items 1 to 6 are built (files `site/places/civic-mod-toronto*.js`, `
 | Island Ferry | LIVE counts after redeploy | Ferry Now panel (today's boardings, latest 15 min and its lag, same time yesterday, 15-min bars); forecast unchanged |
 | Lake & Rivers (new leaf `torlake`) | LIVE | IWLS direct, relay fallback; four ECCC gauges against their median yearly peak; Right Now on high marks |
 | Ice Rinks (new leaf `rinks`) | LIVE after redeploy (snapshot Data until then) | 69 outdoor rinks and trails, notices; "no closure posted", never "open" |
-| Public Safety (new leaf `torsafety`) | DATA | TPS Community Safety Indicators (OGL-Ontario), year to date vs last year, by neighbourhood; calls for service PLANNED (no licence stated) |
+| Public Safety (new leaf `torsafety`) | DATA | TPS Community Safety Indicators (OGL-Ontario), year to date vs last year, by neighbourhood; its right panel links to Police Calls with the live count |
+| Police Calls (new leaf `torcalls`, 2026-11-29) | LIVE | TPS calls in progress (`C4S_Public_NoGO`, 79 open at 01:13 Toronto time on 2026-11-29): map coloured by call group, counts, commonest types, latest 10; cross streets as published, points rounded to ~100 m, no names; browser-direct every 5 min while open |
 
 Not done yet: Sea Traffic for Lake Ontario (waits for the aisstream area from the Los Angeles work), the Crime Severity
 Index (StatCan table), Bike Share live GBFS, the rest of the build order.
+
+## 8. Licence rule of 2026-11-29
+
+The owner's rule: no licence stated → publish (credit "no licence stated · non-commercial use"); non-commercial-only licences →
+publish; keep out explicit prohibitions, anything needing an account or key, and personal names. Toronto under it:
+
+| Item | Before | Now |
+|---|---|---|
+| TPS calls for service | PLANNED (layer states no licence) | **Published**, leaf `torcalls` (Police Calls, LIVE). The ArcGIS item turned out to carry the TPS's OGL-Ontario, so it is credited under that licence, not as unlicensed. The licence's own limits (no linking to identify people, no TPS marks) are kept |
+| Bike Share Toronto GBFS | "terms unconfirmed" | Credited as listed on City of Toronto Open Data under OGL-Toronto (the feed has no `license_id`); the Bike Share leaf is tagged Live (live docks) |
+| IESO public reports | "to read" | Terms read: a limited licence to use and reproduce with IESO's copyright notice. Usable; Electricity Grid for Ontario still to build (no CORS: relay or pipeline) |
+| GO Transit static GTFS | "terms to read" | Metrolinx open data is under OGL-Ontario – Metrolinx (open-data page) and a GTFS Access and Use Agreement (use, reproduce, redistribute; revocable). Usable; GO timetables still to build |
+| aisstream (Sea Traffic) | terms unclear | No longer a blocker by licence; still waits for the relay's Lake Ontario area (shared AIS work) |
+| TPS news headlines | left out | Still out: missing-person releases carry names; would need a reliable no-names filter |
+| Ontario 511, GO live (Metrolinx API) | need keys | Still out: accounts and keys are the owner's (§5) |

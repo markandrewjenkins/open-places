@@ -7,7 +7,8 @@ Writes site/public/data/climate/:
   enso.json     NOAA CPC: ONI + RONI history, ENSO Alert System status, official probabilities and RONI outlook
   outlook.json  seasonal temperature outlook by region: ECCC CanSIPS (Canada, via MSC GeoMet) and NOAA CPC (US)
   ocean.json    NE Pacific sea-surface temperature anomaly (NOAA OISST v2.1) and king-tide windows (NOAA CO-OPS; Greater
-                Vancouver: CHS Point Atkinson, tides.metrovan; `python -m pipelines.climate.build chs` refreshes only that)
+                Vancouver: CHS Point Atkinson, tides.metrovan; BC elsewhere: CHS Victoria Harbour, tides.bc;
+                `python -m pipelines.climate.build chs` refreshes only the CHS stations)
   tsunami.json  the latest NTWC / PTWC messages (tsunami.gov Atom), with a rolling 120-day history built up run by run
   ao.json       NOAA CPC daily Arctic Oscillation index (last 120 days) and the GEFS ensemble's 15-day AO forecast
   nps.json      US national-park alerts (NPS API), only when NPS_API_KEY is set (the owner registers the key)
@@ -243,7 +244,6 @@ def sst_series(ds: str, box: dict, stride: int, weeks: int) -> list:
 
 
 TIDE_STATIONS = {  # province → NOAA CO-OPS station (public domain); king tides are the year's highest predicted highs
-    "bc": ("9444090", "Port Angeles, WA", "across Juan de Fuca Strait from Victoria"),
     "wa": ("9447130", "Seattle, WA", "Elliott Bay"),
     "cal": ("9414290", "San Francisco, CA", "Golden Gate"),
 }
@@ -281,14 +281,22 @@ def king_tides(station: str) -> dict:
 # 87b08750-4180-4d31-9414-a9470eba9b42), predictions included, is under the Open Government Licence – Canada. Heights are
 # above chart datum. Days are Pacific (standard time, UTC-8: the highest high of a day never sits within an hour of midnight
 # often enough to matter). The live storm surge comes from the relay (workers/bct-relay/src/chs.js).
-CHS_IWLS = "https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/5cebf1de3d0f4a073c4bb94c/data"
+# BC elsewhere (Greater Victoria and the rest of the province): CHS 07120 Victoria Harbour, same API and licence. It
+# replaced NOAA Port Angeles (2026-11-29): CHS was held back as "non-commercial derived products only", which this
+# personal, non-commercial project is, and the open.canada.ca dataset is OGL-Canada anyway.
+CHS_STATIONS = {  # key in tides → (IWLS station id, code, name, note, lon/lat)
+    "metrovan": ("5cebf1de3d0f4a073c4bb94c", "07795", "Point Atkinson, BC", "CHS's reference tide station for Vancouver Harbour and English Bay", [-123.2647, 49.3304]),
+    "bc": ("5cebf1df3d0f4a073c4bbd1e", "07120", "Victoria Harbour, BC", "CHS's tide station in Victoria's Inner Harbour", [-123.3708, 48.4244]),
+}
+CHS_IWLS = "https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/{}/data"
 CHS_CREDIT = "Canadian Hydrographic Service, Fisheries and Oceans Canada · Open Government Licence – Canada · not for navigation"
 
 
-def chs_king_tides() -> dict:
+def chs_king_tides(key: str = "metrovan") -> dict:
+    sid, code, name, note, ll = CHS_STATIONS[key]
     t0 = datetime.now(timezone.utc).replace(microsecond=0, second=0) - timedelta(hours=8)
     iso = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
-    rows = get(CHS_IWLS, {"time-series-code": "wlp-hilo", "from": iso(t0), "to": iso(t0 + timedelta(days=366))}, pace=1.0).json()
+    rows = get(CHS_IWLS.format(sid), {"time-series-code": "wlp-hilo", "from": iso(t0), "to": iso(t0 + timedelta(days=366))}, pace=1.0).json()
     highs: dict[str, tuple[float, str]] = {}
     for r in rows:
         if r.get("value") is None:
@@ -309,17 +317,21 @@ def chs_king_tides() -> dict:
                     cur.update(peak_m=v, peak_t=t)
             else:
                 cur = {"start": d, "end": d, "peak_m": v, "peak_t": t}; wins.append(cur)
-    return {"station": "07795", "name": "Point Atkinson, BC", "note": "CHS's reference tide station for Vancouver Harbour and English Bay",
-            "by": "CHS", "ll": [-123.2647, 49.3304], "threshold_m": thr, "datum": "chart datum", "windows": wins,
+    return {"station": code, "name": name, "note": note,
+            "by": "CHS", "ll": ll, "threshold_m": thr, "datum": "chart datum", "windows": wins,
             "daily": [[d, v] for d, (v, _) in days[:60]],
-            "source": f"CHS tide predictions, station 07795 Point Atkinson ({CHS_CREDIT})"}
+            "source": f"CHS tide predictions, station {code} {name.split(',')[0]} ({CHS_CREDIT})"}
 
 
 def chs_tides() -> None:
-    """Refresh only tides.metrovan in the existing ocean.json."""
-    print("Ocean: CHS Point Atkinson king tides")
+    """Refresh only the CHS stations (tides.metrovan, tides.bc) in the existing ocean.json."""
+    print("Ocean: CHS king tides (Point Atkinson, Victoria Harbour)")
     out = read("ocean.json") or {"generated": now_iso(), "tides": {}}
-    out.setdefault("tides", {})["metrovan"] = chs_king_tides()
+    for key in CHS_STATIONS:
+        try:
+            out.setdefault("tides", {})[key] = chs_king_tides(key)
+        except Exception as e:  # noqa: BLE001 - keep the station's last windows
+            print(f"  tides CHS {CHS_STATIONS[key][1]}: {e}")
     write("ocean.json", out)
 
 
@@ -343,13 +355,14 @@ def ocean() -> None:
                                   "source": f"NOAA CO-OPS tide predictions, station {sid} {name} (public domain)"}
         except Exception as e:  # noqa: BLE001
             print(f"  tides {sid}: {e}")
-    try:
-        out["tides"]["metrovan"] = chs_king_tides()
-    except Exception as e:  # noqa: BLE001
-        print(f"  tides CHS 07795: {e}")
-        old = (read("ocean.json") or {}).get("tides", {}).get("metrovan")
-        if old:
-            out["tides"]["metrovan"] = old   # keep yesterday's windows rather than drop the station
+    for key in CHS_STATIONS:
+        try:
+            out["tides"][key] = chs_king_tides(key)
+        except Exception as e:  # noqa: BLE001
+            print(f"  tides CHS {CHS_STATIONS[key][1]}: {e}")
+            old = (read("ocean.json") or {}).get("tides", {}).get(key)
+            if old:
+                out["tides"][key] = old   # keep yesterday's windows rather than drop the station
     write("ocean.json", out)
 
 

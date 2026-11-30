@@ -45,7 +45,7 @@ export const PLACES = [
   P("la", "region", "cal", "Los Angeles", [-118.24, 34.05], { short: "LA", lit: true, data: { water: "ca" }, transit: T("LA Metro", "B Line", "Union Station", 7, 2), cams: 40, roadsrc: "Caltrans" }),
   P("sandiego", "region", "cal", "San Diego", [-117.16, 32.72], { lit: true, data: { water: "ca" }, transit: T("MTS", "Blue line", "Santa Fe Depot", 8), cams: 19, roadsrc: "Caltrans" }),
   P("lasvegas", "region", "nv", "Las Vegas", [-115.14, 36.17], { lit: true, data: { water: "colorado" }, transit: T("RTC", "Deuce", "Strip & Flamingo", 11), cams: 15, roadsrc: "NDOT" }),
-  P("phoenix", "region", "az", "Phoenix", [-112.07, 33.45], { lit: true, data: { water: "colorado", darksky: "az" }, transit: T("Valley Metro", "A Line", "Central Station", 10, 1), cams: 24, roadsrc: "ADOT" }),
+  P("phoenix", "region", "az", "Phoenix", [-112.07, 33.45], { lit: true, data: { water: "colorado", darksky: "az", golf: "phoenix" }, transit: T("Valley Metro", "A Line", "Central Station", 10, 1), cams: 24, roadsrc: "ADOT" }),
   P("tucson", "region", "az", "Tucson", [-110.97, 32.22], { lit: true, data: { water: "colorado", darksky: "az" }, transit: T("Sun Tran", "Sun Link", "Ronstadt Center", 12), cams: 9, roadsrc: "ADOT" }),
 
   // the CRD's 13 municipalities (electoral areas left out for now); only Langford has municipal data so far
@@ -64,6 +64,41 @@ export const PLACES = [
     ["north-saanich", "North Saanich", [-123.42, 48.64], "Swartz Bay ferry terminal", 14],
     ["sidney", "Sidney", [-123.399, 48.65], "Beacon Ave at 5th", 10],
   ].map(([id, name, ll, stop, next]) => P(id, "muni", "crd", name, ll, { stop, next, cams: id === "langford" ? 5 : id === "victoria-city" ? 6 : 2 })),
+  // Phoenix: Sun City West (its own pages, civic-mod-scw.js) and its neighbours, basics only. Outlines: data/phoenix/places.json
+  P("sun-city-west", "muni", "phoenix", "Sun City West", [-112.357, 33.671], { alt: "Sun City West CDP, Maricopa County" }),
+  P("sun-city", "muni", "phoenix", "Sun City", [-112.283, 33.616], { alt: "Sun City CDP, Maricopa County" }),
+  P("surprise", "muni", "phoenix", "Surprise", [-112.368, 33.63], { alt: "City of Surprise" }),
+  // the rest of the northwest Valley (pins at each city hall / old town; basics + outline for now)
+  P("el-mirage", "muni", "phoenix", "El Mirage", [-112.324, 33.605], { alt: "City of El Mirage" }),
+  P("youngtown", "muni", "phoenix", "Youngtown", [-112.302, 33.594], { alt: "Town of Youngtown" }),
+  P("peoria", "muni", "phoenix", "Peoria", [-112.237, 33.581], { alt: "City of Peoria, Arizona" }),
+  P("glendale", "muni", "phoenix", "Glendale", [-112.186, 33.539], { alt: "City of Glendale, Arizona" }),
+  P("buckeye", "muni", "phoenix", "Buckeye", [-112.584, 33.37], { alt: "City of Buckeye" }),
+  P("goodyear", "muni", "phoenix", "Goodyear", [-112.393, 33.464], { alt: "City of Goodyear" }),
+  // the rest of Maricopa County: every city and town, and the main census-designated places (pins at the old town or
+  // city hall where there is one, else the Census interior point). "City of Phoenix": the region is already "Phoenix".
+  P("phoenix-city", "muni", "phoenix", "City of Phoenix", [-112.09, 33.572], { short: "Phoenix (city)", alt: "Phoenix city, Arizona" }),
+  P("mesa", "muni", "phoenix", "Mesa", [-111.831, 33.415], { alt: "City of Mesa" }),
+  P("chandler", "muni", "phoenix", "Chandler", [-111.841, 33.303], { alt: "City of Chandler" }),
+  P("gilbert", "muni", "phoenix", "Gilbert", [-111.789, 33.353], { alt: "Town of Gilbert" }),
+  P("scottsdale", "muni", "phoenix", "Scottsdale", [-111.926, 33.494], { alt: "City of Scottsdale" }),
+  P("tempe", "muni", "phoenix", "Tempe", [-111.94, 33.426], { alt: "City of Tempe" }),
+  P("avondale", "muni", "phoenix", "Avondale", [-112.349, 33.435], { alt: "City of Avondale" }),
+  P("queen-creek", "muni", "phoenix", "Queen Creek", [-111.634, 33.249], { alt: "Town of Queen Creek" }),
+  P("fountain-hills", "muni", "phoenix", "Fountain Hills", [-111.717, 33.605], { alt: "Town of Fountain Hills" }),
+  P("paradise-valley", "muni", "phoenix", "Paradise Valley", [-111.956, 33.538], { alt: "Town of Paradise Valley" }),
+  P("wickenburg", "muni", "phoenix", "Wickenburg", [-112.73, 33.969], { alt: "Town of Wickenburg" }),
+  P("tolleson", "muni", "phoenix", "Tolleson", [-112.259, 33.45], { alt: "City of Tolleson" }),
+  P("litchfield-park", "muni", "phoenix", "Litchfield Park", [-112.358, 33.493], { alt: "City of Litchfield Park" }),
+  P("guadalupe", "muni", "phoenix", "Guadalupe", [-111.963, 33.366], { alt: "Town of Guadalupe" }),
+  P("cave-creek", "muni", "phoenix", "Cave Creek", [-111.951, 33.833], { alt: "Town of Cave Creek" }),
+  P("carefree", "muni", "phoenix", "Carefree", [-111.918, 33.822], { alt: "Town of Carefree" }),
+  P("gila-bend", "muni", "phoenix", "Gila Bend", [-112.716, 32.948], { alt: "Town of Gila Bend" }),
+  P("anthem", "muni", "phoenix", "Anthem", [-112.147, 33.867], { alt: "Anthem CDP, Maricopa County" }),
+  P("new-river", "muni", "phoenix", "New River", [-112.086, 33.883], { alt: "New River CDP, Maricopa County" }),
+  P("sun-lakes", "muni", "phoenix", "Sun Lakes", [-111.87, 33.215], { alt: "Sun Lakes CDP, Maricopa County" }),
+  P("citrus-park", "muni", "phoenix", "Citrus Park", [-112.439, 33.528], { alt: "Citrus Park CDP, Maricopa County" }),
+  P("rio-verde", "muni", "phoenix", "Rio Verde", [-111.676, 33.727], { alt: "Rio Verde CDP, Maricopa County" }),
 ];
 export const byId = new Map(PLACES.map((p) => [p.id, p]));
 export const childrenOf = (id) => PLACES.filter((p) => p.parent === id);
@@ -163,6 +198,11 @@ export const open511 = (ctx) => get("open511", () => json("https://api.open511.g
 // municipalities: StatCan census subdivisions (Open Licence – Statistics Canada), data/langford/crd_csd.json;
 // Greater Victoria and the provinces/states: data/places/boundaries.json (tools/fetch_boundaries.mjs: the CSD union and
 // Natural Earth admin-1, public domain); countries: world-atlas 1:110m (Natural Earth, public domain), loaded lazily.
+// a region's municipalities, by region id: CRD → StatCan CSDs; Phoenix → U.S. Census TIGERweb places and CDPs (public
+// domain, pipelines/phoenix/boundaries.py). Matched by properties.name = the place's name.
+const MUNI_FILE = { crd: "langford/crd_csd.json", phoenix: "phoenix/places.json" };
+// regions with an outline file of their own (Phoenix: the two 2020 Census urban areas of the metro, TIGERweb, public domain)
+const REGION_FILE = { phoenix: "phoenix/region.json" };
 const ISO_N = { ca: "124", us: "840" };
 const feat = (geometry, properties = {}) => (geometry ? { type: "Feature", geometry, properties } : null);
 const atlas = (ctx) => get("atlas:countries", () => Promise.all([import("world-atlas/countries-110m.json"), import("topojson-client")])
@@ -170,13 +210,14 @@ const atlas = (ctx) => get("atlas:countries", () => Promise.all([import("world-a
 /** the place's outline as a GeoJSON Feature, or null (still loading, or no outline for it: other regions, clicked spots) */
 export function boundaryOf(p, ctx) {
   if (!p || p.anywhere) return null;
-  if (p.level === "muni") { const c = file("langford/crd_csd.json", ctx); const f = c.data?.features.find((x) => x.properties.name === p.name); return f ? feat(f.geometry, { id: p.id, name: p.name }) : null; }
+  if (p.level === "muni") { const path = MUNI_FILE[p.parent]; if (!path) return null; const c = file(path, ctx); const f = c.data?.features.find((x) => x.properties.name === p.name); return f ? feat(f.geometry, { id: p.id, name: p.name }) : null; }
+  if (REGION_FILE[p.id]) { const c = file(REGION_FILE[p.id], ctx); const f = c.data?.features.find((x) => x.id === p.id); return f ? feat(f.geometry, { id: p.id, name: p.name }) : null; }
   if (p.level === "region" || p.level === "province") { const c = file("places/boundaries.json", ctx); const f = c.data?.features.find((x) => x.id === p.id); return f ? feat(f.geometry, { id: p.id, name: p.name }) : null; }
   if (p.level === "country" && ISO_N[p.id]) { const c = atlas(ctx); const f = c.data?.find((x) => String(x.id) === ISO_N[p.id]); return f ? feat(f.geometry, { id: p.id, name: p.name }) : null; }
   return null;
 }
 /** true when the place has an outline at all (else a circle stands in) */
-export const hasBoundary = (p) => !!p && !p.anywhere && (p.level === "muni" || p.level === "province" || p.id === "crd" || !!ISO_N[p.id]);
+export const hasBoundary = (p) => !!p && !p.anywhere && ((p.level === "muni" && !!MUNI_FILE[p.parent]) || p.level === "province" || p.id === "crd" || !!REGION_FILE[p.id] || !!ISO_N[p.id]);
 
 // Canada's AQHI from 3-hour means of NO2, O3 (ppb) and PM2.5 (µg/m³), from Open-Meteo's model values (an estimate:
 // ECCC's published AQHI uses station observations)

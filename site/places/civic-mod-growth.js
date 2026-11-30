@@ -14,12 +14,14 @@
 //                               split is published under an open licence, so starts are shown for the metro area only.
 //   data/langford/langford.json Langford's 12-month forecast and backtest (open data only)
 //   data/langford/crd_csd.json  Statistics Canada 2021 census subdivision boundaries (Statistics Canada Open Licence)
-// The City of Langford's own layers (tracker.json, orthos.json) have no licence and are never read here.
+// Langford only: the City of Langford's own layers (tracker.json, orthos.json; no licence stated, shown for non-commercial
+// use) add application dots, aerial-photo hotspots and a Development Tracker panel: civic-mod-growth-city.js.
 import * as d3 from "d3";
 import { el } from "../src/shared/ui.js";
 import { file, f0, parseDay, fDate } from "./civic-data.js";
 import { color } from "./civic-stage.js";
 import { float } from "./civic-float.js";
+import { TRACKER_LAYER, HOTSPOT_LAYER, cityPanel } from "./civic-mod-growth-city.js";
 import "./civic-mod-growth.css";
 
 const DATA = "data";
@@ -174,7 +176,7 @@ function forecastPanel(d, K) {
 /** the parts of the `langford` module (civic-modules.js spreads these into mod()); K: the chart kit (lineChart, colChart) */
 export function growthDef(K) {
   const stage = {
-    layout: "map", pane: "none", layers: [FILL, LABEL, HERE],
+    layout: "map", pane: "none", layers: [FILL, LABEL, HERE, TRACKER_LAYER, HOTSPOT_LAYER],
     view: () => ({ center: [-123.5, 48.52], zoom: 10, bounds: [[-123.80, 48.32], [-123.25, 48.71]] }),
     panels: (ctx) => {
       growthCtxPlace = ctx.place.id;
@@ -186,6 +188,7 @@ export function growthDef(K) {
         { id: "gr-years", title: d.here ? `Homes Permitted, ${d.here.name}` : "Homes Permitted, CRD", place: "right", el: yearsPanel(d, K) },
         { id: "gr-starts", title: "Housing Starts, Victoria CMA", place: "right", el: startsPanel(d, K) },
         ...(d.langford ? [{ id: "gr-boom", title: "Langford Forecast", place: "right", el: forecastPanel(d, K) }] : []),
+        ...(d.langford && cityPanel(ctx, foot) ? [{ id: "gr-city", title: "Development Tracker", place: "left", el: cityPanel(ctx, foot) }] : []),
       ];
     },
   };

@@ -36,7 +36,7 @@ from .species import HUES, SPECIES, TIER_BLURB, TIMING, lookup
 CITIES = {
     "victoria": {"name": "Greater Victoria", "site": "victoria", "inat": "pnw", "center": [-123.36, 48.44], "zoom": 12.6,
                  "tree_cities": ["victoria", "esquimalt", "saanich", "osm", "inat"],
-                 "credit": "City of Victoria (OGL-Victoria), Township of Esquimalt and District of Saanich significant trees (no licence stated), "
+                 "credit": "City of Victoria (OGL-Victoria), Township of Esquimalt and District of Saanich significant trees (no licence stated · non-commercial use), "
                            "OpenStreetMap (ODbL) and trees reported on iNaturalist (CC0, CC BY or CC BY-NC, per observer; IDs of planted trees unverified)"},
     "vancouver": {"name": "Vancouver", "site": "vancouver", "inat": "pnw", "center": [-123.12, 49.255], "zoom": 12.2,
                   "tree_cities": ["vancouver"], "credit": "City of Vancouver"},

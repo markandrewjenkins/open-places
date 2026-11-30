@@ -1,6 +1,12 @@
-// Open Places: Vehicle Traffic for Los Angeles (place `la`), from Caltrans' Commercial Wholesale Web Portal (CWWP2,
-// District 7: Los Angeles and Ventura counties). Wrapped into the shared Vehicle Traffic module (civic-modules.js
-// `roads`) by withCaltrans(): for LA places every part of the module comes from here, elsewhere nothing changes.
+// Open Places: Vehicle Traffic for California (places `la`, `sfbay`, `sacramento`, `sandiego`), from Caltrans' Commercial
+// Wholesale Web Portal (CWWP2; District 7 Los Angeles / Ventura, 4 SF Bay Area, 3 Sacramento, 11 San Diego) and CHP
+// incidents. Wrapped into the shared Vehicle Traffic module (civic-modules.js `roads`) by withCaltrans(): for these places
+// every part of the module comes from here, elsewhere nothing changes. (The file name keeps "la": it began with LA.)
+//
+// CHP incidents (2026-11-29, owner's rule for unlicensed sources): relay /caltrans/chp.json, Caltrans QuickMap's statewide
+// CHP layer cut to type, road / cross street, time and a point rounded to ~100 m (house numbers become hundred blocks; the
+// free-text detail lines never leave the relay). QuickMap states no licence: credited "no licence stated · non-commercial
+// use". Polled every 3 min while Vehicle Traffic is open; before the relay redeploy the page says the feed needs it.
 //
 // Sources (keyless; Caltrans Conditions of Use: "in general … public domain"; credited, no Caltrans marks):
 //   lane closures + message signs  relay /caltrans/d7.json (workers/bct-relay/src/caltrans.js): the 10.7 MB closure file
@@ -11,8 +17,8 @@
 //                                  30 min and cut to in-service cameras); each still is a JPG Caltrans refreshes about
 //                                  every 2 min, reloaded only while it is on screen. Stills only: Caltrans' fair-use rule
 //                                  forbids bulk video streaming, so no video is opened.
-// Not shown: freeway speeds (Caltrans PeMS needs an account) and CHP incidents (the only current feed, QuickMap, states no
-// terms). The rail's rating for LA therefore comes from closures alone (busy(), at most Moderate), and says so.
+// Not shown: freeway speeds (Caltrans PeMS needs an account). The rail's rating therefore comes from closures and CHP
+// closures / SigAlerts (busy()), and says so.
 import * as d3 from "d3";
 import { el } from "../src/shared/ui.js";
 import { relayURL } from "../src/shared/relay.js";
@@ -22,12 +28,17 @@ import { camImage, CAM_SIZE } from "./civic-mod-traffic.js";
 import { color, circleFeature } from "./civic-stage.js";
 import "./civic-mod-la.css";
 
-export const LA_IDS = new Set(["la"]);
-/** the place is in Caltrans District 7's LA coverage */
-export const covers = (ctx) => !!ctx?.place && chainOf(ctx.place).some((n) => LA_IDS.has(n.id));
-const CAMS_URL = "https://cwwp2.dot.ca.gov/data/d7/cctv/cctvStatusD07.json";
-const CMS_URL = "https://cwwp2.dot.ca.gov/data/d7/cms/cmsStatusD07.json";
-export const CREDIT = "Caltrans CWWP2 (District 7): lane closures, message signs and camera stills. Public domain under the Caltrans Conditions of Use; not endorsed by Caltrans.";
+/** place id → Caltrans district (the relay allows exactly these) */
+const DIST = { la: 7, sfbay: 4, sacramento: 3, sandiego: 11 };
+export const LA_IDS = new Set(Object.keys(DIST));
+const distOf = (ctx) => { const n = ctx?.place ? chainOf(ctx.place).find((x) => DIST[x.id]) : null; return n ? DIST[n.id] : null; };
+/** the place is in one of the Caltrans districts covered here */
+export const covers = (ctx) => !!distOf(ctx);
+const dd = (n) => String(n).padStart(2, "0");
+const CAMS_URL = (n) => `https://cwwp2.dot.ca.gov/data/d${n}/cctv/cctvStatusD${dd(n)}.json`;
+const CMS_URL = (n) => `https://cwwp2.dot.ca.gov/data/d${n}/cms/cmsStatusD${dd(n)}.json`;
+export const CREDIT = "Caltrans CWWP2: lane closures, message signs and camera stills. Public domain under the Caltrans Conditions of Use; not endorsed by Caltrans.";
+export const CHP_CREDIT = "CHP incidents via Caltrans QuickMap (no licence stated · non-commercial use); not endorsed by the CHP.";
 const NEAR = 40, CLOSE = 25;
 
 // ------------------------------------------------------------------ polite cached fetches (refetched in the background)
@@ -48,29 +59,55 @@ const num = (v) => (v == null || v === "" || Number.isNaN(+v) ? null : +v);
 const clean = (s) => (s == null || s === "Not Reported" || s === "NULL" ? "" : String(s).trim());
 
 /** closures + signs: the relay's trimmed answer, else signs straight from Caltrans (closures then need the relay update) */
-async function loadCT() {
+async function loadCT(n) {
   const base = relayURL();
   if (base) {
-    try { const j = await getJSON(`${base}/caltrans/d7.json`); if (j.closures || j.signs) return { ...j, via: "relay" }; } catch (e) { if (e.status && e.status !== 404) console.warn("[la-roads] relay:", e.message); }
+    try { const j = await getJSON(`${base}/caltrans/d${n}.json`); if (j.closures || j.signs) return { ...j, via: "relay" }; } catch (e) { if (e.status && e.status !== 404) console.warn("[la-roads] relay:", e.message); }
   }
-  const j = await getJSON(CMS_URL);
+  const j = await getJSON(CMS_URL(n));
   const signs = (j.data || []).map((r) => r.cms).filter((s) => s?.inService === "true").map((s) => {
     const m = s.message || {}, loc = s.location || {};
     return { id: String(s.index), route: clean(loc.route), dir: clean(loc.direction), name: clean(loc.locationName), place: clean(loc.nearbyPlace), lat: num(loc.latitude), lon: num(loc.longitude),
       lines: [m.phase1?.phase1Line1, m.phase1?.phase1Line2, m.phase1?.phase1Line3].map(clean).filter(Boolean), lines2: [m.phase2?.phase2Line1, m.phase2?.phase2Line2, m.phase2?.phase2Line3].map(clean).filter(Boolean) };
   }).filter((s) => s.lat);
-  return { district: 7, fetched_epoch: Math.floor(Date.now() / 1000), closures: null, signs, via: "caltrans", note: "lane closures need the relay update (owner redeploy)" };
+  return { district: n, fetched_epoch: Math.floor(Date.now() / 1000), closures: null, signs, via: "caltrans", note: "lane closures need the relay update (owner redeploy)" };
 }
-async function loadCams() {
-  const j = await getJSON(CAMS_URL);
+async function loadCams(n) {
+  const j = await getJSON(CAMS_URL(n));
   return (j.data || []).map((r) => r.cctv).filter((c) => c?.inService === "true" && c.imageData?.static?.currentImageURL).map((c) => {
     const l = c.location || {};
     return { id: String(c.index), name: clean(l.locationName).replace(/^[A-Z]+-?\d+[A-Z]?\s*:\s*/, "").replace(/^\(\d+\)\s*/, ""), route: clean(l.route), dir: clean(l.direction), place: clean(l.nearbyPlace),
       ll: [num(l.longitude), num(l.latitude)], url: c.imageData.static.currentImageURL, every: num(c.imageData.static.currentImageUpdateFrequency) || 2 };
   }).filter((c) => c.ll[0] && c.ll[1]);
 }
-const ctData = (ctx) => ttl("ct:d7", 5 * 60e3, loadCT, ctx);
-const camData = (ctx) => ttl("ct:cams", 30 * 60e3, loadCams, ctx);
+/** CHP incidents statewide from the relay (no CORS at QuickMap, so no direct fallback) */
+async function loadCHP() {
+  const base = relayURL();
+  if (!base) throw Object.assign(new Error("no relay configured"), { status: 0 });
+  try { return await getJSON(`${base}/caltrans/chp.json`); } catch (e) { if (e.status === 404) e.message = "needs the relay update (owner redeploy)"; throw e; }
+}
+const ctData = (ctx) => { const n = distOf(ctx); return ttl(`ct:d${n}`, 5 * 60e3, () => loadCT(n), ctx); };
+const camData = (ctx) => { const n = distOf(ctx); return ttl(`ct:cams${n}`, 30 * 60e3, () => loadCams(n), ctx); };
+const chpData = (ctx) => ttl("ct:chp", 3 * 60e3, loadCHP, ctx);
+
+// CHP incident types: "1183-Trfc Collision-Unkn Inj" → a plain label and a group (for colour, alerts and the rating)
+const CHP_WORDS = [[/trfc/gi, "Traffic"], [/\bunkn\b/gi, "unknown"], [/\binj\b/gi, "injuries"], [/\benrt\b/gi, "en route"], [/\bveh\b/gi, "vehicle"], [/\bw\//gi, "with "]];
+export function chpLabel(type) {
+  let s = String(type || "").replace(/^[0-9A-Z]{2,6}-/, "");
+  for (const [re, w] of CHP_WORDS) s = s.replace(re, w);
+  s = s.replace(/-1141 en route$/i, ", ambulance en route").replace(/-/g, ", ").replace(/\s+/g, " ").trim()
+    .replace(/^SIG Alert$/i, "SigAlert").replace(/\b([A-Z])([A-Z]{3,})\b/g, (m, a, b) => a + b.toLowerCase());   // "CLOSURE of a Road" → "Closure of a Road"
+  return s ? s[0].toUpperCase() + s.slice(1) : "CHP incident";
+}
+export function chpGroup(type) {
+  const t = String(type || "");
+  if (/^SIG|CLOSURE/i.test(t)) return "closure";
+  if (/collision|hit and run|1179|1180|1181|1182|1183|2000[12]/i.test(t)) return "crash";
+  if (/hazard|fire|flood|fog|snow|weather|animal|object/i.test(t)) return "hazard";
+  return "other";
+}
+const CHP_TONE = { closure: "var(--bad)", crash: "var(--m-roads)", hazard: "var(--m-ar)", other: "var(--muted)" };
+const CHP_GROUP_NAME = { closure: "Closures and SigAlerts", crash: "Crashes", hazard: "Hazards and conditions", other: "Other" };
 
 // ------------------------------------------------------------------ the module's data
 const OLD_S = 30 * 86400;   // a "closure" in effect for over 30 days (e.g. SR-39's permanent closure) is listed, never alerted
@@ -79,8 +116,9 @@ const isFull = (c) => /full/i.test(c.type);
 const isMain = (c) => /mainline|freeway|expressway|conventional/i.test(c.facility || "");
 /** { ct, p, closures, now, soon, full, cams, signs, tt, at, via, err } for an LA place */
 export function need(ctx) {
-  const c = ctData(ctx), cams = camData(ctx), ll = ctx.place.ll;
+  const c = ctData(ctx), cams = camData(ctx), chp = chpData(ctx), ll = ctx.place.ll;
   if (!c.data && !cams.data) { if (c.err && cams.err) return { err: c.err }; return null; }
+  const incidents = chp.data?.incidents ? chp.data.incidents.map((x) => ({ ...x, km: km([x.lon, x.lat], ll), g: chpGroup(x.type), label: chpLabel(x.type) })).filter((x) => x.km <= NEAR).sort((a, b) => (b.t || 0) - (a.t || 0)) : null;
   const d = c.data || {}, now = Date.now() / 1000;
   const closures = d.closures ? d.closures.map((x) => ({ ...x, km: km([x.lon, x.lat], ll) })).filter((x) => x.km <= NEAR).sort((a, b) => b.now - a.now || a.km - b.km) : null;
   const signs = (d.signs || []).map((s) => ({ ...s, km: km([s.lon, s.lat], ll) })).filter((s) => s.km <= NEAR).sort((a, b) => a.km - b.km);
@@ -89,8 +127,10 @@ export function need(ctx) {
   return { ct: true, p: ctx.place, closures, now: inNow, soon: closures?.filter((x) => !x.now) || null, full: inNow?.filter(isFull) || null,
     fresh: inNow?.filter((x) => now - x.start < OLD_S) || null,
     cams: camList, camsNear: camList?.filter((x) => x.km <= NEAR) || null, signs, tt: signs.filter((s) => /\bMIN(UTE)?S?\b/.test([...s.lines, ...s.lines2].join(" "))),
-    at: c.ok ? new Date(c.ok) : null, via: d.via || null, note: d.note || null, ctErr: c.err && !c.data ? c.err : null, camErr: cams.err && !cams.data ? cams.err : null };
+    at: c.ok ? new Date(c.ok) : null, via: d.via || null, note: d.note || null, ctErr: c.err && !c.data ? c.err : null, camErr: cams.err && !cams.data ? cams.err : null,
+    district: distOf(ctx), incidents, chpAll: chp.data?.count ?? null, chpAt: chp.data?.fetched_epoch ? chp.data.fetched_epoch * 1000 : null, chpErr: chp.err && !chp.data ? chp.err : null };
 }
+const chpWhy = (d) => (!d.chpErr ? "CHP incidents loading" : /redeploy|404/.test(d.chpErr.message || "") ? "CHP incidents need the relay update (owner redeploy)" : /no relay/.test(d.chpErr.message || "") ? "CHP incidents need the relay" : "CHP incidents didn't load");
 
 // ------------------------------------------------------------------ cameras: stills, refreshed while on screen
 // Caltrans serves a "Temporarily Unavailable" card (white top, navy text) in place of a dead camera's still. The stills are
@@ -184,6 +224,11 @@ export const LAYERS = [
         .filter((c) => { const k = `${Math.round(c.ll[0] / 0.033)},${Math.round(c.ll[1] / 0.027)}`; if (cell.has(k)) return false; cell.add(k); return true; });
       return fc(near.map((c) => { camById.set(c.id, c); return pt(c.ll, { id: c.id, title: `${c.route} · ${c.name}`, body: c.place, meta: "Caltrans still" }); })); },
     select: (f) => { const c = camById.get(String(f.properties.id)); if (!c) return null; const n = el("div", { class: "la-cam-pop" }, camTile(c, { big: true })); keepFresh(); return n; } },
+  { id: "ct-chp", when: covers, title: "CHP incidents", icon: "siren", color: "var(--m-roads)", kind: "circle", optional: true,
+    data: (ctx) => { if (!covers(ctx)) return null; const xs = chpData(ctx).data?.incidents; if (!xs) return null;
+      return fc(xs.filter((x) => km([x.lon, x.lat], ctx.place.ll) <= NEAR).map((x) => { const g = chpGroup(x.type);
+        return pt([x.lon, x.lat], { id: `chp:${x.id}`, title: chpLabel(x.type), body: x.where || "location not given", color: color(CHP_TONE[g]), r: g === "closure" ? 6.5 : g === "crash" ? 5 : 4,
+          sev: g === "closure" ? 3 : g === "crash" ? 2 : 1, meta: `${x.t ? fTime(new Date(x.t * 1000)) : "time not given"} · CHP via Caltrans QuickMap · no licence stated, non-commercial use`, href: "#getting-around/roads" }); })); } },
   { id: "ct-signs", when: covers, title: "Message signs", icon: "info", color: "var(--warn)", kind: "circle", optional: true,
     data: (ctx) => { if (!covers(ctx)) return null; const d = ctData(ctx).data; if (!d?.signs) return null; const c = color("var(--warn)");
       return fc(d.signs.filter((x) => x.lines.length && km([x.lon, x.lat], ctx.place.ll) <= NEAR).map((x) => pt([x.lon, x.lat], { id: `cms:${x.id}`, title: `${x.route} ${x.dir ? `${x.dir[0]}B ` : ""}sign · ${x.name}`,
@@ -191,7 +236,7 @@ export const LAYERS = [
 ];
 const camById = new Map();
 /** the dotted outline and the opening view for LA's Vehicle Traffic map (STAGES.roads) */
-export const coverage = (ctx) => (covers(ctx) ? { feature: circleFeature(ctx.place.ll, NEAR, { id: "cov:roads", title: `Within ${NEAR} km` }), label: `Caltrans closures, cameras and signs · within ${NEAR} km` } : null);
+export const coverage = (ctx) => (covers(ctx) ? { feature: circleFeature(ctx.place.ll, NEAR, { id: "cov:roads", title: `Within ${NEAR} km` }), label: `Caltrans closures, cameras, signs and CHP incidents · within ${NEAR} km` } : null);
 export const view = (ctx) => (covers(ctx) ? { center: ctx.place.ll, zoom: 9.6 } : null);
 
 // ------------------------------------------------------------------ alerts (Right Now) and the rail rating
@@ -199,23 +244,32 @@ export const view = (ctx) => (covers(ctx) ? { center: ctx.place.ll, zoom: 9.6 } 
 // listed but never alerted, and lane closures, ramps and connectors stay on the Vehicle Traffic page.
 const alertable = (d) => (d?.fresh || []).filter((c) => isFull(c) && isMain(c) && c.km <= CLOSE);
 const alertOf = (c) => ({ id: `caltrans:${c.id}:closed`, title: `${clLabel(c)} closed near ${c.from}`, body: `${clTitle(c)}, ${when(c)} (Caltrans).` });
+// CHP: road closures and SigAlerts within 25 km (crashes stay on the map and list: dozens a day)
+const chpAlertable = (d) => (d?.incidents || []).filter((x) => x.g === "closure" && x.km <= CLOSE);
+const chpAlertOf = (x) => ({ id: `chp:${x.id}`, title: /^SIG/i.test(x.type) ? `SigAlert${x.where ? ` at ${x.where}` : ""}` : `Road closed${x.where ? ` at ${x.where}` : ""}`,
+  body: `CHP ${x.label.toLowerCase()}${x.t ? ` since ${fTime(new Date(x.t * 1000))}` : ""}, ${Math.round(x.km)} km away (CHP via Caltrans QuickMap).` });
 /** Right Now items for collectAlerts(): { items, state } */
 export function alertItems(ctx) {
   let d = null; try { d = need(ctx); } catch { /* not ready */ }
   // state for Sources Checked: "…" only while loading; "needs relay update" before the owner redeploys (never stuck loading)
   if (!d || d.err || !d.closures) return { items: [], state: !d ? "…" : d.err || d.ctErr ? "error" : d.via ? "needs relay update" : "…" };
+  const lvl = (k) => (k <= 15 ? (ctx.place.level === "muni" ? "muni" : ctx.place.level) : "region");
   const items = alertable(d).slice(0, 3).map((c) => { const a = alertOf(c);
     return { sev: 2, title: a.title, where: `${Math.round(c.km)} km away`, since: c.start * 1000, until: c.end ? c.end * 1000 : null, src: "Caltrans", kind: "live",
-      level: c.km <= 15 ? (ctx.place.level === "muni" ? "muni" : ctx.place.level) : "region", here: c.km <= 15, scaleName: "Vehicle Traffic", text: a.body, closure: true, km: c.km,
+      level: lvl(c.km), here: c.km <= 15, scaleName: "Vehicle Traffic", text: a.body, closure: true, km: c.km,
       href: "#getting-around/roads", id: a.id, geo: { type: "Point", coordinates: [c.lon, c.lat] }, zoom: 13 }; });
+  items.push(...chpAlertable(d).slice(0, 3).map((x) => { const a = chpAlertOf(x);
+    return { sev: 2, title: a.title, where: `${Math.round(x.km)} km away`, since: x.t ? x.t * 1000 : null, until: null, src: "CHP", kind: "live", level: lvl(x.km), here: x.km <= 15,
+      scaleName: "Vehicle Traffic", text: a.body, closure: true, km: x.km, href: "#getting-around/roads", id: a.id, geo: { type: "Point", coordinates: [x.lon, x.lat] }, zoom: 13 }; }));
   return { items, state: "live" };
 }
-/** the Alert Feed detector (civic-alerts.js): each new full closure once; the first load says how many */
+/** the Alert Feed detector (civic-alerts.js): each new full closure (Caltrans) or CHP closure / SigAlert once; the first load says how many */
 function detect(d) {
-  if (!d?.closures) return { summary: null, items: [] };
-  const xs = alertable(d);
-  return { summary: xs.length ? { id: `caltrans:seed:${xs.length}`, level: "notice", title: `${xs.length} full freeway closure${xs.length === 1 ? "" : "s"} within ${CLOSE} km`, body: "Caltrans lane closures, live.", href: "#getting-around/roads" } : null,
-    items: xs.map((c) => ({ ...alertOf(c), level: c.km <= 15 ? "warn" : "notice", href: "#getting-around/roads", geo: { type: "Point", coordinates: [c.lon, c.lat] }, zoom: 13 })) };
+  const xs = d?.closures ? alertable(d) : [], cs = chpAlertable(d);
+  const n = xs.length + cs.length;
+  return { summary: n ? { id: `caltrans:seed:${xs.length}:${cs.length}`, level: "notice", title: `${n} road closure${n === 1 ? "" : "s"} within ${CLOSE} km`, body: "Caltrans full freeway closures and CHP closures / SigAlerts, live.", href: "#getting-around/roads" } : null,
+    items: [...xs.map((c) => ({ ...alertOf(c), level: c.km <= 15 ? "warn" : "notice", href: "#getting-around/roads", geo: { type: "Point", coordinates: [c.lon, c.lat] }, zoom: 13 })),
+      ...cs.map((x) => ({ ...chpAlertOf(x), level: x.km <= 15 ? "warn" : "notice", href: "#getting-around/roads", geo: { type: "Point", coordinates: [x.lon, x.lat] }, zoom: 13 }))] };
 }
 /** the rail's Getting Around rating for LA, from Caltrans closures alone (no speeds: PeMS needs an account), in the
  *  same steps as DriveBC's outside Greater Victoria: one up for closures in effect within 25 km on a freeway's main
@@ -224,9 +278,9 @@ const BUSY = ["Quiet", "Light", "Moderate", "Busy", "Heavy"];
 export function busy(ctx) {
   let d = null; try { d = need(ctx); } catch { /* not ready */ }
   if (!d || d.err || !d.now) return null;
-  const near = d.now.filter((c) => c.km <= CLOSE && isMain(c)), full = near.filter(isFull);
-  const lv = (near.length ? 1 : 0) + (full.length ? 1 : 0);
-  return { lv, label: BUSY[lv], tip: `${BUSY[lv]}: ${near.length ? `${near.length} freeway lane closure${near.length === 1 ? "" : "s"} within ${CLOSE} km${full.length ? `, ${full.length} full` : ""}` : `no freeway lane closures within ${CLOSE} km`} (Caltrans). Closures only: freeway speeds need a Caltrans PeMS account.` };
+  const near = d.now.filter((c) => c.km <= CLOSE && isMain(c)), full = near.filter(isFull), chp = chpAlertable(d);
+  const lv = (near.length ? 1 : 0) + (full.length ? 1 : 0) + (chp.length ? 1 : 0);   // one more for a CHP closure or SigAlert within 25 km
+  return { lv, label: BUSY[lv], tip: `${BUSY[lv]}: ${near.length ? `${near.length} freeway lane closure${near.length === 1 ? "" : "s"} within ${CLOSE} km${full.length ? `, ${full.length} full` : ""}` : `no freeway lane closures within ${CLOSE} km`} (Caltrans)${chp.length ? `; ${chp.length} CHP closure${chp.length === 1 ? "" : "s"} or SigAlert${chp.length === 1 ? "" : "s"}` : ""}. Closures only: freeway speeds need a Caltrans PeMS account.` };
 }
 
 // ------------------------------------------------------------------ the module parts (withCaltrans)
@@ -235,12 +289,14 @@ const PARTS = {
   status: (ctx) => { const d = need(ctx);
     if (!d || d.err) return { kind: "live", text: "Live", long: CREDIT };
     if (d.ctErr && d.camErr) return { kind: "live", text: "Feed down", long: `Caltrans didn't answer. ${CREDIT}` };
-    return { kind: "live", text: "Live", long: `${d.closures ? `${d.now.length} lane closures in effect within ${NEAR} km (Caltrans LCS through the relay, every 5 min)` : "Lane closures need the relay update (owner redeploy)"}; ${d.cams ? `${d.cams.length} Caltrans cameras` : "cameras loading"}; ${d.signs.length} message signs nearby. ${CREDIT} Freeway speeds aren't shown: Caltrans PeMS needs an account. CHP incidents stay planned: their only current feed (QuickMap) states no terms.` }; },
-  source: () => "Caltrans CWWP2 · public domain",
+    return { kind: "live", text: "Live", long: `${d.closures ? `${d.now.length} lane closures in effect within ${NEAR} km (Caltrans LCS through the relay, every 5 min)` : "Lane closures need the relay update (owner redeploy)"}; ${d.cams ? `${d.cams.length} Caltrans cameras` : "cameras loading"}; ${d.signs.length} message signs nearby; ${d.incidents ? `${d.incidents.length} CHP incidents within ${NEAR} km (every 3 min)` : chpWhy(d)}. ${CREDIT} ${CHP_CREDIT} Freeway speeds aren't shown: Caltrans PeMS needs an account.` }; },
+  source: () => "Caltrans CWWP2 · public domain · CHP via QuickMap",
   badge: (d) => (d.now ? `${d.now.length}` : d.camsNear ? `${d.camsNear.length} cams` : "…"),
-  tileKpis: (d) => [[d.now ? `${d.now.length}` : "—", d.now ? `lane closures within ${NEAR} km${d.full?.length ? ` · ${d.full.length} full` : ""}` : "closures need the relay update"], [n(d.camsNear), `Caltrans cameras within ${NEAR} km`]],
+  tileKpis: (d) => [[d.now ? `${d.now.length}` : "—", d.now ? `lane closures within ${NEAR} km${d.full?.length ? ` · ${d.full.length} full` : ""}` : "closures need the relay update"],
+    d.incidents ? [`${d.incidents.length}`, `CHP incidents within ${NEAR} km · ${d.incidents.filter((x) => x.g === "crash").length} crashes`] : [n(d.camsNear), `Caltrans cameras within ${NEAR} km`]],
   kpis: (d) => [["Closures now", d.now ? `${d.now.length}` : "—", d.now ? `within ${NEAR} km · ${d.full.length} full, ${d.now.length - d.full.length} lane` : d.note || "waiting for Caltrans"],
-    ["Starting soon", d.soon ? `${d.soon.length}` : "—", "within 6 h"], ["Cameras", n(d.camsNear), `within ${NEAR} km · ${d.cams ? d.cams.length : "…"} in District 7`],
+    ["CHP incidents", d.incidents ? `${d.incidents.length}` : "—", d.incidents ? `within ${NEAR} km · ${d.incidents.filter((x) => x.g === "crash").length} crashes, ${d.incidents.filter((x) => x.g === "closure").length} closures` : chpWhy(d)],
+    ["Starting soon", d.soon ? `${d.soon.length}` : "—", "closures within 6 h"], ["Cameras", n(d.camsNear), `within ${NEAR} km · ${d.cams ? d.cams.length : "…"} in District ${d.district}`],
     ["Message signs", `${d.signs.length}`, d.tt.length ? `${d.tt.length} showing travel times` : "nearby, live"], ["Freeway speeds", "Not shown", "Caltrans PeMS needs an account"]],
   mini: (host, d) => d.camsNear?.length ? camStrip(host, d.camsNear) : host.replaceChildren(el("p", { class: "note civ-empty" }, d.cams ? "No Caltrans camera nearby." : "Loading Caltrans cameras…")),
   main: (d) => ({
@@ -258,16 +314,35 @@ const PARTS = {
     },
   }),
   // one face per distinct message (a campaign shows on dozens of boards at once), travel times first, then nearest
-  extra: (d) => d.signs.length ? [{ title: "Freeway Message Signs", sub: `What Caltrans' ${d.signs.length} signs within ${NEAR} km say now${d.tt.length ? ", travel times first" : ""}; the same message on several signs shows once (live, every 5 min).`,
+  extra: (d) => [...chpExtra(d), ...signsExtra(d)],
+};
+/** CHP incidents within 40 km, newest first (type, road / cross street, time, distance; no free text) */
+function chpExtra(d) {
+  return [{ title: "CHP Incidents",
+    sub: d.incidents ? `${d.incidents.length} incidents the CHP lists within ${NEAR} km now, newest first (${d.chpAll ?? "?"} statewide). Type, road and time only. ${CHP_CREDIT}` : `${chpWhy(d)}. ${CHP_CREDIT}`,
+    draw: (h) => {
+      if (!d.incidents) return h.replaceChildren(el("p", { class: "note civ-empty" }, `${chpWhy(d)}: QuickMap has no CORS, so the page reads it through the relay's /caltrans/chp.json.`));
+      if (!d.incidents.length) return h.replaceChildren(el("p", { class: "note civ-empty" }, `No CHP incidents listed within ${NEAR} km right now.`));
+      const groups = ["closure", "crash", "hazard", "other"].map((g) => [g, d.incidents.filter((x) => x.g === g).length]).filter(([, v]) => v);
+      h.replaceChildren(el("div", { class: "la-chp" },
+        el("div", { class: "la-chp-sum" }, ...groups.map(([g, v]) => el("span", {}, el("i", { style: `background:${CHP_TONE[g]}` }), `${CHP_GROUP_NAME[g]} `, el("b", {}, `${v}`)))),
+        el("div", { class: "la-chp-list" }, ...d.incidents.slice(0, 30).map((x) => el("div", { class: "la-chp-row", title: `${x.label} · ${x.where || "location not given"} · CHP ${x.center} centre` },
+          el("i", { style: `background:${CHP_TONE[x.g]}` }), el("b", {}, x.label), el("span", {}, x.where || "location not given"),
+          el("em", {}, `${x.t ? d3.timeFormat("%-I:%M %p")(new Date(x.t * 1000)) : "—"} · ${x.km < 10 ? x.km.toFixed(1) : Math.round(x.km)} km`))))));
+    } }];
+}
+function signsExtra(d) {
+  return d.signs.length ? [{ title: "Freeway Message Signs", sub: `What Caltrans' ${d.signs.length} signs within ${NEAR} km say now${d.tt.length ? ", travel times first" : ""}; the same message on several signs shows once (live, every 5 min).`,
     draw: (h) => {
       const by = new Map();
       for (const s of [...d.tt, ...d.signs.filter((x) => !d.tt.includes(x))]) { if (!s.lines.length) continue; const k = s.lines.join("|"); const g = by.get(k); if (g) g.push(s); else by.set(k, [s]); }
       const xs = [...by.values()].slice(0, 12);
+      if (!xs.length) return h.replaceChildren(el("p", { class: "note civ-empty" }, `All ${d.signs.length} signs within ${NEAR} km are blank right now.`));
       h.replaceChildren(el("div", { class: "la-signs" }, ...xs.map(([s, ...more]) => el("div", { class: "la-sign", title: [s, ...more].slice(0, 8).map((x) => `${x.route} ${x.dir} · ${x.name} · ${Math.round(x.km)} km`).join("\n") + (more.length > 7 ? `\n… and ${more.length - 7} more` : "") },
         el("div", { class: "la-sign-face" }, ...s.lines.map((l) => el("span", {}, l))),
-        el("div", { class: "la-sign-at" }, `${s.route} ${s.dir ? `${s.dir[0]}B` : ""} · ${s.name.toLowerCase()}`, more.length ? el("span", { class: "la-sign-n" }, `+${more.length} more`) : null))))); } }] : [],
-};
-/** wrap the shared Vehicle Traffic definition: LA places get every part from here, others keep the original */
+        el("div", { class: "la-sign-at" }, `${s.route} ${s.dir ? `${s.dir[0]}B` : ""} · ${s.name.toLowerCase()}`, more.length ? el("span", { class: "la-sign-n" }, `+${more.length} more`) : null))))); } }] : [];
+}
+/** wrap the shared Vehicle Traffic definition: California places get every part from here, others keep the original */
 export function withCaltrans(def) {
   const out = { ...def };
   const ctxFns = ["need", "status", "source"];

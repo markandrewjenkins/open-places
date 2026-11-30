@@ -9,8 +9,12 @@
 //  * Trail Conditions: the page's own Open-Meteo forecast (the same cached call as Biking and the Weather tile, no extra
 //    request) read for a ride on the trail: a verdict, daylight left against the ride, the next hours.
 //  * The rest of the bike network (data/bike/crd.json) is drawn dimmed underneath. The page's coverage is the 1 km either side.
-//  * Planned: trail advisories and closures (the CRD posts them on crd.ca with no feed or open licence, so linked) and the
-//    CRD's Galloping Goose bike counter (Eco-Counter counts with no open licence or API).
+//  * Trail advisories: the CRD's alerts list (crd.ca, disclaimer only: no licence stated · non-commercial use), daily
+//    snapshot data/local/crd_alerts.json (pipelines/local/crd_alerts.py): active alerts naming the Goose first, then
+//    other trail alerts; title, updated date, the CRD's one-line message and a link.
+//  * Not shown: the CRD's Galloping Goose bike counters. Their Eco-Counter page allows non-commercial sharing with credit
+//    to the CRD, but since its 2026 move it has no public data endpoint (the old Eco-Visio API answers "This site seems
+//    not public"); the counts need an export from the CRD (bikecount@crd.bc.ca).
 // A click on a marker, point or the trail opens a popup; a second click on the same one closes it. Hover shows the hand.
 import maplibregl from "maplibre-gl";
 import { el } from "../src/shared/ui.js";
@@ -26,6 +30,12 @@ const OSM = "© OpenStreetMap contributors (ODbL)";
 const DEM = "elevation: NRCan CDEM (OGL – Canada)";
 const WX = "Open-Meteo (CC BY 4.0)";
 const ALERTS = "https://www.crd.ca/news/alerts";
+const ALERT_CREDIT = "Capital Regional District alerts · no licence stated · non-commercial use";
+const alertsFile = (ctx) => file("local/crd_alerts.json", ctx);
+/** active CRD trail alerts, the Goose's first: [{ title, url, updated, message, goose }] */
+const trailAlerts = (ctx) => (alertsFile(ctx).data?.items || []).filter((a) => a.status !== "Resolved" && a.kind === "trail")
+  .map((a) => ({ ...a, goose: a.trails.includes("goose") })).sort((a, b) => b.goose - a.goose || String(b.updated || b.published).localeCompare(String(a.updated || a.published)));
+const aDate = (a) => { const t = a.updated || a.published; return t ? new Date(t).toLocaleDateString("en-CA", { month: "short", day: "numeric" }) : ""; };
 const SPEED = 15;                                     // km/h: an easy pace for the daylight sums
 const GREEN = "var(--m-bike, #2f8f45)";
 const fc = (features) => ({ type: "FeatureCollection", features });
@@ -276,8 +286,13 @@ function goosePanel(ctx, d) {
     leg,
     jn ? el("p", { class: "note civ-gg-jn" }, `Junctions: ${jn}.`) : null,
     el("div", { class: "civ-bk-plan" },
-      el("p", {}, el("b", {}, "Advisories · Planned. "), "The CRD posts trail closures and detours on its site with no feed or open licence, so they're linked: ", el("a", { href: ALERTS, target: "_blank", rel: "noopener" }, "CRD alerts"), "."),
-      el("p", {}, el("b", {}, "Bike counter · Planned. "), "The CRD's Galloping Goose counter publishes counts on an Eco-Counter page with no open licence or API, so it waits for the CRD to share them openly.")),
+      ...(() => { const A = trailAlerts(ctx), af = alertsFile(ctx);
+        if (!af.data) return [el("p", {}, el("b", {}, "Trail Alerts. "), af.err ? "The CRD alerts snapshot didn't load: " : "Loading… ", el("a", { href: ALERTS, target: "_blank", rel: "noopener" }, "CRD alerts ↗"))];
+        if (!A.length) return [el("p", {}, el("b", {}, "Trail Alerts. "), `No active CRD trail alerts (as of ${new Date(af.data.generated).toLocaleDateString("en-CA", { month: "short", day: "numeric" })}). `, el("a", { href: ALERTS, target: "_blank", rel: "noopener" }, "CRD alerts ↗"))];
+        return [el("p", {}, el("b", {}, "Trail Alerts"), ` · ${A.filter((a) => a.goose).length} on the Goose · data, daily`),
+          ...A.slice(0, 3).map((a) => el("p", { class: "civ-gg-alert", title: a.message || a.title }, el("a", { href: a.url, target: "_blank", rel: "noopener" }, `${a.title.trim()} ↗`), ` · ${aDate(a)}${a.message ? ` · ${a.message}` : ""}`)),
+          el("p", { class: "note" }, ALERT_CREDIT)]; })(),
+      el("p", {}, el("b", {}, "Bike Counters. "), "Not shown: the CRD's Eco-Counter page has no public data feed since its 2026 move, so the counts wait for an export from the CRD.")),
     foot(`${OSM} · ${DEM}${G.generated ? ` · built ${new Date(G.generated).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" })}` : ""}`));
   return { id: "gginfo", title: "The Goose", place: "right", el: float(body, "galloping:info") };
 }
@@ -292,20 +307,20 @@ export function gooseDef(h) {
   const need = (ctx) => {
     const g = goose(ctx), w = weather(ctx.place.ll, ctx);
     if (!g.data && !g.err && !w.data && !w.err) return null;
-    return { p: ctx.place, g: g.data, gErr: !!g.err, w: w.data && !w.data.err ? w.data : null, wErr: !!w.err };
+    return { p: ctx.place, g: g.data, gErr: !!g.err, w: w.data && !w.data.err ? w.data : null, wErr: !!w.err, alerts: trailAlerts(ctx) };
   };
   const paved = (G) => G.segments.reduce((a, s) => a + s.surface.paved, 0), gravel = (G) => G.segments.reduce((a, s) => a + s.surface.gravel, 0);
   return {
     id: "galloping", title: "Galloping Goose", tileTitle: "Galloping Goose", scale: "region", at: ["crd"], reach: 2, tag: "CRD Regional Trail", eyebrow: "Region", heading: "Galloping Goose",
     color: "var(--m-bike)",
     need,
-    status: () => ({ kind: h.LIVE, text: "Live", long: `Trail conditions: ${WX}, the page's own forecast (live). Trail, km markers, segments and surfaces, washrooms, parking and repair stations: ${OSM}, built by pipelines/bike/goose.py. Elevation: Natural Resources Canada CDEM (Open Government Licence – Canada). Advisories and the bike counter planned (no open feed or licence).` }),
+    status: () => ({ kind: h.LIVE, text: "Live", long: `Trail conditions: ${WX}, the page's own forecast (live). Trail, km markers, segments and surfaces, washrooms, parking and repair stations: ${OSM}, built by pipelines/bike/goose.py. Elevation: Natural Resources Canada CDEM (Open Government Licence – Canada). Trail alerts: Capital Regional District alerts list, daily snapshot (no licence stated · non-commercial use). Bike counters not shown (no public data feed).` }),
     source: () => `OpenStreetMap (ODbL) · NRCan CDEM · ${WX}`,
     badge: (d) => conditions(d.w)?.word || "",
     tileKpis: (d) => { const v = rideVerdict(conditions(d.w)); return [[v ? v.short : "—", v ? v.text : "on the trail"], [d.g ? kmTxt(d.g.len_km) : "—", "Victoria to Leechtown"]]; },
     kpis: (d) => { const v = rideVerdict(conditions(d.w)), G = d.g;
       return [["Riding", v ? v.short : "—", d.wErr ? "forecast unavailable" : v ? v.text : "the page's forecast"], ["Length", G ? kmTxt(G.len_km) : "—", "Johnson Street Bridge to Leechtown"],
-        ["Surface", G ? `${Math.round(paved(G))} km paved` : "—", G ? `${Math.round(gravel(G))} km gravel` : ""], ["Counter", "Planned", "no open licence yet"]]; },
+        ["Surface", G ? `${Math.round(paved(G))} km paved` : "—", G ? `${Math.round(gravel(G))} km gravel` : ""], ["Trail alerts", `${(d.alerts || []).length}`, (d.alerts || []).length ? `active · ${d.alerts.filter((a) => a.goose).length} on the Goose` : "none active (CRD)"]]; },
     mini: (host, d) => h.rowsList(host, d.g ? d.g.segments.map((s) => [s.name, kmTxt(s.km)]) : [["Galloping Goose", "—"]], { fit: true }),
     stage: {
       layout: "map", pane: "none", layers: [GOOSE_DIM, GOOSE_TRAIL],

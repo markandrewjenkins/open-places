@@ -18,6 +18,3 @@ data/dem/
 site/a.json
 site/v.json
 site/w.json
-# City of Langford layers with no stated licence: local preview only, never published (see tools/export_repos.py EXCLUDE)
-site/public/data/langford/tracker.json
-site/public/data/langford/orthos.json

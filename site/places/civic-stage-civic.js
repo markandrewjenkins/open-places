@@ -102,7 +102,7 @@ const W_LAYERS = [
 
 // California Duck Curve: no geography of its own, so California with the grid operator's control centre (Folsom) as the
 // anchor; tomorrow's curve floats beside it
-const G_CREDIT = "CAISO OASIS data (no open licence found) · the forecast is our own model";
+const G_CREDIT = "California ISO data (used with credit, as its terms of use allow) · the forecast is our own model";
 // rows in the shared .civ-rows look: [label, value, bar 0–1 | null, hl]
 const rowsEl = (rows) => el("div", { class: "civ-rows bars gr-list" }, ...rows.map(([l, v, f, hl]) => el("div", { class: `civ-row${hl ? " hl" : ""}` },
   el("span", { class: "civ-row-l" }, l), f == null ? null : el("span", { class: "civ-row-bar" }, el("i", { style: { width: `${Math.max(2, Math.min(1, f) * 100)}%` } })), el("b", { class: "civ-row-v" }, v))));
@@ -335,9 +335,9 @@ export const CIVIC_STAGES = {
       const b = bboxOf([{ coordinates: pts }]); return { center: [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2], zoom: 5, bounds: [[b[0][0] - 5, b[0][1] - 3.5], [b[1][0] + 5, b[1][1] + 3.5]] }; },
     panels: (ctx) => [modPanel(outlook, ctx, { id: "out", title: "Odds by Region", h: 240, credit: isUS(ctx) ? "NOAA CPC seasonal outlook (public domain), daily snapshot" : "ECCC CanSIPS (Open Government Licence – Canada), daily snapshot",
       lede: (d, v) => `${v.sub} Map: each region's point, coloured the way its odds lean.` })] },
-  unusual: { layout: "map", pane: "none", layers: [UN_OCEAN, UN_LBL, "warnings", UN_TIDE, MON.FLOW_PTS], view: (ctx) => MON.unusualView(ctx) || view([-138, 48], 4, [[-161, 38.5], [-119, 57]])(),
+  unusual: { layout: "map", pane: "none", layers: [UN_OCEAN, UN_LBL, "warnings", UN_TIDE, MON.RAIN_PTS, MON.STREAM_PTS, MON.FLOW_PTS], view: (ctx) => MON.unusualView(ctx) || view([-138, 48], 4, [[-161, 38.5], [-119, 57]])(),
     panels: (ctx) => [modPanel(unusual, ctx, { id: "un", title: "Unusual Weather", list: true, lede: MON.covers(ctx) ? MON.unusualLede : "Live weather alerts, the NE Pacific sea-temperature anomaly and the year's highest predicted tides.",
-      credit: MON.covers(ctx) ? "NWS alerts and HeatRisk · USGS gauges (public domain), live" : `${isUS(ctx) ? "NWS" : "ECCC"} alerts (live) · NOAA OISST (public domain) · ${need(unusual, ctx)?.ocean?.tide?.by === "CHS" ? "CHS Point Atkinson tides (OGL-Canada, not for navigation)" : "NOAA CO-OPS tide predictions (public domain)"}` })] },
+      credit: MON.covers(ctx) ? `NWS alerts and HeatRisk · USGS gauges (public domain) · ${MON.FCD_CREDIT}, live` : `${isUS(ctx) ? "NWS" : "ECCC"} alerts (live) · NOAA OISST (public domain) · ${need(unusual, ctx)?.ocean?.tide?.by === "CHS" ? "CHS Point Atkinson tides (OGL-Canada, not for navigation)" : "NOAA CO-OPS tide predictions (public domain)"}` })] },
 
   // the moisture band itself over the North Pacific, Hawaii to the coast (civic-mod-hazards.js arFieldLayer; the coast arrows AR_PTS are no longer drawn here)
   ar: { layout: "map", pane: "none", layers: [{ id: "ar-field", custom: arFieldLayer, rerun: true }], view: arView, coverage: arCoverage,
@@ -373,7 +373,7 @@ export const CIVIC_STAGES = {
     panels: (ctx) => [ferryNowPanel(ctx), modPanel(ferry, ctx, { id: "fy", title: "Ridership Forecast", h: 210,
       lede: (d, v) => { const age = Math.floor((Date.now() - new Date(d.t.generated)) / 864e5); return `${age >= 2 ? `Old snapshot: published ${age} days ago, so these days are past, not ahead. ` : ""}${v.sub}`; }, credit: "City of Toronto ferry ticket counts (OGL-Toronto) · forecast from the weather (estimate)" })].filter(Boolean) },
   bike: { layout: "map", pane: "none", layers: [BIKE_PTS], view: view([-79.39, 43.66], 12.4),
-    panels: (ctx) => { const p = modPanel(bike, ctx, { id: "bk", title: "Bike Share", h: 190, lede: " ", credit: "Live: Bike Share Toronto GBFS (terms unconfirmed) · trips: Bike Share ridership (OGL-Toronto)",
+    panels: (ctx) => { const p = modPanel(bike, ctx, { id: "bk", title: "Bike Share", h: 190, lede: " ", credit: "Live: Bike Share Toronto station feed (GBFS), listed on City of Toronto Open Data · trips: Bike Share ridership · both Open Government Licence – Toronto",
       legend: swatches("Map, live", [["var(--live, var(--good))", "bikes"], ["var(--warn)", "1–2 left"], ["var(--bad)", "empty"]]) });
       bikeLedeEl = p.el.querySelector(".civ-fp-lede"); bikeLede(); return [p]; } },
   ttc: { layout: "map", pane: "none", layers: [TTC_LINES, TTC_ST], view: view([-79.41, 43.705], 11.2),

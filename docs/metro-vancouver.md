@@ -83,7 +83,7 @@ All "verified" rows answered a request on 2026-11-27.
 Terms that forbid or don't allow public display (keep linked, not shown):
 
 - **Avalanche Canada**: the API answers keyless and CORS-open, but the site terms say material "may not be reproduced or copied without prior written consent". Link only.
-- **BC Hydro outages**: no open licence. **City of Vancouver camera images**: the dataset licence covers the URLs only. **VCH beach results**: no open feed. **YVR flight boards, BC Ferries capacity, ski resort reports, Grouse Grind status**: no open feed.
+- **BC Hydro outages**: its legal page forbids re-use of its content "for any purpose" without permission (checked 2026-11-29), so still out under the new rule. **City of Vancouver camera images**: shown since 2026-11-29 (vancouver.ca terms allow non-commercial reproduction with the notice; see data-limits.md). **VCH beach results**: no open feed (and vch.ca refuses automated requests). **YVR flight boards, BC Ferries capacity, ski resort reports, Grouse Grind status**: no open feed.
 
 ## 3. Local Tailoring
 

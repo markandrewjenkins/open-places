@@ -95,7 +95,7 @@ Effort: S ≤ half a day, M 1–2 days, L 3+ days. "Browser" means CORS-open (AC
 
 1. **Swiftly key (LA Metro live):** open https://developer.metro.net/api/ and use "Swiftly's API Key Request Form" (https://forms.gle/hXGY6kRGAChDqWwz5). Describe it as a non-commercial public dashboard. When the key arrives: `cd workers/bct-relay` then `npx.cmd wrangler secret put SWIFTLY_API_KEY`, then redeploy. Agency keys are `lametro` (bus) and `lametro-rail`. Check the rate limit that comes with the key (Swiftly refreshes vehicles every 5 s, trips every 10 s). The same key likely covers Las Vegas RTC.
 2. **NPS key** (Santa Monica Mountains, Channel Islands advisories): nps.gov/subjects/developer → set `NPS_API_KEY` for `python -m pipelines.climate.build nps` (step already documented).
-3. **Decide:** AIS option A or B; whether LA gets an air zone and the new budget split (`ADSBLOL_BUDGETS` var or `airzones.js`); whether QuickMap CHP incidents may be shown.
+3. **Decide:** AIS option A or B; whether LA gets an air zone and the new budget split (`ADSBLOL_BUDGETS` var or `airzones.js`). (QuickMap CHP incidents: settled by the 2026-11-29 licence rule, now built.)
 4. **Relay redeploy** (`npx.cmd wrangler deploy` in `workers/bct-relay`) after the stage-2 relay changes (Caltrans roads source, `la` set, AIS box, Swiftly, small pass-throughs).
 5. Optional: a free EIA API key (only if hourly LADWP via the API is preferred to the daily bulk file); a PeMS account (freeway speeds) is the owner's choice, not needed for stage 2.
 
@@ -122,3 +122,21 @@ Effort: S ≤ half a day, M 1–2 days, L 3+ days. "Browser" means CORS-open (AC
 | 4 | Hazards | **Live**: WFIGS dispatch-record filter (all US), SPC fire weather layer, Santa Ana Winds card (`civic-mod-la-hazards.js`), ShakeAlert flag. Faults layer not built. |
 | 5 | Sea Traffic | **Built, needs relay redeploy** (`socal` AIS box on the shared socket; leaf `lasea`). Typical week PLANNED (West Coast Marine Cadastre download). |
 | 6 | Air Traffic | **Live**: FAA airport status panel (relay `/faa/status.json`, needs redeploy). LA aircraft stay in the city pool. |
+
+## Licence rule pass (2026-11-29)
+
+Owner's new rule: sources with no stated licence, or non-commercial-only licences, are published (Open Places is
+non-commercial), credited "no licence stated · non-commercial use". Still out: explicit prohibitions, anything needing an
+account or key, personal names, and "all rights reserved" content beyond headlines, dates and links.
+
+| Item | Was | Now |
+|---|---|---|
+| CHP incidents (Caltrans QuickMap `chp-only.kml`) | PLANNED, no terms | **Built, needs relay redeploy.** Relay `/caltrans/chp.json` (2-min cache, ~16 kB, 98 statewide on 2026-11-28 ~10 pm): type, road / cross street, time, point rounded to ~100 m; house numbers become hundred blocks; the free-text detail lines are dropped in the relay. Vehicle Traffic: map layer, "CHP Incidents" card, KPI; CHP closures and SigAlerts within 25 km go to Right Now and the rail rating. 15–16 within 40 km of downtown LA in the test. |
+| Vehicle Traffic for SF Bay, Sacramento, San Diego | Planned | **Built, closures need the relay redeploy.** The Caltrans module now covers Districts 4, 3 and 11 too (relay allow-list `d3`, `d4`, `d11`); cameras and signs read from Caltrans directly; CHP incidents as for LA. |
+| Metro Bike Share | "no formal licence, owner to confirm" | Published; credit "Metro Bike Share (LA Metro) GBFS · no licence stated · non-commercial use". |
+| Scooters / dockless e-bikes | not looked at | **Live**: Veo GBFS `veo-xla` (CORS `*`, no licence stated): 654 scooters and 1,096 e-bikes free on 2026-11-28 ~10 pm, on the Bike Share map and panel, every 2 min while open. Bird and Spin (`mds.bird.co`) stay out: their feeds name a "GBFS Data License Agreement" whose PDF is a dead link (404). LADOT MDS needs an agreement. Lime has no LA feed. |
+| Beach water quality | link-only (Heal the Bay), county "HTML only" | **Live**: new leaf `labeach` (Things to Do · Beach Water). LA County DPH's sampling map (Google My Maps KML export, CORS `*`): 97 sites, 48 meet / 16 advisory / 0 closed / 33 no recent result, county update Wed Nov 25 3:30 pm. Heal the Bay grades stay **link-only**: healthebay.org says "All rights reserved" and the grades come from an undocumented admin API. |
+| LAPD calls for service (`xjgu-z4ju`) | not built (no licence in metadata) | **Data**: new leaf `lacalls` (Civic · Police Calls). Counts only, by day, area and type; 3,609 calls on Fri Nov 20 (newest full day; the set is ~weekly), Central busiest (277). LAPD area polygons from the City's `LAPD_Division` ArcGIS layer (no licence stated). No names, no addresses. |
+| LAPD NIBRS Offenses (`k7nn-b2ep`), LADBS permits (`pi9x-tg5x`) | held: no licence in metadata | Allowed now (no licence stated), **not built yet**. Permits must have owner / contractor names stripped. |
+| CDEC (Castaic, Pyramid) | "terms unverified" | Allowed now, not built yet (pipeline). |
+| Caltrans PeMS (speeds), Swiftly (LA Metro live), NPS alerts | need an account / key | Still out; owner actions in §5. |

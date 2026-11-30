@@ -81,3 +81,4 @@
 .trx-tfacts { margin-bottom: 8px; }
 .trx-tfacts dd small { color: var(--muted); }
 .trx-tfacts dd.trx-shut { color: var(--bad); font-weight: 600; }
+.trx-crd { flex: 0 0 auto; padding: 0 0 6px; margin: 0 0 6px; border-bottom: 1px solid var(--grid); max-height: 150px; overflow: auto; gap: 4px; }

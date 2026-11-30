@@ -10,9 +10,10 @@ Source: OpenStreetMap (© OpenStreetMap contributors, ODbL).
   - Venues: amenity=theatre / arts_centre / cinema / library / events_venue / music_venue / concert_hall and
     tourism=museum / gallery. Private or closed places (access=private, disused:*, abandoned:*) are left out.
 
-No event dates: every Greater Victoria event calendar we found (City of Victoria CityVibe, Langford, Saanich, Oak Bay, the
-library, the Royal BC Museum, the Art Gallery, Tourism Victoria) is published under "all rights reserved" terms, so the page
-links to them instead (marked PLANNED until one is published under an open licence).
+Event dates: pipelines/events/calendars.py (run at the end of main(), and on its own daily in CI) writes
+calendar_<region>.json with titles, dates, venue names and links only from the calendars that publish a machine-readable
+feed (District of Oak Bay, City of Langford). None is openly licensed (Oak Bay states no licence; Langford's disclaimer
+allows unaltered display only, no redistribution), so nothing else from them is kept: no descriptions, images or marks.
 """
 from __future__ import annotations
 
@@ -97,6 +98,8 @@ def main():
         f = OUT / f"culture_{key}.json"
         f.write_text(json.dumps(d, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
         print(f"  {key}: {len(rows)} places {counts} → {f.relative_to(ROOT)} ({f.stat().st_size / 1e3:,.0f} kB)", flush=True)
+    from pipelines.events import calendars      # the event titles and dates (Greater Victoria)
+    calendars.build("crd")
 
 
 if __name__ == "__main__":

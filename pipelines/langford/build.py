@@ -12,15 +12,15 @@ Forecast (open data only)
     forecast origin; each model is refitted on data up to that origin only and scored on the next 1–12 months.
     The 80% band comes from the empirical spread of backtest errors (actual ÷ forecast); its coverage is checked
     out of sample (band from origins before 2024-09, scored on later origins).
-Pipeline (UNLICENSED source)
+Pipeline (City of Langford, no licence stated · non-commercial use)
     City of Langford Development Tracker: applications by stage, monthly intake, and typical time between stages
     (Kaplan–Meier medians, so files still waiting count as censored rather than being dropped).
 Outputs (site/public/data/langford/)
     langford.json   OPEN: permits, population, census, forecast, freshness          (publishable)
     backtest.json   OPEN: every backtest origin × horizon × model                    (publishable)
     crd.json        OPEN: every CRD municipality's permits, population, growth; Victoria CMA housing starts (publishable)
-    tracker.json    UNLICENSED (City of Langford): applications, stages, durations   (langford_unlicensed: true)
-    orthos.json     UNLICENSED (City of Langford): ortho services, hotspots          (langford_unlicensed: true)
+    tracker.json    City of Langford, no licence stated · non-commercial use: applications, stages, durations (names scrubbed)
+    orthos.json     City of Langford, no licence stated · non-commercial use: ortho services, hotspots
 """
 from __future__ import annotations
 
@@ -419,7 +419,7 @@ def freshness(status: dict, ids: tuple[str, ...]) -> list[dict]:
             for k, (lab, op) in labels.items() if k in ids]
 
 
-# ============================================================================= Development Tracker (UNLICENSED)
+# ============================================================================= Development Tracker (no licence stated)
 
 STAGE = {  # (Type, Status) → pipeline stage
     "In review": {"Open", "Under Review"},
@@ -429,6 +429,40 @@ STAGE = {  # (Type, Status) → pipeline stage
 }
 PRIVATE_WORK = {"SFD with Suite", "SFD (without Sec Suite)", "Duplex", "Duplex with Suite", "Additions and Alterations",
                 "Accessory Building", "Foundation", ""}
+
+
+# Personal names out of free-text descriptions. The tracker has no applicant or owner fields, but a description can
+# name someone ("Truck Wash Station - <first> <last>"). A capitalised pair starting with a common first name, or a
+# title (Mr, Mrs, Ms, Dr) and a name, becomes "[name withheld]", unless it is a street, place or business
+# ("Kelly Rd", "Edward Jones Office", "… Ltd"). Errs on the side of masking.
+FIRST_NAMES = set("""
+aaron adam alan albert alex alexander alice allan amanda amy andrea andrew angela ann anna anne anthony arthur barbara barry
+ben benjamin beth betty bill bob brad brandon brenda brent brian bruce carl carol caroline catherine charles chris christine
+christopher colin craig dan daniel darren dave david dean debbie deborah dennis derek diane don donald donna doug douglas
+ed edward elizabeth emily emma eric frank fred gary george gerald glen gordon grace graham greg gregory harold harry heather
+helen henry ian jack jacob james jamie jane janet jason jean jeff jeffrey jennifer jeremy jessica jim joan joe john jonathan
+joseph joyce judy julie karen kathleen kathy keith kelly ken kenneth kevin kim kyle larry laura lawrence lee linda lisa liz
+lori louise margaret maria mark martin mary matt matthew michael michelle mike nancy neil nicholas nick nicole pamela pat
+patricia patrick paul peter phil philip rachel ralph randy ray raymond rebecca richard rick rob robert robin roger ron
+ronald ross russell ryan sam samantha sandra sarah scott sean sharon shawn stephen steve steven sue susan terry thomas tim
+timothy todd tom tony tracy trevor vincent walter wayne william
+""".split())
+NOT_A_NAME = re.compile(r"(?i)\s*(&|and\b|ltd|inc\b|corp|law\b|office|group|construction|excavating|homes|developments?\b|"
+                        r"properties|holdings|enterprises|services|contracting|designs?\b|road|rd\b|street|st\b|avenue|ave\b|way\b|"
+                        r"drive|dr\b|place|pl\b|lane|ln\b|park|lake|hill|crescent|cres\b|court|crt\b|terrace|blvd|boulevard|bend\b|"
+                        r"trail|hwy|highway|close\b|centre|center|gardens|estates|phase|plaza|square|school|elementary|secondary)")
+
+
+def scrub_names(s: str | None) -> str | None:
+    if not s:
+        return s
+    s = re.sub(r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+[A-Z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+)?", "[name withheld]", s)
+
+    def rep(m):
+        if m.group(1).lower() not in FIRST_NAMES or NOT_A_NAME.match(m.group(2)) or NOT_A_NAME.match(s[m.end(2):]):
+            return m.group(0)
+        return "[name withheld]"
+    return re.sub(r"\b([A-Z][a-z]+)\s+(?:[A-Z]\.\s+)?((?:Mc|Mac|O')?[A-Z][a-z'’-]+)\b", rep, s)
 
 
 def stage_of(r) -> str:
@@ -506,7 +540,7 @@ def tracker_block(fetched_at: pd.Timestamp) -> tuple[dict, pd.DataFrame] | tuple
                      "work": r["WorkCode"] or None, "class": r["class"] or None,
                      "work_type": r["TypeOfWork"] or None, "new_build": bool(r["new_build"]), "valuation": r["TotalValuation"],
                      "units_est": r["units_est"], "units_basis": r["units_basis"], "zoning": r["Zoning"] or None,
-                     "description": None if priv else (r["Description"] or r["PermitDescription"] or None),
+                     "description": None if priv else scrub_names(r["Description"] or r["PermitDescription"] or None),
                      "address": None if priv else (r["Full_Address"] or None),
                      # private homes: ~100 m position and no address; everything else ~10 m
                      "lon": round(r["lon"], 3 if priv else 4) if pd.notna(r["lon"]) else None,
@@ -563,8 +597,8 @@ def tracker_block(fetched_at: pd.Timestamp) -> tuple[dict, pd.DataFrame] | tuple
                         "tracker_units_est": float(j.units.sum()), "bcstats_units": float(j.units_total.sum()),
                         "tracker_value": float(j.value.sum()), "bcstats_value": float(j.value_total.sum() * 1000)}
     block = {
-        "langford_unlicensed": True,
-        "source": {"name": "City of Langford Development Tracker", "url": TRACKER, **LICENCES["tracker"]},
+        "city_data": True, "licence": LICENCES["tracker"]["name"],
+        "source": {**LICENCES["tracker"], "licence": LICENCES["tracker"]["name"], "name": "City of Langford Development Tracker", "url": TRACKER},
         "fetched": t.fetched.iloc[0] if "fetched" in t else None, "city_last_updated": t.LastUpdated.max(),
         "n": int(len(t)), "entered_range": [t.Entered.min(), t.Entered.max()],
         "caveats": [
@@ -574,7 +608,8 @@ def tracker_block(fetched_at: pd.Timestamp) -> tuple[dict, pd.DataFrame] | tuple
             "(DP, DVP, TUP, rezoning) include those still open, as censored observations (Kaplan–Meier).",
             "Unit counts are estimates from the work code and description (house + suite = 2, duplex with suites = 4); "
             f"{unknown_units} residential building permit(s) don't state a count.",
-            "Single-family, duplex and alteration permits are shown without address and at ~100 m precision.",
+            "Single-family, duplex and alteration permits are shown without address or description and at ~100 m precision; "
+            "people's names are taken out of the other descriptions.",
         ],
         "stage_order": stage_order,
         **({"coverage_note": f"Building permits issued {coverage['from']} – {coverage['to']}: the tracker's estimated units are "
@@ -596,7 +631,7 @@ def tracker_block(fetched_at: pd.Timestamp) -> tuple[dict, pd.DataFrame] | tuple
     return block, t
 
 
-# ============================================================================= orthos and hotspots (UNLICENSED)
+# ============================================================================= orthos and hotspots (no licence stated)
 
 HOTSPOT_NOTES = {   # one line each, from the 2007 vs 2026 orthos and the tracker's 2024–26 files
     "downtown": "Low-rise shops and older houses in 2007; now 5–6 storey rental and condo blocks (120- and 75-unit permits on Hockley Ave, 2025).",
@@ -663,8 +698,8 @@ def orthos_block(t: pd.DataFrame | None) -> dict | None:
                    "tracker_400m": stats})
     print("  hotspots: " + ", ".join(f"{h['id']} veg {h['vegetation_share'].get(h['before'], 0):.0%}→{h['vegetation_share'].get(h['after'], 0):.0%}" for h in hs))
     return {
-        "langford_unlicensed": True,
-        "source": {"name": "City of Langford ORTHOS map services", "url": "https://arcex.langford.ca/server/rest/services/ORTHOS", **LICENCES["orthos"]},
+        "city_data": True, "licence": LICENCES["orthos"]["name"],
+        "source": {**LICENCES["orthos"], "licence": LICENCES["orthos"]["name"], "name": "City of Langford ORTHOS map services", "url": "https://arcex.langford.ca/server/rest/services/ORTHOS"},
         "fetched": meta.get("fetched"),
         "tiling": {"wkid": 26910, "crs": "NAD83 / UTM zone 10N (EPSG:26910)", "note":
                    "Cached tiles are in UTM 10N, not Web Mercator: use Leaflet + Proj4Leaflet with the origin and resolutions "
@@ -764,7 +799,7 @@ def main():
     else:
         print("  open inputs missing: run `python -m pipelines.langford.fetch daily` first; langford.json left as is")
 
-    # ---- unlicensed: tracker.json + orthos.json (separate files so the page can ship without them)
+    # ---- City of Langford (no licence stated · non-commercial use): tracker.json + orthos.json, kept apart from the open files
     trk, t = tracker_block(gen.tz_convert(None))
     if trk:
         dump("tracker.json", {"generated": gen, **trk, "freshness": freshness(status, ("tracker",))})

@@ -43,6 +43,7 @@ import { faaRoute } from "./faa.js";
 import { torontoRoute } from "./toronto.js";
 import { airnowRoute } from "./airnow.js";
 import { az511Route } from "./az511.js";
+import { arizonaRoute } from "./arizona.js";
 import { hubRoute } from "./hub.js";
 export { LiveHub } from "./hub.js";   // the live hub Durable Object (wrangler.toml binding HUB): see hub.js
 
@@ -136,7 +137,7 @@ export default {
     }
     if (system === "local") { try { const r = file && (await localRoute(file, url.searchParams, ctx)); return r ? new Response(JSON.stringify(r.body), { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${r.ttl}` } }) : new Response("Not found", { status: 404, headers: h }); } catch (e) { return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { ...h, "Content-Type": "application/json" } }); } }   // council meetings + police news for Open Places: see local.js
     if (system === "toronto") { try { const r = file && (await torontoRoute(file, ctx)); return r ? new Response(JSON.stringify(r.body), { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${r.ttl}` } }) : new Response("Not found", { status: 404, headers: h }); } catch (e) { return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { ...h, "Content-Type": "application/json" } }); } }   // City of Toronto roads, ferry, rinks for Open Places: see toronto.js
-    if (system === "airnow" || system === "az511") { try { const r = file && (system === "airnow" ? await airnowRoute(file, url.searchParams, ctx) : await az511Route(file, url.searchParams, ctx, env)); return r ? new Response(JSON.stringify(r.body), { status: r.status || 200, headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": r.ttl ? `public, max-age=${r.ttl}` : "no-store" } }) : new Response("Not found", { status: 404, headers: h }); } catch (e) { return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { ...h, "Content-Type": "application/json" } }); } }   // EPA AirNow stations (airnow.js), AZ511 events + cameras with the AZ511_KEY secret (az511.js)
+    if (system === "airnow" || system === "az511" || system === "az") { try { const r = file && (system === "airnow" ? await airnowRoute(file, url.searchParams, ctx) : system === "az" ? await arizonaRoute(file, url.searchParams, ctx) : await az511Route(file, url.searchParams, ctx, env)); return r ? new Response(JSON.stringify(r.body), { status: r.status || 200, headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": r.ttl ? `public, max-age=${r.ttl}` : "no-store" } }) : new Response("Not found", { status: 404, headers: h }); } catch (e) { return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { ...h, "Content-Type": "application/json" } }); } }   // EPA AirNow stations (airnow.js), AZ511 events + cameras with the AZ511_KEY secret (az511.js), keyless ADOT WZDx work zones + Maricopa County headlines (/az/, arizona.js)
     if (system === "air") {
       try {
         const r = file && (await airRoute(file, url.searchParams, ctx, env));

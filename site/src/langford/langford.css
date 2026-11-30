@@ -35,6 +35,7 @@ body.langford {
 .lf-chip { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); cursor: pointer; text-decoration: none; white-space: nowrap; }
 .lf-chip:hover { color: var(--ink); border-color: color-mix(in oklab, var(--tc) 50%, var(--border)); }
 .lf-chip[aria-pressed="true"] { background: color-mix(in oklab, var(--tc) 16%, var(--surface)); border-color: var(--tc); color: var(--ink); font-weight: 600; }
+.lf-credit { font-size: 12px; margin: 0; align-self: start; justify-self: start; }
 .lf-unlic { font-size: 12px; color: var(--unlic); background: var(--unlic-bg); border: 1px dashed color-mix(in oklab, var(--unlic) 60%, transparent); border-radius: 8px; padding: 3px 10px; align-self: start; justify-self: start; }
 .cx-tile .cx-tile-live:not(:empty)::before { background: var(--unlic); }
 .legend .dash { width: 16px; height: 0; border-top: 2px dashed currentColor; color: var(--ink); }

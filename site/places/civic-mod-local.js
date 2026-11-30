@@ -124,7 +124,7 @@ export function noticesNeed(ctx) {
 export function noticesStatus(ctx) {
   const d = noticesNeed(ctx);
   const base = "City of Langford news and page dates (langford.ca WordPress API, live) and the council calendar (eSCRIBE)";
-  const terms = "Headlines, dates and links only (langford.ca/disclaimer: no open licence)";
+  const terms = "Headlines, dates and links only (langford.ca/disclaimer: unaltered form only, no redistribution without permission)";
   if (!d || d.err) return { kind: LIVE, text: "Live", long: `${base}. ${terms}.` };
   const both = d.liveNews && d.liveMeet, none = !d.liveNews && !d.liveMeet;
   const snap = d.snapAt ? `snapshot of ${fD(new Date(d.snapAt))}` : "snapshot";
@@ -184,7 +184,7 @@ function lnNewsPanel(d, ctx) {
   const list = lnMap.list({ cls: "ln", empty: "No City news found.",
     row: (x) => ({ title: x.title, href: x.link, pin: !!x.loc, fresh: x.t >= wk, meta: `${fD(x.t)} · ${ago(x.t)}${x.loc ? ` · ${x.loc.name.replace(/, Langford$/, "")}` : ""}`,
       tip: `${x.title}\nCity of Langford news, ${fDow(x.t)}${x.loc ? ` · at ${x.loc.name} (named in the post)` : " · no place named, so it sits at City Hall"}` }) });
-  const foot = "City of Langford (headlines and links only, no open licence) · City Hall © OpenStreetMap contributors · streets: BC Address Geocoder (OGL-BC)";
+  const foot = "City of Langford (headlines and links only: its disclaimer forbids redistribution) · City Hall © OpenStreetMap contributors · streets: BC Address Geocoder (OGL-BC)";
   return float(el("div", { class: "civ-fp-body" },
     el("p", { class: "civ-fp-lede" }, "City of Langford news, newest first. A post that names a street (a closure, a project) sits there on the map; the rest sit over City Hall. Click a marker for its posts, a post for its marker; ↗ opens the City's page."),
     list, el("div", { class: "civ-fp-foot" }, el("span", { title: foot }, foot))), "ln:news");

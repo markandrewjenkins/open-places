@@ -36,8 +36,9 @@ PROJECTS = {
     "air": ("air-traffic", "Air Traffic"),     # repo not created yet
     "ships": ("waterways", "Waterways"),     # working name; repo not created yet
 }
-# Data files never exported (no licence stated by the publisher; local preview only until permission is given).
-EXCLUDE = {"langford": {"tracker.json", "orthos.json"}}
+# Data files never exported. Empty since 2026-11-29: the City of Langford's tracker.json and orthos.json (no licence
+# stated) are now published for non-commercial use, like the rest of the project.
+EXCLUDE: dict[str, set[str]] = {}
 SKIP = {"__pycache__", ".pytest_cache"}
 
 

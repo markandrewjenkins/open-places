@@ -52,7 +52,7 @@ Effort: S = under half a day, M = 1 to 2 days, L = 3 days or more. "Relay" = the
 | **Vehicle Traffic** | Build in two steps. Now: ADOT work zones and lane closures (keyless). With a key: AZ511 incidents, closures and cameras; rail rating from both | Keyless: AZ511 WZDx v4.1 `https://az511.com/api/wzdx` (2,998 work zones statewide, **211 in the Phoenix box**; 108 all-lanes-closed). Keyed: `az511.com/api/v2/get/{event,cameras,messagesigns,alerts}?key=` ("Invalid Key" without; throttle **10 calls / 60 s**) | No licence or API terms published on az511.com (docs + disclaimer read); terms appear at key request | WZDx yes; rest no | No (WZDx 4.3 MB) → **relay** | WZDx ~minutes; events live | M (WZDx), M (511) |
 | **Air Traffic** | Keep. Sky Harbor card exists | adsb.lol via relay `phx` zone | ODbL | Key (owner's, set) | Relay | 30–230 s | — |
 | **Wildfires** | Keep. Add smoke: AirNow PM2.5 stations above | NIFC WFIGS | Public domain | Yes | Yes | 10–30 min | — |
-| **Flood & Monsoon** (new Hazards leaf, or inside Unusual Weather) | Build: live rain at 378 County gauges, washes, flash-flood warnings, dust | FCDMC ALERT `https://gis.maricopa.gov/flood/rest/services/ALERT/RainGaugeMeasurement/MapServer` (layers 10 min … 7 day + year to date, 378 gauges; `alert.fcd.maricopa.gov` itself Cloudflare-blocks us) · USGS IV `waterservices.usgs.gov/nwis/iv` (Salt nr Roosevelt 623 cfs; Indian Bend Wash) · NWS | FCDMC: disclaimer + indemnity, provisional, **no licence** (same class as Langford's layers) · USGS public domain | Yes | FCDMC echoes Origin; USGS `*` | 10 min; 15 min | M |
+| **Flood & Monsoon** (built inside Unusual Weather, 2026-11-29) | Built: live rain at 378 County gauges, 141 stream gauges, flash-flood warnings, dust | FCDMC ALERT `https://gis.maricopa.gov/flood/rest/services/ALERT/RainGaugeMeasurement/MapServer` (layers 10 min … 7 day + year to date, 378 gauges; `alert.fcd.maricopa.gov` itself Cloudflare-blocks us) · USGS IV `waterservices.usgs.gov/nwis/iv` (Salt nr Roosevelt 623 cfs; Indian Bend Wash) · NWS | FCDMC: disclaimer + indemnity, provisional, **no licence** (same class as Langford's layers) · USGS public domain | Yes | FCDMC echoes Origin; USGS `*` | 10 min; 15 min | M |
 | **Earthquakes** | Keep (low reach; no work) | USGS | Public domain | Yes | Yes | Live | — |
 | **Water Supply** | Adapt for `az`: Lake Mead + Powell, Arizona's shortage tier, Salt–Verde reservoirs; drop the California list for `az` | water.json (Mead) · USGS IV storage: Lake Powell 3,541 ft, Horseshoe 90,560 af, Bartlett 170,700 af, Cragin, San Carlos, Mohave · SRP Daily Water Report `streamflow.watershedconnection.com/Dwr` (system 73% full vs 56% a year ago) | USGS public domain. **SRP forbids reproduction** (srpnet.com terms) → link only. Roosevelt Lake has no USGS IV storage series | Yes | USGS yes | 15 min / daily | S–M |
 | **Electricity Grid** | Build for `az`: APS (AZPS) and SRP hourly demand, day-ahead forecast, summer peak | EIA-930. Keyless, undocumented: `www.eia.gov/electricity/930-api/region_data/series_data?type[0]=D&type[1]=DF&respondent[0]=SRP&respondent[1]=AZPS…` (works, `ACAO: *`; last hour arrives partial). Documented: `api.eia.gov/v2/electricity/rto/region-data` (**API_KEY_MISSING**) | Public domain | 930-api yes; v2 no | Yes | Hourly | M |
@@ -63,7 +63,7 @@ Effort: S = under half a day, M = 1 to 2 days, L = 3 days or more. "Relay" = the
 | **Desert Bloom Watch** (replaces Cherry Blossom) | Build: wildflowers Feb–Apr, saguaro May–Jun, from flowering-annotated observations | iNaturalist `term_id=12&term_value_id=13`: flowering plants within 60 km peak Mar (3,893) / Apr (3,328); saguaro (taxon 54449) within 80 km peak May (348), only 13 annotated in 2026 → aggregate years | CC0 / CC BY / CC BY-NC per observer | Yes | Yes | Daily | M |
 | **Light Pollution** | Adapt (S): add designated places nearer Phoenix (Fountain Hills and McDowell Mountain Regional Park: check against DarkSky International's list before adding) | pipelines/darksky/config.py | facts + existing model | — | — | Static | S |
 | **Parks & Trails** | Adapt: Phoenix preserves map, the **Trail Heat Safety Program** restrictions as a rule (NWS Extreme Heat Warning in effect → Echo Canyon + Cholla (Camelback), Piestewa Peak summit trail, South Mountain's Holbert, Mormon, Hau'pal Loop and National via Pima Canyon, 8 am–5 pm), plus named closures (North Mountain Park closed Dec 1 2026 to early 2028) | Rule and closures: phoenix.gov trail heat-safety page (read today; facts, linked) · parks: `parks-boundaries` (Phoenix Open Data, CC BY, ArcGIS) · trails: OSM (ODbL) · trail counters `hiking-trail-usage` (CC BY, to 2025-12) | as listed | Yes | — | Live (NWS) | M |
-| **Heat Relief** (new Civic or Things to Do leaf, summer) | Build only if allowed: 122 cooling / hydration / respite sites with daily hours | MAG Heat Relief Network `services1.arcgis.com/MdyCMZnX1raZ7TS3/arcgis/rest/services/HRN_Public_view/FeatureServer/0` | **No licence**, disclaimer only | Yes | Yes (`*`) | Seasonal | M |
+| **Heat Relief** (built into Heat & Health's Cooling & Care, 2026-11-29) | Built: cooling / hydration / respite sites near each place, open or closed for the season (ADHS layer 19 for the rest of Arizona) | MAG Heat Relief Network `services1.arcgis.com/MdyCMZnX1raZ7TS3/arcgis/rest/services/HRN_Public_view/FeatureServer/0` | **No licence**, disclaimer only | Yes | Yes (`*`) | Seasonal | M |
 | **Heat deaths** | Planned, link only (or yearly totals typed in as facts with credit) | Maricopa County Heat Surveillance (dashboard embed + PDFs, no open data file) | County copyright notice | — | — | Weekly in season | S |
 | **Golf** | Adapt: add a `phoenix` region to pipelines/golf (OSM courses), heat in the verdict (too hot after late morning in summer; frost delays rare), daylight | Open-Meteo multipoint (CC BY 4.0) · OSM | as listed | Yes | Yes | 30 min cache | M |
 | **Events** | Build: US + Arizona holidays (computed), OSM culture venues and markets, Cactus League ballparks (OSM) with the Feb–Mar season window; games linked only | MLB Stats API returns 469 spring-training games for 2027 but is "Copyright MLB Advanced Media", individual non-commercial use only → **not displayable** | OSM ODbL | Yes | — | Static | S–M |
@@ -94,6 +94,8 @@ Tsunamis, Atmospheric Rivers, Sunday Wanders, Route 95, Malahat.
 | Live hub set `phoenix` | `sets.js`: `{ transit: "valleymetro", air: [33.45, -112.07, ≤ 70] inside the phx zone, roads: "az" }`, no `ais` | Air part costs **no** extra adsb.lol calls (cut from the `phx` zone, 375 calls/day, already polled) |
 | Roads | New `az511.js` route: WZDx fetched every 5–10 min, trimmed to a bbox (~211 features from 4.3 MB); later AZ511 events every 120 s and the camera list daily (well under 10 calls / 60 s) | 1 call per 5–10 min keyless; with a key ~1 call per 2 min. Parsing 4.3 MB JSON is a few tens of ms CPU: fine on Workers Paid |
 | Air quality stations | New `airnow.js`: latest HourlyAQObs + reportingarea trimmed to one state (or a point) | 2 calls per hour total, ~2.5 MB in, a few KB out |
+| WZDx work zones (built 2026-11-29) | `arizona.js` route `/az/wzdx.json?bbox=w,s,e,n` (box at most 3° a side): the statewide feed cached 5 min, trimmed to current zones in the box, no contact names or phone numbers | 1 upstream call per 5 min per Cloudflare location while pages ask; a Phoenix-area answer is ~375 KB, cached 5 min |
+| County headlines (built 2026-11-29) | `arizona.js` route `/az/news.json`: Maricopa County News Flash RSS, headline, date and link only (the feed has no CORS header) | 1 upstream call per 30 min per location |
 | METAR (optional) | Tiny proxy for a fixed list of Valley airports | 1 call per 5 min |
 | Not needed | NWS, HeatRisk, ACIS, USGS, iNaturalist, EIA-930 (keyless), FCDMC: CORS-open, called from the browser and cached | — |
 
@@ -108,9 +110,20 @@ Tsunamis, Atmospheric Rivers, Sunday Wanders, Route 95, Malahat.
    Then `npx.cmd wrangler secret put AZ511_KEY`.
 3. **EIA key (optional).** Only if the documented API is preferred over the keyless 930 endpoint:
    `https://www.eia.gov/opendata/register.php` (key arrives by email), set `EIA_API_KEY` for the pipeline.
-4. **Licence calls** (none of these state a licence): FCDMC rain gauges, MAG Heat Relief Network, AZ511 WZDx, Bird / Spin GBFS.
-   Under the current rule (unlicensed = unpublished, like Langford's layers) they stay PLANNED unless you decide otherwise.
-   SRP's reservoir report forbids reproduction: link only.
+4. **Licence calls, decided 2026-11-29**: sources with no licence stated, or a non-commercial-only licence, are published
+   (Open Places is non-commercial), credited "no licence stated · non-commercial use" or by the NC licence's name:
+   - FCDMC ALERT rain and stream gauges: built into Unusual Weather for Arizona (`civic-mod-phoenix-monsoon.js`), live,
+     378 rain gauges and 141 stream gauges, mapped; called from the browser every 10 minutes while open.
+   - MAG Heat Relief Network (Maricopa) and the ADHS cooling map (rest of Arizona): Heat & Health's Cooling & Care panel
+     for every Phoenix municipality (`civic-mod-az-cooling.js`): sites within 15 km, open or closed for the season, no
+     phone numbers.
+   - ADOT WZDx: Vehicle Traffic work zones for every Phoenix place through the relay's new `/az/wzdx.json?bbox=`
+     (`workers/bct-relay/src/arizona.js`, keyless): 1,062 current zones in the Phoenix box on 2026-11-29 of 2,944
+     statewide. Live once the relay is redeployed.
+   - Police calls: Glendale (no licence stated), Scottsdale (City of Scottsdale Open Database License, non-commercial),
+     Chandler (no licence stated; daily pipeline `python -m pipelines.phoenix.calls`).
+   - Still out: Buckeye ("no license to distribute or reproduce"), SRP (forbids reproduction: link only), MLB schedules
+     ("only individual, non-commercial, non-bulk use": link only), Bird / Spin GBFS (not built).
 5. **Relay redeploy** after stage 2 touches `agencies.js`, `sets.js`, `index.js` routes and the new `az511.js` / `airnow.js`:
    `npx.cmd wrangler deploy` in `workers/bct-relay`.
 

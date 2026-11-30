@@ -52,7 +52,7 @@ Rail topics and their pages (`site/places/civic-modules.js` `TOPICS`, page stage
 - Real-time first, the map central; one-screen layout; headings are short Title Case labels.
 - Open data only, credited by name with licence; no logos; no names in police headlines.
 - Be polite: fetch on demand, cache, no tight polling; every adsb.lol call counts.
-- Don't publish data whose licence forbids it (e.g. the City of Langford's unlicensed layers stay unpublished).
+- Don't publish data whose licence forbids it. No licence stated, or non-commercial only, is fine for this personal, non-commercial project (rule of 2026-11-29; e.g. the City of Langford's tracker and aerial photos are now published, credited "no licence stated · non-commercial use").
 - Status tags must be honest (LIVE / DATA / ESTIMATE / PLANNED with the reason).
 - Headless browsers only; never the shared in-app browser pane.
 
@@ -86,7 +86,11 @@ The dev server runs at http://localhost:5173 (the lead keeps it up; don't start 
   fake one. Read secrets only from `env`; never write a key anywhere.
 - TransLink's 1,000 requests/day cap: a daily budget in the relay like the aircraft ledger, polling only while watched.
 - Los Angeles aircraft stay in the city pool for now.
-- Sources with no stated licence (Maricopa County flood gauges, MAG heat relief sites, AZ511 WZDx, Toronto Police calls
-  layer, Caltrans QuickMap CHP incidents, scooter feeds) stay unpublished: PLANNED with the reason.
-- Link-only sources stay link-only (Avalanche Canada, SRP reservoir report, MLB schedules, Heal the Bay, City of
-  Vancouver webcam images). Strip personal names from permit and police data.
+- **Licence rule (owner, 2026-11-29; replaces the earlier "no licence stays PLANNED" rule):** Open Places is
+  non-commercial. Sources with **no stated licence** (only a disclaimer, or nothing) are published, credited by name with
+  "no licence stated · non-commercial use". Sources licensed **for non-commercial use only** (CC BY-NC, NC variants of
+  ODbL, "non-commercial reproduction") are published too, credited with that licence. Still kept out, and listed for the
+  owner: explicit prohibitions ("internal use only", "no redistribution", scraping forbidden), anything that needs an
+  account or key, and personal names. "© all rights reserved" sites: headlines and links only.
+- Link-only sources stay link-only (Avalanche Canada, SRP reservoir report, MLB schedules, Heal the Bay; City of
+  Vancouver camera pictures are shown since 2026-11-29 under the vancouver.ca non-commercial terms). Strip personal names from permit and police data.

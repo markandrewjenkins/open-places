@@ -96,12 +96,16 @@ jobs:
         run: |
           python -m pipelines.sunday.fetch missing
           python -m pipelines.sunday.build
-      - name: "Growth & Building (Greater Victoria) and the Langford Boom Tracker: BC Stats permits, population, StatCan housing starts, 12-month forecast"
+      - name: "Growth & Building (Greater Victoria) and the Langford Boom Tracker: BC Stats permits, population, StatCan housing starts, 12-month forecast, City of Langford tracker and aerials"
         if: github.event_name != 'push'      # pushes publish the committed data straight away
         continue-on-error: true               # a flaky source keeps its last good data instead of blocking the site
-        timeout-minutes: 30                   # open sources only: the City of Langford layers have no stated licence
+        timeout-minutes: 30
+        # The City of Langford's Development Tracker (2–3 requests) daily and its ORTHOS service list weekly (Mondays, or
+        # when missing; ~30 requests 1 s apart, hotspot thumbnails only once each): no licence stated, published for
+        # non-commercial use (project rule of 2026-11-29); names are scrubbed in build.py.
         run: |
-          python -m pipelines.langford.fetch permits population census starts
+          python -m pipelines.langford.fetch permits population census starts tracker
+          if [ "$(date -u +%u)" = 1 ] || [ ! -f data/langford/raw/orthos_services.json ]; then python -m pipelines.langford.fetch orthos; fi
           python -m pipelines.langford.build
       - name: "Public Transit: every agency's open timetable, then Route 95's schedule, weather and reliability build"
         if: github.event_name != 'push'      # pushes publish the committed data straight away
@@ -158,7 +162,10 @@ jobs:
         run: |
           python -m pipelines.climate.build
           python -m pipelines.local.build
+          python -m pipelines.local.crd_alerts    # CRD parks, trails and water alerts list (one request)
+          python -m pipelines.events.calendars    # Oak Bay + Langford event titles, dates and links (a few requests)
           if [ "$(date -u +%d)" = "01" ]; then python -m pipelines.roads.cams; fi
+          if [ "$(date -u +%d)" = "02" ]; then python -m pipelines.roads.vancams; fi   # City of Vancouver camera pages (~220 requests, 1 s apart)
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: site/package-lock.json }
       - run: npm ci

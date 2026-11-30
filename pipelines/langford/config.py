@@ -1,12 +1,13 @@
 """Langford Boom Tracker configuration (project key `langford`).
 
-Two kinds of source, kept apart all the way to the published JSON:
+Two kinds of source, kept in separate files all the way to the published JSON:
 
 * OPEN: BC Stats building permits (OGL-BC), BC Stats population estimates (OGL-BC), Statistics Canada 2021 census
-  profile (OGL-C). These feed langford.json and backtest.json, which can be published as they are.
-* UNLICENSED: City of Langford Development Tracker and ORTHOS aerial photos (no licence stated). Everything derived
-  from them goes only into tracker.json and orthos.json, each flagged `"langford_unlicensed": true`, so the page can
-  ship without them. The owner will ask the City before publishing anything built on these.
+  profile (OGL-C). These feed langford.json, backtest.json and crd.json.
+* NO LICENCE STATED: City of Langford Development Tracker and ORTHOS aerial photos. The City states no licence or terms
+  for its public map services, so under the project rule (2026-11-29: no licence stated = usable for this personal,
+  non-commercial project) they are published too, credited "City of Langford · no licence stated · non-commercial use".
+  Everything derived from them goes only into tracker.json and orthos.json; no personal names are kept.
 """
 from pathlib import Path
 
@@ -61,7 +62,7 @@ GEOS = {
 }
 CRD_PREFIX = "5917"                     # every CRD municipality's SGC code starts with this (league table)
 
-# ----------------------------------------------------------------------------- unlicensed sources (City of Langford)
+# ----------------------------------------------------------------------------- City of Langford (no licence stated)
 LANGFORD_ARCGIS = "https://arcex.langford.ca/server/rest/services"
 TRACKER = f"{LANGFORD_ARCGIS}/Development_Tracker/Development_Applications/FeatureServer/0"
 ORTHOS_FOLDER = f"{LANGFORD_ARCGIS}/ORTHOS"
@@ -98,6 +99,10 @@ LICENCES = {
                "credit": "Statistics Canada, 2021 Census of Population, Census Profile"},
     "starts": {"name": "Statistics Canada Open Licence", "url": "https://www.statcan.gc.ca/en/reference/licence",
                "credit": "Statistics Canada, Table 34-10-0154-01 (CMHC housing starts, under construction and completions), Victoria CMA"},
-    "tracker": {"name": None, "note": "No licence stated by the City of Langford. Local use only until the City agrees."},
-    "orthos": {"name": None, "note": "No licence stated by the City of Langford. Local use only until the City agrees."},
+    "tracker": {"name": "No licence stated · non-commercial use", "url": None,
+                "credit": "City of Langford Development Tracker (arcex.langford.ca)",
+                "note": "The City states no licence for its public map services; used for this personal, non-commercial project."},
+    "orthos": {"name": "No licence stated · non-commercial use", "url": None,
+               "credit": "City of Langford aerial photos (ORTHOS map services, arcex.langford.ca)",
+               "note": "The City states no licence for its public map services; used for this personal, non-commercial project."},
 }

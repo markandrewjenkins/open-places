@@ -1,6 +1,6 @@
 // Then & Now: before/after swipe over the City of Langford's aerial photos (ORTHOS, 2007–2026) at growth hotspots.
-// UNLICENSED SOURCE (no licence stated by the City): every view carries the "local preview" label, and main.js only
-// registers this module when orthos.json is present. Imagery is requested straight from the City's MapServer /export
+// City of Langford data, no licence stated: published for non-commercial use with that credit on every view; main.js
+// registers this module when orthos.json loads. Imagery is requested straight from the City's MapServer /export
 // endpoint (Web Mercator, server-side reprojection); nothing is copied. Self-contained topic module for the console.
 import * as d3 from "d3";
 import maplibregl from "maplibre-gl";
@@ -9,7 +9,7 @@ import { el } from "../shared/ui.js";
 import { frame } from "../shared/charts.js";
 import { dStats, dNote, dLink, dHead } from "../shared/console.js";
 import { lines, dumbbell } from "./lfcharts.js";
-import { L, $, fmt0, pct0, dollars, LANGFORD_BBOX, UNLICENSED, unlicensedHTML, probeOptional, legendKey, clamp01 } from "./common.js";
+import { L, $, fmt0, pct0, dollars, LANGFORD_BBOX, CITY_CREDIT, cityCreditHTML, loadCity, legendKey, clamp01 } from "./common.js";
 
 const O = () => L.OR;
 const H = () => O().hotspots;
@@ -18,7 +18,7 @@ const svc = (y) => O().services.find((s) => s.year === +y && s.ok);
 const years = () => O().services.filter((s) => s.ok).map((s) => s.year);
 const S = { before: null, after: null, pos: 0.5, hot: null };
 const sel = (ctx, sub) => (ctx.route.topic === "thennow" && ctx.route.sub === sub ? ctx.route.item : null);
-const ATTR = "Aerial photos: City of Langford (no licence stated)";
+const ATTR = "Aerial photos: City of Langford (no licence stated · non-commercial use)";
 
 // MapLibre fills {bbox-epsg-3857} per 256 px tile; the raster sublayer avoids the Boundary/Footprint outlines
 export const exportTiles = (s) => `${s.export_url}?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&layers=show:${s.raster_layer ?? 3}&size=256,256&format=png&transparent=false&f=image`;
@@ -36,7 +36,7 @@ export const thennow = {
   footprint: { bbox: LANGFORD_BBOX }, kind: "only-here",
   // new orthos are flown in April–May and appear by early summer
   relevance: (ctx, date = new Date()) => clamp01(O() ? ([5, 6, 7].includes(date.getMonth()) ? 0.75 : 0.5) : 0),
-  load: () => probeOptional("orthos.json").then((d) => {
+  load: () => loadCity("orthos.json").then((d) => {
     if (!d) throw new Error("orthos.json not available");
     L.OR = d;
     const ys = d.services.filter((s) => s.ok).map((s) => s.year);
@@ -54,7 +54,6 @@ export const thennow = {
   },
   tile: (t) => {
     const hs = H(), worst = [...hs].sort((a, b) => a.vegetation_change - b.vegetation_change)[0];
-    t.status("No licence · local preview");
     t.kpis([
       [`${years().length}`, `photo years, ${years()[0]}–${years().at(-1)}`],
       [`${hs.length}`, "growth hotspots to swipe"],
@@ -66,7 +65,7 @@ export const thennow = {
   },
   subs: [
     { id: "swipe", title: "Before / after swipe", short: "Swipe", class: "pane-lf-swipe",
-      html: `${unlicensedHTML}
+      html: `${cityCreditHTML("aerial photos (ORTHOS)")}
       <div class="lf-swipe-wrap">
         <div class="card lf-swipe-card">
           <div class="lf-swipe-ctl">
@@ -86,10 +85,10 @@ export const thennow = {
       </div>`,
       view: (host, ctx) => renderSwipe(ctx) },
     { id: "hotspots", title: "Hotspots", short: "Hotspots", class: "pane-lf-hot",
-      html: `${unlicensedHTML}<div class="lf-hotgrid" id="tn-grid"></div>`,
+      html: `${cityCreditHTML("aerial photos (ORTHOS)")}<div class="lf-hotgrid" id="tn-grid"></div>`,
       view: (host, ctx) => renderGrid(ctx) },
     { id: "green", title: "Green cover lost", short: "Green loss", class: "pane-lf-green",
-      html: `${unlicensedHTML}
+      html: `${cityCreditHTML("aerial photos (ORTHOS)")}
       <div class="cx-row cols-13-1">
         <div class="card cx-fill"><h3 class="cx-card-title">Vegetation share of each hotspot, year by year</h3><p class="note cx-card-sub" id="tn-g-sub"></p><div class="chart" id="tn-g"></div></div>
         <div class="card cx-fill"><h3 class="cx-card-title">First photo → latest</h3><p class="note cx-card-sub">Click a hotspot for its photo strip.</p><div class="chart" id="tn-db"></div></div>
@@ -223,7 +222,7 @@ function hotDrawer(ctx, id) {
       dHead("The same 600 m square over time"),
       el("div", { class: "lf-strip" }, ...strip.map((y) => el("figure", {}, el("img", { src: thumbURL(svc(y), h, 160), alt: `${h.name}, ${y}`, loading: "lazy" }), el("figcaption", {}, yearLabel(y))))),
       dLink(ctx.href("thennow", "swipe", h.id), "Open in the swipe view"),
-      dNote(UNLICENSED),
+      dNote(CITY_CREDIT),
     ],
   };
 }

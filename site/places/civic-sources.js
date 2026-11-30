@@ -40,7 +40,9 @@ const SOURCES = [
   ["toronto-cams", "City of Toronto traffic cameras", "Open Government Licence – Toronto", /rescucameraimages|data\/toronto\/cams\.json/, 60 * 24 * 30, "data"],
   ["iwls", "CHS water levels (IWLS)", "Open Government Licence – Canada", /api-iwls\.dfo-mpo\.gc\.ca|\/toronto\/lake\.json/, 15, "live"],
   ["hydro", "ECCC real-time hydrometric data", "Open Government Licence – Canada", /api\.weather\.gc\.ca\/collections\/hydrometric/, 30, "live"],
-  ["tps", "Toronto Police Service Community Safety Indicators", "Open Government Licence – Ontario", /services\.arcgis\.com\/S9th0jAJ7bqgIRjw/, 60 * 24 * 120, "data"],
+  ["tps", "Toronto Police Service Community Safety Indicators", "Open Government Licence – Ontario", /services\.arcgis\.com\/S9th0jAJ7bqgIRjw\/.*Major_Crime/, 60 * 24 * 120, "data"],
+  ["tps-calls", "Toronto Police Service calls for service (in progress)", "Open Government Licence – Ontario", /services\.arcgis\.com\/S9th0jAJ7bqgIRjw\/.*C4S_Public/, 15, "live"],
+  ["torbike", "Bike Share Toronto station status (GBFS)", "Open Government Licence – Toronto (City Open Data listing)", /publicbikesystem\.net/, 5, "live"],
   ["data", "Open Places published data", "Each project's sources (see its page)", /\/data\/(?!roads\/cams|blink\/agencies)/, 60 * 24 * 3, "data"],
 ].map(([id, name, licence, re, fresh, kind]) => ({ id, name, licence, re, fresh, kind }));
 const byId = new Map(SOURCES.map((s) => [s.id, s]));
@@ -73,7 +75,7 @@ const MODULE_SOURCES = {
   airtraffic: ["adsb", "data", "faa"], waterways: ["ais", "data"], ferries: ["ais"],
   quakes: ["usgs", "nrcan"], bigquakes: ["usgs"], tsunami: ["nws", "tsunami"], ar: ["openmeteo"], unusual: ["data", "eccc", "nws"],
   hazards: ["bcws", "cwfis", "wfigs", "nws", "spc"], patterns: ["openmeteo", "nhc", "data", "eccc", "nws"], enso: ["data"], outlook: ["data"],
-  subway: ["bct", "gtfs"], torlake: ["iwls", "hydro"], rinks: ["toronto", "data"], torsafety: ["tps"],
+  subway: ["bct", "gtfs"], torlake: ["iwls", "hydro"], rinks: ["toronto", "data"], torsafety: ["tps"], torcalls: ["tps-calls"], bike: ["torbike", "data"],
   labike: ["metrobike"], lasea: ["ais"], trails: ["bcparks"], lnotices: ["langford"], crime: ["police", "data"], map: ["tiles"],
 };
 const sourcesOf = (m) => MODULE_SOURCES[m.id] || ["data"];

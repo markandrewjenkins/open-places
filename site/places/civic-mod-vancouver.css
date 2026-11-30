@@ -16,3 +16,12 @@
 .civ-vx-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font: 500 12px/1.3 var(--font); }
 .civ-vx-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .civ-vx-bar > i { display: block; height: 100%; background: var(--vx-c, var(--m-bike, var(--accent))); }
+/* City of Vancouver camera pictures (popup and the Bridges & Tunnels detail) */
+.civ-vcam { min-width: 270px; }
+.civ-vcam-g { display: grid; gap: 6px; margin: 6px 0 4px; }
+.civ-vcam-g figure { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.civ-vcam-g img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; background: var(--surface-2, rgba(127, 127, 127, 0.12)); }
+.civ-vcam-g figure.off img { opacity: 0.25; }
+.civ-vcam-g figcaption { font: 500 11px/1.3 var(--fig, var(--font)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.civ-vcam-cr a, .civ-vcam-near .note a { color: inherit; }
+.civ-vcam-near { display: flex; flex-direction: column; gap: 2px; }

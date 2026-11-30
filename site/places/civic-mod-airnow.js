@@ -97,12 +97,20 @@ export const aqiColor = (v) => (v <= 50 ? "var(--live, var(--good))" : v <= 100 
 const fc = (features) => ({ type: "FeatureCollection", features });
 const pt = (ll, properties) => ({ type: "Feature", geometry: { type: "Point", coordinates: ll }, properties });
 const stationsOf = (ctx) => airnowNear(ctx)?.data?.stations || null;
+/** a station reading's hour at the place: the hourly file's ValidDate (MM/DD/YY or YYYY-MM-DD) and ValidTime are UTC */
+export function anLocalTime(x, ctx) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(x.date || ""), q = /^(\d{4})-(\d{2})-(\d{2})/.exec(x.date || ""), [hh, mm] = String(x.time || "").split(":").map(Number);
+  const [y, mo, d] = m ? [+m[3] < 100 ? 2000 + +m[3] : +m[3], +m[1], +m[2]] : q ? [+q[1], +q[2], +q[3]] : [];
+  if (!y || !Number.isFinite(hh)) return x.time ? `${x.time} UTC` : "";
+  try { return new Date(Date.UTC(y, mo - 1, d, hh, mm || 0)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: tzOf(ctx.place) || undefined }); }
+  catch { return `${x.time} UTC`; }
+}
 const readings = (s) => Object.entries(s.by).filter(([, v]) => v != null).map(([k, v]) => `${PAR[k]} ${v}`).join(" · ");
 
 export const AN_PTS = { id: "an-st", title: "AirNow stations", icon: "wind", color: "var(--m-air, var(--accent))", kind: "circle",
   data: (ctx) => { const s = stationsOf(ctx); if (!s) return null;
     return fc(s.map((x) => pt([x.lon, x.lat], { id: x.id, title: `${x.name}: AQI ${x.aqi}`, r: 9, color: aqiColor(x.aqi),
-      body: `${aqiCat(x.aqi)} (${PAR[x.par]}) · ${readings(x)} · ${x.time} local, ${x.src}`, meta: "EPA AirNow · hourly, preliminary" }))); } };
+      body: `${aqiCat(x.aqi)} (${PAR[x.par]}) · ${readings(x)} · ${anLocalTime(x, ctx)}, ${x.src}`, meta: "EPA AirNow · hourly, preliminary" }))); } };
 export const AN_LBL = { id: "an-l", title: "AQI values", kind: "label", passive: true, color: "var(--ink)",
   data: (ctx) => { const s = stationsOf(ctx); return s ? fc(s.map((x) => pt([x.lon, x.lat], { title: x.name, label: String(x.aqi) }))) : null; } };
 

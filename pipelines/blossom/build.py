@@ -24,11 +24,11 @@ TREE_CITIES = {"victoria": "victoria", "vancouver": "vancouver", "esquimalt": "v
 TREE_SOURCES = {
     "victoria": {"name": "Victoria", "source": "City of Victoria tree inventory", "licence": "Open Government Licence – Victoria",
                  "url": "https://opendata.victoria.ca/"},
-    "esquimalt": {"name": "Esquimalt", "source": "Township of Esquimalt tree inventory", "licence": "no licence stated",
+    "esquimalt": {"name": "Esquimalt", "source": "Township of Esquimalt tree inventory", "licence": "no licence stated · non-commercial use",
                   "url": "https://gis.esquimalt.ca/arcgis/rest/services/Services/Trees/MapServer/0"},
     "vancouver": {"name": "Vancouver", "source": "City of Vancouver public trees", "licence": "Open Government Licence – Vancouver",
                   "url": "https://opendata.vancouver.ca/explore/dataset/public-trees/"},
-    "saanich": {"name": "Saanich", "source": "District of Saanich significant trees", "licence": "no licence stated",
+    "saanich": {"name": "Saanich", "source": "District of Saanich significant trees", "licence": "no licence stated · non-commercial use",
                 "url": "https://map.saanich.ca/server/rest/services/MAPS/SaanichMapService_External/MapServer/21"},
     "osm": {"name": "OpenStreetMap", "source": "Trees mapped in OpenStreetMap (natural=tree, genus Prunus)", "licence": "ODbL 1.0",
             "url": "https://www.openstreetmap.org/copyright"},

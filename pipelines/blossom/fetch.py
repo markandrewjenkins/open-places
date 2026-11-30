@@ -126,7 +126,7 @@ def _frame(rows: list[dict], city: str) -> pd.DataFrame:
 
 def add_crowd(trees: pd.DataFrame, refresh_inat: bool = False) -> pd.DataFrame:
     """Greater Victoria beyond the Victoria and Esquimalt inventories (no other council publishes one with species):
-    Saanich's significant trees (no licence stated), cherries and plums mapped in OpenStreetMap (natural=tree, Prunus; ODbL),
+    Saanich's significant trees (no licence stated · non-commercial use), cherries and plums mapped in OpenStreetMap (natural=tree, Prunus; ODbL),
     then iNaturalist observations as reported trees (CC0 / CC BY / CC BY-NC, credited per observer). Each source drops
     trees within 10-25 m of one already placed, so a tree mapped twice shows once."""
     trees = trees[~trees.city.isin(CROWD)]

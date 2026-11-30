@@ -53,6 +53,27 @@
 .la-bk-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 .la-bk-row em { font-style: normal; color: var(--muted); font-family: var(--fig); }
 
+/* CHP incidents (civic-mod-la-roads.js) */
+.la-chp { display: flex; flex-direction: column; gap: 6px; height: 100%; min-height: 0; }
+.la-chp-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); }
+.la-chp-sum i, .la-chp-row i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.la-chp-sum b { color: var(--ink); font-family: var(--fig); }
+.la-chp-list { display: flex; flex-direction: column; gap: 3px; overflow: auto; min-height: 0; }
+.la-chp-row { display: grid; grid-template-columns: 13px minmax(0, max-content) minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12px; }
+.la-chp-row b { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.la-chp-row span { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.la-chp-row em { font-style: normal; color: var(--muted); font-family: var(--fig); white-space: nowrap; }
+
+/* Beach water quality (civic-mod-la-beach.js) and scooters (civic-mod-la-bike.js) */
+.la-bw-rows { display: flex; flex-direction: column; gap: 3px; font-size: 12px; overflow: auto; min-height: 0; }
+.la-bw-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.la-bw-row i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--border); }
+.la-bw-row span { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.la-bw-row em { font-style: normal; color: var(--muted); font-family: var(--fig); white-space: nowrap; }
+.la-bw-lead { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+.la-bw-big { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+.la-bw-big b { font: 600 18px/1.1 var(--fig); color: var(--ink); margin-right: 2px; }
+
 /* Airport Status panel (civic-mod-la-air.js) */
 .la-faa { gap: 6px; }
 .la-faa-lead { margin: 0; font-size: 13px; color: var(--ink); font-weight: 600; }

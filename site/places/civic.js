@@ -108,7 +108,7 @@ const about = {
       el("p", {}, "Open Places is a personal project, shared as is: an experiment to see what open data can do for us. It brings live public feeds together on one map: weather, transit, roads, alerts, aircraft, ships and nature."),
       el("p", {}, "It starts with Greater Victoria and grows to other places of personal interest: Toronto next, then the West Coast of North America, and outward from there. Places outside Greater Victoria may have fewer pages for now."),
       el("p", {}, "It is ongoing and continuously improving. Data can be late, missing or wrong, so for anything that affects your safety, follow the official alert or the source itself."),
-      el("p", {}, "Every number shows its source and how fresh it is: click “Updated” at the top right. Open data only, with no sign-in, ads or analytics."),
+      el("p", {}, "Every number shows its source and how fresh it is: click “Updated” at the top right. Public data, used non-commercially, with no sign-in, ads or analytics."),
       el("p", {}, el("b", {}, "Not for commercial use."), " The data belongs to its publishers under their own licences; check those before reusing any of it."),
       el("p", {}, "More of my projects: ", el("a", { href: PORTFOLIO, target: "_blank", rel: "noopener" }, "Portfolio"), ".")),
     el("div", { class: "card prose civ-credits" }, el("h3", {}, "Credits and Data Sources"),
@@ -221,7 +221,7 @@ const cx = createConsole({
   kicker: (c) => kickerFor(c.place),
   heading: (c) => (c.place.anywhere ? `Around ${c.place.name}` : c.place.name),
   note: "", modules: topicModules, about,
-  foot: `<p class="note">Open data only · no sign-in, no ads, no analytics.</p>`,
+  foot: `<p class="note">Public data · non-commercial · no sign-in, no ads, no analytics.</p>`,
   ctx,
   onRoute: (r) => {
     setTitle();
@@ -828,6 +828,7 @@ function paintAlerts() {
 const world = $("#civ-world");
 const STYLE = { light: "https://tiles.openfreemap.org/styles/positron", dark: "https://tiles.openfreemap.org/styles/dark" };
 let map = null, pendingFly = null;
+const DENSE = new Set(["phoenix"]);   // regions whose municipalities wait for a closer zoom on the world map
 const countFor = (p) => { const c = { place: p, chain: chainOf(p) }; return SPECIALS.filter((m) => nodeFor(m, c)).length; };
 function ensureMap() {
   if (map) return;
@@ -840,12 +841,13 @@ function ensureMap() {
   pad(); addEventListener("resize", pad);
   map.on("styleimagemissing", (e) => { if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
   map.on("style.load", () => { map.setProjection({ type: "globe" }); tint(); });
-  map.on("zoom", () => world.classList.toggle("civ-zoomed", map.getZoom() >= 7.5));
+  // muni pins show from z7.5; a dense region's (Phoenix: many towns close together) from z8.8 as dots, named on hover (civic-mod-scw.css)
+  map.on("zoom", () => { const z = map.getZoom(); world.classList.toggle("civ-zoomed", z >= 7.5); world.classList.toggle("civ-z9", z >= 8.8); });
   map.on("move", () => { if (!world.hidden) globe.follow(map.getCenter(), map.getZoom()); });
   if (import.meta.env.DEV) window.__map = map;
-  for (const r of [...LIT, ...childrenOf("crd")]) {
+  for (const r of [...LIT, ...PLACES.filter((p) => p.level === "muni")]) {   // every region's municipalities
     const muni = r.level === "muni", n = countFor(r);
-    const m = el("button", { type: "button", class: `civ-pin${muni ? " muni" : ""}${r.id === "crd" ? " first" : ""}`, "aria-label": `${r.name}, ${n} topic${n === 1 ? "" : "s"}` },
+    const m = el("button", { type: "button", class: `civ-pin${muni ? ` muni${DENSE.has(r.parent) ? " dense" : ""}` : ""}${r.id === "crd" ? " first" : ""}`, "aria-label": `${r.name}, ${n} topic${n === 1 ? "" : "s"}` },
       el("span", { class: "civ-pin-dot" }), el("span", { class: "civ-pin-lbl" }, el("b", {}, r.name), muni ? "" : ` · ${n} topic${n === 1 ? "" : "s"}`));
     m.style.setProperty("--s", `${muni ? 7 : Math.round(8 + n * 0.9)}px`);
     m.addEventListener("click", (e) => {

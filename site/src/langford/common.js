@@ -1,8 +1,9 @@
 // Langford Boom Tracker: data loading and small helpers shared by the topic modules.
 //
-// Open data (langford.json, backtest.json) always loads. The City of Langford files (tracker.json, orthos.json) have no
-// stated licence: they are optional. probeOptional() is awaited before the console is built, so the Pipeline and
-// Then & Now topics only exist when their file is there, and nothing else depends on them.
+// Open data (langford.json, backtest.json) always loads. The City of Langford files (tracker.json, orthos.json) state no
+// licence; under the project rule of 2026-11-29 they are published for this personal, non-commercial project and
+// credited "no licence stated · non-commercial use". loadCity() is awaited before the console is built, so if a file
+// failed to build the Pipeline or Then & Now topic is simply left out and nothing else depends on it.
 import * as d3 from "d3";
 import { el, loadJSON } from "../shared/ui.js";
 
@@ -19,7 +20,8 @@ export const fMonth = d3.timeFormat("%b %Y"), fMonthS = d3.timeFormat("%b ’%y"
 export const fDate = (s) => (s ? d3.timeFormat("%b %-d, %Y")(new Date(String(s).slice(0, 10) + "T12:00")) : "–");
 export const GEO_ORDER = ["langford", "colwood", "sooke", "victoria", "saanich", "crd"];
 export const GEO_COL = { langford: "--lf", colwood: "--g-colwood", sooke: "--g-sooke", victoria: "--g-victoria", saanich: "--g-saanich", crd: "--g-crd", bc: "--muted" };
-export const UNLICENSED = "City of Langford data, no licence stated — local preview";
+export const CITY_LICENCE = "no licence stated · non-commercial use";
+export const CITY_CREDIT = `City of Langford · ${CITY_LICENCE}`;
 
 // Civic Atlas footprints (lon/lat): the City of Langford and the Capital Regional District
 export const LANGFORD_BBOX = [-123.596, 48.393, -123.447, 48.522];
@@ -37,18 +39,17 @@ export function loadOpen() {
 let btP = null;
 export const loadBacktest = () => (btP ||= loadJSON("../data/langford/backtest.json").then((B) => { L.BT = B; }));
 
-// optional files: resolve to the parsed JSON or null (a dev server answers a missing file with index.html)
-const optional = {};
-export function probeOptional(name) {
-  return (optional[name] ||= fetch("../data/langford/" + name).then(async (r) => {
+// City of Langford files: resolve to the parsed JSON or null (a dev server answers a missing file with index.html)
+const city = {};
+export function loadCity(name) {
+  return (city[name] ||= fetch("../data/langford/" + name).then(async (r) => {
     if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) return null;
-    try { const j = await r.json(); return j && j.langford_unlicensed === true ? j : null; } catch { return null; }
+    try { const j = await r.json(); return j && j.city_data === true ? j : null; } catch { return null; }
   }).catch(() => null));
 }
 
-// the "no licence" banner every view built on City data carries
-export const unlicensedTag = (extra) => el("p", { class: "lf-unlic", role: "note" }, el("b", {}, "⚠ "), UNLICENSED, extra ? ` · ${extra}` : "");
-export const unlicensedHTML = `<p class="lf-unlic" role="note"><b>⚠ </b>${UNLICENSED}</p>`;
+// the source line every view built on City data carries (a plain credit, not a warning)
+export const cityCreditHTML = (what) => `<p class="note lf-credit">Source: City of Langford ${what} · ${CITY_LICENCE}</p>`;
 
 // chip row (segmented buttons) that re-renders on change; returns the current value getter
 export function chips(host, items, cur, onPick) {

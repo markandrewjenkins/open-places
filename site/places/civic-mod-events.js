@@ -4,10 +4,10 @@
 //   - Farmers' markets and culture venues (theatres, music venues, cinemas, museums, galleries, arts centres, libraries)
 //     from OpenStreetMap (ODbL), events/culture_<region>.json (pipelines/events/build.py). Market days come from each
 //     market's opening_hours tag, read here for the next 7 days.
-//   - Event calendars: removed from the page (2026-11-23). Every Greater Victoria calendar we found (City of Victoria
-//     CityVibe, Langford, Saanich, the library, the Royal BC Museum, the Art Gallery, Tourism Victoria) is "all rights
-//     reserved", so the page could only list links with no dates: a thin, link-only feed. It comes back when one is
-//     published under an open licence.
+//   - Community events (2026-11-29): titles, dates, venue names and links only, from the calendars with a feed: the
+//     District of Oak Bay (no licence stated, non-commercial use) and the City of Langford (© the City: unaltered display
+//     only, no redistribution), events/calendar_<region>.json (pipelines/events/calendars.py, daily). No descriptions,
+//     images or marks. The library, museum, gallery, Victoria, Saanich and Tourism Victoria publish no usable feed.
 import * as d3 from "d3";
 import maplibregl from "maplibre-gl";
 import { el } from "../src/shared/ui.js";
@@ -122,6 +122,25 @@ const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
 const EV = { hide: new Set(), sel: null, map: null, layer: null, els: null, ctx: null };
 const dataOf = (ctx) => { const r = regionOf(ctx); return r ? file(`events/culture_${r}.json`, ctx).data || null : null; };
 
+// ------------------------------------------------------------------ community event calendars (titles, dates, links only)
+const calOf = (ctx) => { const r = regionOf(ctx); return r ? file(`events/calendar_${r}.json`, ctx) : null; };
+const CAL_SHORT = { oakbay: "Oak Bay", langford: "Langford" };
+const evDate = (s) => new Date(`${s}:00`);   // local wall time, no offset
+/** the events on now or starting within `days`: [{ ...e, s, e2, on }] */
+function calEvents(cal, today, days = 30) {
+  const t0 = day0(today), t1 = new Date(+t0 + days * DAY);
+  return (cal?.events || []).map((e) => ({ ...e, s: evDate(e.start), e2: e.end ? evDate(e.end) : null }))
+    .filter((e) => e.s < t1 && (e.e2 || new Date(+day0(e.s) + DAY)) >= t0)
+    .map((e) => ({ ...e, on: e.s < t0 })).sort((a, b) => (a.on ? t0 : a.s) - (b.on ? t0 : b.s) || a.s - b.s);
+}
+const calWhen = (e, today) => {
+  if (e.on) return `until ${fDay(e.e2)}`;
+  const d = day0(e.s).getTime() === +day0(today) ? "Today" : fDay(e.s);
+  const multi = e.e2 && day0(e.e2) > day0(e.s);
+  return e.all_day ? (multi ? `${d} – ${fDay(e.e2)}` : `${d} · all day`) : `${d} · ${hm(e.s.getHours() * 60 + e.s.getMinutes())}`;
+};
+const calCredit = (cal) => (cal?.sources || []).filter((s) => s.ok).map((s) => `${s.name} (headlines, dates and links only; © ${s.name})`).join(" · ");
+
 // ------------------------------------------------------------------ the map layer
 function evLayer(map, ctx) {
   const S = "ev-pts", ids = { c: "ev-c", sel: "ev-sel", t: "ev-t" };
@@ -186,9 +205,20 @@ function paint() {
   const when = (n) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
   const mk = d ? marketDays(d.places, today) : [];
   const nMk = d ? d.places.filter((p) => p.k === "market").length : 0;
+  const cal = calOf(ctx), evs = cal?.data ? calEvents(cal.data, today) : [];
+  const calRows = !cal ? null
+    : cal.err ? el("p", { class: "note" }, "Couldn't load the event calendars.")
+      : !cal.data ? el("p", { class: "note" }, "Loading the event calendars…")
+        : evs.length ? el("div", { class: "ev-list" }, ...evs.slice(0, 7).map((e) => el("a", { class: "ev-row ev-cal", href: e.url, target: "_blank", rel: "noopener", title: `${e.title} · on the ${cal.data.sources.find((s) => s.id === e.source)?.name || e.source} site` },
+          el("span", { class: "ev-n" }, e.title, " ↗"), el("small", {}, calWhen(e, today)),
+          el("small", { class: "ev-sub" }, [e.venue, CAL_SHORT[e.source] || e.source].filter(Boolean).join(" · ")))))
+          : el("p", { class: "note" }, "No events posted for the next 30 days.");
   EV.els.up.replaceChildren(...[
     next ? el("div", { class: "ev-hero" }, el("div", { class: "ev-k" }, el("em", { class: "civ-tag", "data-kind": "data" }, "Calendar"), "Next long weekend"),
       el("b", { class: "ev-t" }, next.name), el("span", { class: "ev-d" }, `${fDay(next.from)} – ${fDay(next.to)} · ${when(Math.round((day0(next.from) - day0(today)) / DAY))}`)) : null,
+    calRows ? el("h4", { class: "nt-h" }, "Community Events", cal?.data ? el("em", { class: "civ-tag", "data-kind": "data", title: `Snapshot of ${new Date(cal.data.generated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}` }, "Data") : null) : null,
+    calRows,
+    calRows && cal?.data ? el("p", { class: "nt-cred" }, `Events: ${calCredit(cal.data)}. Open each for details.`) : null,
     el("h4", { class: "nt-h" }, "Statutory Holidays"),
     el("div", { class: "ev-list" }, ...nh.map((h) => el("div", { class: "ev-row" + (h.long ? " long" : "") }, el("span", { class: "ev-n" }, h.name), el("small", {}, `${fDay(h.date)} · ${when(h.days)}${h.long ? " · long weekend" : ""}`)))),
     el("h4", { class: "nt-h" }, "Market Days This Week"),
@@ -235,14 +265,16 @@ export function eventsDef(h) {
     color: "var(--m-events)",
     stage,
     need: (ctx) => { const c = regionOf(ctx) ? file(`events/culture_${regionOf(ctx)}.json`, ctx) : null; if (c?.err) return { err: c.err };
-      const up = upcoming(ctx.date || new Date()), d = c?.data; return { up, next: up.find((x) => x.long), hol: up.find((x) => x.stat), mk: d ? marketDays(d.places, ctx.date || new Date()) : [], d }; },
+      const up = upcoming(ctx.date || new Date()), d = c?.data, cal = calOf(ctx)?.data, wk = cal ? calEvents(cal, ctx.date || new Date(), 7) : null;
+      return { up, next: up.find((x) => x.long), hol: up.find((x) => x.stat), mk: d ? marketDays(d.places, ctx.date || new Date()) : [], d, wk }; },
     season: () => 0.8, seasonal: false,
-    status: () => ({ kind: h.DATA, text: "Data", long: "Statutory holidays and long weekends computed from the BC Employment Standards Act rules; farmers' markets and culture venues from OpenStreetMap (ODbL, pipelines/events)." }),
-    source: () => "BC holiday rules + OpenStreetMap",
+    status: (ctx) => { const cal = calOf(ctx)?.data;
+      return { kind: h.DATA, text: "Data", long: `Statutory holidays and long weekends computed from the BC Employment Standards Act rules; farmers' markets and culture venues from OpenStreetMap (ODbL, pipelines/events); community events: titles, dates and links only from the District of Oak Bay and City of Langford calendars (daily snapshot${cal ? ` of ${new Date(cal.generated).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}` : ""}).` }; },
+    source: () => "BC holiday rules + OpenStreetMap + Oak Bay and Langford calendars",
     badge: (d) => (d.hol ? (d.hol.days === 0 ? "today" : `${d.hol.days} d`) : ""),
-    tileKpis: (d) => [[d.next ? d.next.name : "—", d.next ? `long weekend · ${fDay(d.next.from)}` : ""], [`${d.mk.length}`, "market days this week"]],
+    tileKpis: (d) => [[d.next ? d.next.name : "—", d.next ? `long weekend · ${fDay(d.next.from)}` : ""], d.wk ? [`${d.wk.length}`, "community events this week"] : [`${d.mk.length}`, "market days this week"]],
     kpis: (d) => [["Next long weekend", d.next?.name || "—", d.next ? `${fDay(d.next.from)} – ${fDay(d.next.to)}` : ""], ["Next holiday", d.hol?.name || "—", d.hol ? fDay(d.hol.date) : ""],
-      ["Markets", `${d.mk.length}`, "market days this week"], ["Venues", `${d.d ? d.d.places.filter((p) => p.k !== "market").length : "—"}`, "theatres, museums, galleries…"]],
+      ...(d.wk ? [["Events", `${d.wk.length}`, "this week · Oak Bay and Langford calendars"]] : []), ["Markets", `${d.mk.length}`, "market days this week"], ["Venues", `${d.d ? d.d.places.filter((p) => p.k !== "market").length : "—"}`, "theatres, museums, galleries…"]],
     mini: (host, d) => h.rowsList(host, d.up.filter((x) => x.stat).slice(0, 4).map((x) => [x.name, x.days === 0 ? "today" : `${x.days} d`, 1 - Math.min(1, x.days / 120)]), { fit: true, bars: true }),
   };
 }

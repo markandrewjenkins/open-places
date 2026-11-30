@@ -104,7 +104,7 @@ function oaksRight(d) {
       idx.has(`${t.ll[0]},${t.ll[1]}`) ? focus("oaks", { layer: "trees", props: treeProps(d, idx.get(`${t.ll[0]},${t.ll[1]}`)), ll: t.ll, zoom: 16.5 }) : null, "District of Saanich significant tree"])) : null,
     sub("Facts"),
     ...d.facts.slice(0, 3).map((x) => el("p", { class: "ow-fact" }, x.text, " ", el("a", { href: x.url, target: "_blank", rel: "noopener" }, x.src))),
-    cred(`Trees: City of Victoria (OGL-Victoria), Township of Esquimalt and District of Saanich significant trees (no licence stated), OpenStreetMap (ODbL) and trees reported on iNaturalist (CC0, CC BY or CC BY-NC, per observer; IDs of planted trees unverified). Crowd-sourced trees are outlined. Parks: OpenStreetMap (ODbL).`),
+    cred(`Trees: City of Victoria (OGL-Victoria), Township of Esquimalt and District of Saanich significant trees (no licence stated · non-commercial use), OpenStreetMap (ODbL) and trees reported on iNaturalist (CC0, CC BY or CC BY-NC, per observer; IDs of planted trees unverified). Crowd-sourced trees are outlined. Parks: OpenStreetMap (ODbL).`),
   ];
 }
 function paintOaks() {

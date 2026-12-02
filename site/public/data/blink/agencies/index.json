@@ -6,8 +6,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202611300/20261129 21:00:00/20261130 04:00:00",
-   "feed_start": "20261128",
+   "version": "202612020/20261201 21:00:00/20261202 04:00:00",
+   "feed_start": "20261130",
    "feed_end": "20270103",
    "bbox": [
     -123.75,
@@ -30,7 +30,7 @@
     "stops": 481590
    },
    "static_only": false,
-   "built": "2026-12-01T04:44+00:00"
+   "built": "2026-12-02T12:27+00:00"
   },
   "nanaimo": {
    "name": "BC Transit · Nanaimo",
@@ -1178,7 +1178,7 @@
    "credit": "Contains information licensed under the Open Government Licence – City of Calgary.",
    "terms": "https://data.calgary.ca/stories/s/u45n-7awa/",
    "tz": "America/Edmonton",
-   "version": "3a8437235b",
+   "version": "3dfc7f7f14",
    "feed_start": null,
    "feed_end": null,
    "bbox": [
@@ -1194,16 +1194,16 @@
     "tram"
    ],
    "days": {
-    "weekday": "2026-11-20",
-    "sat": "2026-11-21",
-    "sun": "2026-11-22"
+    "weekday": "2026-12-04",
+    "sat": "2026-12-05",
+    "sun": "2026-12-06"
    },
    "bytes": {
-    "network": 263256,
-    "stops": 1134874
+    "network": 262859,
+    "stops": 1134981
    },
    "static_only": false,
-   "built": "2026-11-17T00:15+00:00"
+   "built": "2026-12-02T12:28+00:00"
   },
   "edmonton": {
    "name": "Edmonton Transit Service",
@@ -1244,17 +1244,17 @@
    "credit": "Data provided by MassDOT / MBTA under the MassDOT Developers License Agreement.",
    "terms": "https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf",
    "tz": "America/New_York",
-   "version": "Fall 2026, 2026-11-27T21:14:36+00:00, version D",
-   "feed_start": "20261120",
+   "version": "Fall 2026, 2026-12-01T18:48:13+00:00, version D",
+   "feed_start": "20261124",
    "feed_end": "20261212",
    "bbox": [
-    -71.377,
+    -71.385,
     42.12,
     -70.856,
-    42.573
+    42.574
    ],
-   "routes": 186,
-   "stops": 7284,
+   "routes": 188,
+   "stops": 7235,
    "modes": [
     "bus",
     "ferry",
@@ -1268,11 +1268,11 @@
     "sun": "2026-12-06"
    },
    "bytes": {
-    "network": 191413,
-    "stops": 1196075
+    "network": 191668,
+    "stops": 1186639
    },
    "static_only": false,
-   "built": "2026-11-27T22:37+00:00"
+   "built": "2026-12-02T12:28+00:00"
   },
   "sacrt": {
    "name": "SacRT",
@@ -1410,7 +1410,7 @@
    "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
    "terms": "https://developer.metro.net/terms-conditions/",
    "tz": "America/Los_Angeles",
-   "version": "c4e78e18cd",
+   "version": "36d94dc7b4",
    "feed_start": "",
    "feed_end": "",
    "bbox": [
@@ -1426,16 +1426,16 @@
     "tram"
    ],
    "days": {
-    "weekday": "2026-11-30",
+    "weekday": "2026-12-14",
     "sat": "2026-12-12",
-    "sun": "2026-11-29"
+    "sun": "2026-12-06"
    },
    "bytes": {
-    "network": 7647,
-    "stops": 26638
+    "network": 7641,
+    "stops": 26595
    },
    "static_only": false,
-   "built": "2026-11-29T21:40+00:00"
+   "built": "2026-12-02T12:28+00:00"
   },
   "translink": {
    "name": "TransLink",
@@ -1473,6 +1473,6 @@
    "built": "2026-11-28T00:04+00:00"
   }
  },
- "generated": "2026-12-01T04:45+00:00",
+ "generated": "2026-12-02T12:28+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }

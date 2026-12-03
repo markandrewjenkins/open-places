@@ -2,7 +2,7 @@
 .civ-fpanel.flt { flex: none; max-height: 100%; }
 .civ-fpanel.flt > .flt-h { cursor: pointer; user-select: none; }
 .civ-fpanel.flt > .flt-h > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.flt-fold { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin: -3px -6px -3px 0; padding: 0; border: 0; border-radius: 6px;
+.flt-fold { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin: -3px -6px -3px 0; padding: 0; border: 0; border-radius: var(--r-md);
   background: none; color: var(--muted); cursor: pointer; transition: transform .15s, color .15s; }
 .flt-fold:hover, .flt-fold:focus-visible { color: var(--ink); background: color-mix(in oklab, var(--tc, var(--accent)) 14%, transparent); outline: none; }
 .civ-fpanel.flt[data-folded] .flt-fold { transform: rotate(-90deg); }

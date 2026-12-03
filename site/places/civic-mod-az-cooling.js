@@ -64,7 +64,7 @@ export function coolingNear(ctx, max = 15) {
 /** a one-line summary for the Cooling & Care panels */
 export function coolingNote(d, n) {
   if (!d) return "Loading the heat relief sites…";
-  if (d.err) return "The heat relief networks didn't answer.";
+  if (d.err) return "The heat relief networks aren't answering.";
   if (!d.near.length) return `No heat relief site listed within 15 km of ${n}.`;
   if (d.open.length) return `${d.open.length} open now within 15 km${d.near.length > d.open.length ? `, ${d.near.length - d.open.length} more in season only` : ""}.`;
   return `${d.near.length} within 15 km, closed for the season: the network ran ${d.season || "May to October"} and reopens in May.`;

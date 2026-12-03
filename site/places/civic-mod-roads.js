@@ -534,14 +534,14 @@ function css() {
   if (styled) return; styled = true;
   document.head.append(el("style", { id: "civ-roads-css" }, `
 .civ-cams { display: grid; grid-auto-rows: max-content; gap: 8px; height: 100%; overflow: auto; align-content: start; }
-.civ-cam { all: unset; box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.civ-cam { all: unset; box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
 button.civ-cam { cursor: pointer; }
 button.civ-cam:hover, button.civ-cam:focus-visible { border-color: var(--m-roads, var(--accent)); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-roads, var(--accent)) 30%, transparent); }
 .civ-cam > * { flex: none; }
 .civ-cam-img { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--surface-2); overflow: hidden; }
 .civ-cam-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .civ-cam[data-state="stale"] img, .civ-cam[data-state="off"] img { filter: grayscale(1); opacity: 0.6; }
-.civ-cam-n { position: absolute; right: 4px; bottom: 4px; font: 600 10px/1.4 var(--font); font-style: normal; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--ink); }
+.civ-cam-n { position: absolute; right: 4px; bottom: 4px; font: 600 10px/1.4 var(--font); font-style: normal; padding: 0 5px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--ink); }
 .civ-cam-cap { display: flex; flex-direction: column; gap: 1px; padding: 4px 6px 5px; font: 11px/1.3 var(--font); color: var(--muted); min-width: 0; }
 .civ-cam-cap b { color: var(--ink); font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .civ-cam-m, .civ-cam-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
@@ -551,23 +551,23 @@ button.civ-cam:hover, button.civ-cam:focus-visible { border-color: var(--m-roads
 .civ-cam[data-state="wait"] .civ-cam-t::before { background: var(--muted); }
 .civ-cam.big .civ-cam-cap b { font-size: 13px; }
 .civ-camstrip { display: grid; gap: 4px; height: 100%; align-items: stretch; }
-.civ-camstrip .civ-cam { border-radius: 4px; }
+.civ-camstrip .civ-cam { border-radius: var(--r-sm); }
 .civ-camstrip button.civ-cam, .civ-camdlg-g button.civ-cam { cursor: zoom-in; }
 .civ-camstrip .civ-cam-img { aspect-ratio: auto; height: 100%; }
-.civ-camdlg { width: min(1040px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius, 9px); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow: auto; }
+.civ-camdlg { width: min(1040px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow: auto; }
 .civ-camdlg[data-view="full"] { width: min(1320px, calc(100vw - 32px)); }
 .civ-camv { position: relative; }
-.civ-camv-box { position: relative; overflow: hidden; border-radius: 6px; background: #000; cursor: zoom-in; touch-action: none; user-select: none; }
+.civ-camv-box { position: relative; overflow: hidden; border-radius: var(--r-md); background: #000; cursor: zoom-in; touch-action: none; user-select: none; }
 .civ-camv-box[data-zoom="in"] { cursor: grab; }
 .civ-camv-box[data-zoom="in"]:active { cursor: grabbing; }
 .civ-camv-box .civ-cam { border: 0; border-radius: 0; background: #000; }
 .civ-camv-box .civ-cam-img { aspect-ratio: auto; height: min(calc(100vh - 290px), 900px); background: #000; }
 .civ-camv-box .civ-cam-img img { object-fit: contain; will-change: transform; transition: transform 0.12s ease-out; pointer-events: none; }
-.civ-camv-nav { all: unset; position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; display: grid; place-items: center; cursor: pointer; font: 300 40px/1 var(--font); color: #fff; background: rgba(0, 0, 0, 0.45); border-radius: 6px; }
+.civ-camv-nav { all: unset; position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; display: grid; place-items: center; cursor: pointer; font: 300 40px/1 var(--font); color: #fff; background: rgba(0, 0, 0, 0.45); border-radius: var(--r-md); }
 .civ-camv-nav.prev { left: 10px; } .civ-camv-nav.next { right: 10px; }
 .civ-camv-nav:hover, .civ-camv-nav:focus-visible { background: rgba(0, 0, 0, 0.7); outline: 2px solid var(--m-roads, var(--accent)); }
 .civ-camv-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
-.civ-camv-zoom button { all: unset; cursor: pointer; min-width: 30px; height: 30px; padding: 0 8px; box-sizing: border-box; display: grid; place-items: center; font: 600 15px/1 var(--font); color: #fff; background: rgba(0, 0, 0, 0.55); border-radius: 6px; }
+.civ-camv-zoom button { all: unset; cursor: pointer; min-width: 30px; height: 30px; padding: 0 8px; box-sizing: border-box; display: grid; place-items: center; font: 600 15px/1 var(--font); color: #fff; background: rgba(0, 0, 0, 0.55); border-radius: var(--r-md); }
 .civ-camv-zoom button:hover, .civ-camv-zoom button:focus-visible { background: rgba(0, 0, 0, 0.8); outline: 2px solid var(--m-roads, var(--accent)); }
 .civ-camv-bar { display: flex; align-items: baseline; gap: 6px 14px; margin-top: 8px; flex-wrap: wrap; font: 12px/1.4 var(--font); color: var(--muted); }
 .civ-camv-when { font: 600 14px/1.3 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -584,7 +584,7 @@ button.civ-cam:hover, button.civ-cam:focus-visible { border-color: var(--m-roads
 .civ-camdlg-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .civ-camdlg-h .note { margin: 2px 0 0; }
 .civ-camdlg-t { margin: 0; font: 600 16px/1.3 var(--display, var(--font)); color: var(--ink); }
-.civ-camdlg-x { all: unset; cursor: pointer; font-size: 22px; line-height: 1; padding: 2px 8px; border-radius: 6px; color: var(--muted); }
+.civ-camdlg-x { all: unset; cursor: pointer; font-size: 22px; line-height: 1; padding: 2px 8px; border-radius: var(--r-md); color: var(--muted); }
 .civ-camdlg-x:hover, .civ-camdlg-x:focus-visible { color: var(--ink); background: var(--surface-2); }
 .civ-camdlg-g { display: grid; gap: 10px; }
 .civ-camdlg-c { display: flex; flex-direction: column; gap: 3px; min-width: 0; }

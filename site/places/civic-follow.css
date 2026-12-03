@@ -1,31 +1,31 @@
 /* civic-follow.js: the "Focus & follow" button on a vehicle card, its hint, and the "Following <name> · Stop" pill on the map */
-.civ-follow-btn { flex: none; height: 24px; padding: 0 11px; border: 1px solid var(--sc, var(--accent)); border-radius: var(--pill, 999px);
-  background: var(--sc, var(--accent)); color: #fff; font: 650 11.5px/1 var(--font, inherit); cursor: pointer; white-space: nowrap; }
+.civ-follow-btn { flex: none; height: 24px; padding: 0 11px; border: 1px solid var(--sc, var(--accent)); border-radius: var(--r-md);
+  background: var(--sc, var(--accent)); color: #fff; font: 650 12px/1 var(--font, inherit); cursor: pointer; white-space: nowrap; }
 .civ-follow-btn:hover, .civ-follow-btn:focus-visible { filter: brightness(1.12); }
 .civ-follow-btn[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-.civ-follow-hint { margin: 4px 0 6px; font-size: 11.5px; color: var(--muted, var(--ink-2)); }
+.civ-follow-hint { margin: 4px 0 6px; font-size: 12px; color: var(--muted, var(--ink-2)); }
 .civ-follow-pill { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 5; display: inline-flex; align-items: center; gap: 10px;
-  height: 42px; padding: 0 6px 0 14px; border-radius: var(--pill, 999px); border: 2px solid var(--accent, #2a63d6);
-  background: color-mix(in oklab, var(--surface) 94%, transparent); backdrop-filter: blur(8px);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent, #2a63d6) 22%, transparent), 0 8px 26px rgba(0, 0, 0, 0.28);
+  height: 42px; padding: 0 6px 0 14px; border-radius: var(--r-md); border: 2px solid var(--accent, #2a63d6);
+  background: color-mix(in oklab, var(--surface) 94%, transparent); backdrop-filter: var(--glass-blur);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent, #2a63d6) 22%, transparent), var(--shadow-pop);
   color: var(--ink); font: 650 14.5px/1 var(--font, inherit); white-space: nowrap; pointer-events: auto; }
 .civ-follow-pill i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent, #2a63d6); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent, #2a63d6) 30%, transparent);
-  animation: civ-follow-beat 1.6s ease-in-out infinite; }
+  animation: civ-follow-beat 1.6s ease-in-out 2; }   /* twice on start and when found again (.lost → not lost restarts it), then still */
 .civ-follow-pill.lost { border-color: #e0a030; }
 .civ-follow-pill.lost i { background: #e0a030; animation: none; }
 .civ-follow-pill small { color: var(--muted, var(--ink-2)); font-weight: 450; font-size: 12px; }
-.civ-follow-pill button { height: 30px; padding: 0 14px; border: 0; border-radius: var(--pill, 999px); background: var(--accent, #2a63d6);
+.civ-follow-pill button { height: 30px; padding: 0 14px; border: 0; border-radius: var(--r-md); background: var(--accent, #2a63d6);
   color: #fff; font: 650 13px/1 var(--font, inherit); cursor: pointer; }
 .civ-follow-pill button:hover, .civ-follow-pill button:focus-visible { filter: brightness(1.12); }
 /* the hover hint by the cursor over a followable vehicle (followGestures) */
 .civ-follow-tip { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; display: flex; flex-direction: column; gap: 2px; max-width: 280px;
-  padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border, var(--line)); background: color-mix(in oklab, var(--surface) 95%, transparent);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); color: var(--ink); font: 650 12.5px/1.3 var(--font, inherit); }
-.civ-follow-tip span { color: var(--muted, var(--ink-2)); font-weight: 450; font-size: 11.5px; }
+  padding: 6px 10px; border-radius: var(--r-md); border: 1px solid var(--border, var(--line)); background: color-mix(in oklab, var(--surface) 95%, transparent);
+  box-shadow: var(--shadow-float); color: var(--ink); font: 650 12.5px/1.3 var(--font, inherit); }
+.civ-follow-tip span { color: var(--muted, var(--ink-2)); font-weight: 450; font-size: 12px; }
 @keyframes civ-follow-beat { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .civ-follow-pill i { animation: none; } }
 /* leaving / left the observation area: a short notice above the pill */
 .civ-follow-note { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 6; max-width: min(520px, calc(100% - 32px));
-  padding: 8px 14px; border-radius: 10px; font-size: 13px; line-height: 1.35; color: var(--ink, #111); background: var(--surface, #fff);
-  border: 1px solid #e0a030; box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.45); transition: opacity 0.5s; pointer-events: none; }
+  padding: 8px 14px; border-radius: var(--r-md); font-size: 13px; line-height: 1.35; color: var(--ink, #111); background: var(--surface, #fff);
+  border: 1px solid #e0a030; box-shadow: var(--shadow-float); transition: opacity 0.5s; pointer-events: none; }
 .civ-follow-note.out { opacity: 0; }

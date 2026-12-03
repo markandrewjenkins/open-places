@@ -36,6 +36,8 @@ import { color } from "./civic-stage.js";
 import { float, floatShow } from "./civic-float.js";
 import "./civic-mod-weather.css";   // the advisory pills and swatches (.trl-*)
 import "./civic-mod-trails.css";
+import { vsSet, vsTake } from "./civic-viewstate.js";   // hidden park classes ride in the address (pk=municipal,regional)
+import { plural } from "./civic-format.js";
 
 const RADIUS = 50, TTL = 15 * 60e3;
 const API = "https://bcparks.api.gov.bc.ca/api/public-advisories";
@@ -208,7 +210,7 @@ function miniMap(host, d, ctx) {
   const R = Math.min(w, h) / 2 - 6, k = R / RADIUS, [lon0, lat0] = d.ll, kx = 111.32 * Math.cos((lat0 * Math.PI) / 180);
   const P = ([lon, lat]) => [w / 2 + (lon - lon0) * kx * k, h / 2 - (lat - lat0) * 110.57 * k];
   const svg = d3.select(host).append("svg").attr("viewBox", `0 0 ${w} ${h}`).attr("width", w).attr("height", h).attr("class", "trl-mini").attr("role", "img")
-    .attr("aria-label", `${d.parks.length} parks with advisories within ${RADIUS} km`);
+    .attr("aria-label", `${plural(d.parks.length, "park")} with advisories within ${RADIUS} km`);
   for (const r of [10, 25, 50]) {
     svg.append("circle").attr("cx", w / 2).attr("cy", h / 2).attr("r", r * k).attr("class", "trl-ring");
     if (r * k > 22) svg.append("text").attr("x", w / 2 + r * k * 0.71 + 2).attr("y", h / 2 - r * k * 0.71).attr("class", "axis-t").text(`${r} km`);
@@ -245,14 +247,16 @@ export function addTrailLayers(map, ctx, o = {}) {
     map.addSource(ids.src, { type: "geojson", data: geo(), cluster: true, clusterRadius: 34, clusterMaxZoom: 11, clusterProperties: { rank: ["min", ["get", "rank"]], n: ["+", ["get", "n"]] } });
     const clCol = ["match", ["get", "rank"], 0, typeColor("closure"), 1, typeColor("wildlife"), 2, typeColor("fire"), 3, typeColor("trail"), typeColor("other")];
     map.addLayer({ id: ids.cl, type: "circle", source: ids.src, filter: ["has", "point_count"], paint: { "circle-color": clCol, "circle-opacity": 0.92, "circle-radius": ["interpolate", ["linear"], ["get", "point_count"], 2, 13, 10, 20],
-      "circle-stroke-color": surface, "circle-stroke-width": 2 } }, before);
+      "circle-stroke-color": ["case", ["==", ["get", "rank"], 0], ink, surface], "circle-stroke-width": ["case", ["==", ["get", "rank"], 0], 2.6, 2] } }, before);
     map.addLayer({ id: ids.clN, type: "symbol", source: ids.src, filter: ["has", "point_count"], layout: { "text-field": ["to-string", ["get", "n"]], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-allow-overlap": true },
       paint: { "text-color": "#fff" } }, before);
     map.addLayer({ id: ids.halo, type: "circle", source: ids.src, filter: ["==", ["get", "pid"], ""], paint: { "circle-radius": 17, "circle-color": accent, "circle-opacity": 0.16, "circle-stroke-color": ink, "circle-stroke-width": 2 } }, before);
-    map.addLayer({ id: ids.pt, type: "circle", source: ids.src, filter: ["!", ["has", "point_count"]], paint: { "circle-color": col, "circle-radius": ["+", 6, ["min", 4, ["get", "n"]]],
-      "circle-stroke-color": surface, "circle-stroke-width": 1.8 } }, before);
+    // the type by outline as well as colour: a closure has a dark ring, wildlife is a hollow ring, the rest are filled
+    const isT = (t) => ["==", ["get", "t"], t];
+    map.addLayer({ id: ids.pt, type: "circle", source: ids.src, filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["case", isT("wildlife"), surface, col], "circle-radius": ["+", 6, ["min", 4, ["get", "n"]]],
+      "circle-stroke-color": ["case", isT("wildlife"), typeColor("wildlife"), isT("closure"), ink, surface], "circle-stroke-width": ["case", isT("wildlife"), 3, isT("closure"), 2.6, 1.8] } }, before);
     map.addLayer({ id: ids.n, type: "symbol", source: ids.src, filter: ["all", ["!", ["has", "point_count"]], [">", ["get", "n"], 1]], layout: { "text-field": ["to-string", ["get", "n"]], "text-font": ["Noto Sans Bold"], "text-size": 10.5, "text-allow-overlap": true },
-      paint: { "text-color": "#fff" } }, before);
+      paint: { "text-color": ["case", ["==", ["get", "t"], "wildlife"], ink, "#fff"] } }, before);
     map.addLayer({ id: ids.lbl, type: "symbol", source: ids.src, filter: ["!", ["has", "point_count"]], minzoom: 9.2, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true },
       paint: { "text-color": ink, "text-halo-color": surface, "text-halo-width": 1.4 } }, before);
     paintSel();
@@ -287,7 +291,7 @@ export function addTrailLayers(map, ctx, o = {}) {
 /** the region's parks as highlighted areas (one colour per class), hover-brightened and clickable, plus the selected
  *  park's main trails coloured by difficulty → { update(), select(id), focusTrail(i), destroy(), fillId } */
 function addParkLayers(map, ctx, o = {}) {
-  const S = "pk-src", T = "pk-trails", ids = { af: "pk-af", al: "pk-al", at: "pk-at", tc: "pk-tc", tl: "pk-tl", tt: "pk-tt" };
+  const S = "pk-src", T = "pk-trails", ids = { af: "pk-af", al: "pk-al", at: "pk-at", tc: "pk-tc", tl: "pk-tl", tg: "pk-tg", th: "pk-th", tt: "pk-tt" };
   let alive = true, hover = null, selF = null, P = null, selId = null, focus = -1;
   const clsCol = () => ["match", ["get", "cls"], ...CLASSES.flatMap((c) => [c.id, color(c.c)]), color("var(--muted)")];
   const dCol = () => ["match", ["get", "d"], "easy", color("var(--live, #2f8f45)"), "moderate", color("var(--warn)"), "hard", color("var(--bad)"), color("var(--ink-2)")];
@@ -309,6 +313,9 @@ function addParkLayers(map, ctx, o = {}) {
     map.addSource(T, { type: "geojson", data: trailsFC() });
     map.addLayer({ id: ids.tc, type: "line", source: T, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": surf, "line-width": ["case", ["==", ["get", "on"], 1], 7.5, 5], "line-opacity": 0.85 } }, before);
     map.addLayer({ id: ids.tl, type: "line", source: T, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": dCol(), "line-width": ["case", ["==", ["get", "on"], 1], 4.5, 2.6] } }, before);
+    // difficulty by dash as well as colour: easy solid, moderate dashed, difficult dotted (surface-coloured cuts)
+    for (const [id, d, dash] of [[ids.tg, "moderate", [1.6, 1.4]], [ids.th, "hard", [0.6, 1.1]]])
+      map.addLayer({ id, type: "line", source: T, filter: ["==", ["get", "d"], d], layout: { "line-join": "round" }, paint: { "line-color": surf, "line-width": ["case", ["==", ["get", "on"], 1], 5.5, 3.6], "line-dasharray": dash } }, before);
     map.addLayer({ id: ids.tt, type: "symbol", source: T, minzoom: 12, layout: { "symbol-placement": "line", "text-field": ["get", "n"], "text-size": 11, "text-font": ["Noto Sans Regular"], "symbol-spacing": 320 },
       paint: { "text-color": ink, "text-halo-color": surf, "text-halo-width": 1.5 } }, before);
     const f = filt(); for (const l of [ids.af, ids.al, ids.at]) map.setFilter(l, f);
@@ -347,7 +354,7 @@ function addParkLayers(map, ctx, o = {}) {
     destroy() {
       alive = false;
       map.off("mousemove", ids.af, onMove); map.off("mouseleave", ids.af, onLeave); map.off("mousemove", ids.tl, onTrailMove); map.off("mouseleave", ids.tl, onLeave); map.off("style.load", onStyle);
-      for (const id of [ids.tt, ids.tl, ids.tc, ids.at, ids.al, ids.af]) if (map.getLayer(id)) map.removeLayer(id);
+      for (const id of [ids.tt, ids.th, ids.tg, ids.tl, ids.tc, ids.at, ids.al, ids.af]) if (map.getLayer(id)) map.removeLayer(id);
       for (const s of [T, S]) if (map.getSource(s)) map.removeSource(s);
     },
   };
@@ -488,13 +495,17 @@ function advPanel(ctx) {
 }
 /** right, top: the park classes (a key that also hides and shows each class) */
 function keyPanel() {
+  // a shared link's hidden classes (pk=), taken once when the key first paints (and again after Back / Forward)
+  const want = vsTake("pk");
+  if (want != null) { PANE.hide = new Set(want.split(",").filter((id) => CLS[id])); PANE.parks?.update(); }
+  vsSet("pk", [...PANE.hide].join(","));   // the address shows the filter in force (it outlives a page change in memory)
   const P = PANE.P, b = PANE.els.key;
   if (!P) { b.replaceChildren(el("p", { class: "note civ-empty" }, PANE.ctx && !parksKey(PANE.ctx) ? "No park map for this region yet." : "Loading the parks…")); return; }
   b.replaceChildren(
     el("div", { class: "trx-key" }, ...CLASSES.map((c) => {
       const off = PANE.hide.has(c.id);
       return el("button", { type: "button", class: "trx-kc", "aria-pressed": String(!off), title: `${off ? "Show" : "Hide"} ${c.label.toLowerCase()} parks: ${c.long}`, style: `--kc: ${c.c}`,
-        onclick: () => { off ? PANE.hide.delete(c.id) : PANE.hide.add(c.id); PANE.parks?.update(); keyPanel(); } },
+        onclick: () => { off ? PANE.hide.delete(c.id) : PANE.hide.add(c.id); vsSet("pk", [...PANE.hide].join(",")); PANE.parks?.update(); keyPanel(); } },
         el("i", {}), el("span", {}, el("b", {}, c.label), el("small", {}, c.long)), el("em", {}, `${P.counts[c.id] || 0}`));
     })),
     el("p", { class: "trx-hint" }, "Click a park for what to do there and its main trails. Markers: parks with BC Parks advisories."));
@@ -658,7 +669,7 @@ export function trailsDef(h) {
     tileKpis: (d) => d.planned ? [["Planned", "NPS alerts need a free key"]]
       : [[`${d.rows.length}`, `advisories at ${d.parks.length} park${d.parks.length === 1 ? "" : "s"}`], [`${count(d, "closure")}`, `closure${count(d, "closure") === 1 ? "" : "s"}`], [`${count(d, "wildlife")}`, "wildlife"]],
     kpis: (d, ctx) => { const P = parksData(ctx); return d.planned ? [["Trail advisories", "Planned", "NPS key needed"]]
-      : [["Advisories", `${d.rows.length}`, `${d.parks.length} parks within ${RADIUS} km`], ["Closures", `${count(d, "closure")}`], ["Wildlife", `${count(d, "wildlife")}`], ["Fire bans", `${count(d, "fire")}`],
+      : [["Advisories", `${d.rows.length}`, `${plural(d.parks.length, "park")} within ${RADIUS} km`], ["Closures", `${count(d, "closure")}`], ["Wildlife", `${count(d, "wildlife")}`], ["Fire bans", `${count(d, "fire")}`],
         ...(P ? [["Parks mapped", `${Object.keys(P.parks).length}`, `${P.counts.provincial + P.counts.national} national & provincial · ${P.counts.regional} regional`]] : [])]; },
     // tile: a static dot map of the parks around the place (each dot opens the leaf with that park selected)
     mini: (host, d, ctx) => miniMap(host, d, ctx),

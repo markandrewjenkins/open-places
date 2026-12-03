@@ -62,6 +62,7 @@ import { el, cssVar } from "../src/shared/ui.js";
 import { icon } from "./civic-icons.js";
 import { addAreaLayers, AREA } from "../src/shared/area.js";
 import { countryOf } from "./civic-data.js";
+import { vsSet, vsTake } from "./civic-viewstate.js";   // layer choices that differ from the page's defaults ride in the address (L=+radar,-cams)
 
 const STYLE = { light: "https://tiles.openfreemap.org/styles/positron", dark: "https://tiles.openfreemap.org/styles/dark" };
 const OFF_KEY = "odp-places-layers-off";
@@ -126,7 +127,10 @@ export function createStage({ ctx, isDark }) {
   const running = new Map();   // spec id → stop()
   const customs = new Map();   // spec id → cleanup()
   const off = store.get();
-  const isOn = (s) => !s.optional || (off.has(`${cur.key}:${s.id}`) ? false : off.has(`${cur.key}:${s.id}:on`) ? true : s.on !== false);
+  // a shared link's layer choices (L=) hold for the page it opened on, over this browser's own (which they don't change)
+  let urlOv = null;   // { key, m: Map(spec id → on) }
+  const isOn = (s) => !s.optional || (urlOv?.key === cur.key && urlOv.m.has(s.id) ? urlOv.m.get(s.id)
+    : off.has(`${cur.key}:${s.id}`) ? false : off.has(`${cur.key}:${s.id}:on`) ? true : s.on !== false);
 
   function ensure() {
     if (map) return map;
@@ -169,7 +173,7 @@ export function createStage({ ctx, isDark }) {
     try { fc = s.data?.(ctx) || null; } catch (e) { console.warn(`[stage] ${s.id}:`, e?.message || e); }
     if (!fc) return EMPTY;
     const base = color(s.color);
-    for (const f of fc.features) { const p = f.properties || (f.properties = {}); p.color = p.color ? color(p.color) : sevColor(p.sev || 0, base); p._l = s.id; }
+    for (const f of fc.features) { const p = f.properties || (f.properties = {}); p.color = p.color ? color(p.color) : sevColor(p.sev || 0, base); if (p.sc) p.sc = color(p.sc); p._l = s.id; }
     return fc;
   }
   function addSpec(s) {
@@ -187,6 +191,9 @@ export function createStage({ ctx, isDark }) {
     } else if (s.kind === "line") {
       map.addLayer({ id: `st-${s.id}-c`, type: "line", source: src, ...mz, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": surf, "line-width": ["+", ["coalesce", ["get", "w"], 2.5], 2.5], "line-opacity": ["coalesce", ["get", "op"], 0.9], "line-offset": ["coalesce", ["get", "off"], 0] } });
       map.addLayer({ id: `st-${s.id}-l`, type: "line", source: src, ...mz, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": ["coalesce", ["get", "w"], 2.5], "line-opacity": ["coalesce", ["get", "op"], 0.9], "line-offset": ["coalesce", ["get", "off"], 0] } });
+      // gap: 1 cuts the line into dashes (a surface-coloured overlay), so a class can differ by more than colour
+      map.addLayer({ id: `st-${s.id}-g`, type: "line", source: src, ...mz, filter: ["==", ["get", "gap"], 1], layout: { "line-join": "round" },
+        paint: { "line-color": surf, "line-width": ["+", ["coalesce", ["get", "w"], 2.5], 1], "line-dasharray": [1.1, 1.6], "line-offset": ["coalesce", ["get", "off"], 0] } });
     } else if (s.kind === "icon") {
       const img = `st-img-${s.id}`;
       // image() → one picture for every feature; or images() → { key: ImageData } and each feature's `icon` property picks one
@@ -204,13 +211,16 @@ export function createStage({ ctx, isDark }) {
       map.addLayer({ id: `st-${s.id}-t`, type: "symbol", source: src, ...mz, layout: { "text-field": ["coalesce", ["get", "label"], ["get", "title"]], "text-size": 12, "text-font": ["Noto Sans Regular"], "text-offset": [0, 1.1], "text-anchor": "top" },
         paint: { "text-color": ink, "text-halo-color": surf, "text-halo-width": 1.4 } });
     } else {
-      map.addLayer({ id: `st-${s.id}-p`, type: "circle", source: src, ...mz, paint: { "circle-color": ["get", "color"], "circle-radius": ["coalesce", ["get", "r"], 5.5],
-        "circle-stroke-color": surf, "circle-stroke-width": 1.5, "circle-opacity": ["coalesce", ["get", "op"], 0.95] } });
+      // a point can differ by shape-like cues as well as colour: hollow: 1 (a ring in its colour), sc / sw (its own outline)
+      const hollow = ["==", ["get", "hollow"], 1];
+      map.addLayer({ id: `st-${s.id}-p`, type: "circle", source: src, ...mz, paint: { "circle-color": ["case", hollow, surf, ["get", "color"]], "circle-radius": ["coalesce", ["get", "r"], 5.5],
+        "circle-stroke-color": ["case", hollow, ["get", "color"], ["has", "sc"], ["get", "sc"], surf], "circle-stroke-width": ["coalesce", ["get", "sw"], ["case", hollow, 2.6, 1.5]],
+        "circle-opacity": ["coalesce", ["get", "op"], 0.95], "circle-stroke-opacity": ["coalesce", ["get", "op"], 1] } });
     }
   }
   function removeSpec(id) {
     if (customs.has(id)) { try { customs.get(id)?.(); } catch { /* owner's cleanup */ } customs.delete(id); }
-    for (const l of [`st-${id}-af`, `st-${id}-al`, `st-${id}-at`, `st-${id}-f`, `st-${id}-l`, `st-${id}-c`, `st-${id}-a`, `st-${id}-t`, `st-${id}-i`, `st-${id}-p`]) if (map.getLayer(l)) map.removeLayer(l);
+    for (const l of [`st-${id}-af`, `st-${id}-al`, `st-${id}-at`, `st-${id}-f`, `st-${id}-g`, `st-${id}-l`, `st-${id}-c`, `st-${id}-a`, `st-${id}-t`, `st-${id}-i`, `st-${id}-p`]) if (map.getLayer(l)) map.removeLayer(l);
     if (map.getSource(`st-${id}`)) map.removeSource(`st-${id}`);
   }
   /** add / update the current page's layers; drop the rest. fresh = after a style load (everything is gone) */
@@ -436,10 +446,13 @@ export function createStage({ ctx, isDark }) {
       b.addEventListener("click", () => {
         const k = `${cur.key}:${s.id}`;
         if (on) { off.delete(`${k}:on`); off.add(k); } else { off.delete(k); off.add(`${k}:on`); }
+        urlOv?.m.delete(s.id);
         store.set(off); if (selected?.properties?._l === s.id) closePopup(); draw();
       });
       return b;
     }));
+    // the address shows the choices that differ from this page's defaults
+    vsSet("L", opt.map((s) => (isOn(s) === (s.on !== false) ? null : `${isOn(s) ? "+" : "-"}${s.id}`)).filter(Boolean).join(","));
   }
 
   // ---------------------------------------------------------------- selection: a popup near the feature
@@ -480,7 +493,12 @@ export function createStage({ ctx, isDark }) {
   function show({ key, specs = [], center = ctx.place.ll, zoom = 10, bounds = null, padding = null, animate = true, coverage = null, tint = null, home: h = null, flat = false }) {
     ensure();
     const fresh = key !== cur.key;
-    if (fresh) { closePopup(); userMoved = false; showHome(false); }
+    if (fresh) {
+      closePopup(); userMoved = false; showHome(false);
+      const L = vsTake("L");
+      if (L != null) urlOv = { key, m: new Map(L.split(",").filter(Boolean).map((x) => [x.replace(/^[+-]/, ""), !x.startsWith("-")])) };
+      else if (urlOv?.key !== key) urlOv = null;
+    }
     // the same page refreshing: a view the user has moved stays where it is
     const moved = fresh || (!userMoved && (cur.view?.center?.join() !== center.join() || cur.view?.zoom !== zoom));
     specs = specs.filter((s) => !s?.when || s.when(ctx));   // e.g. Bus speeds only in Greater Victoria

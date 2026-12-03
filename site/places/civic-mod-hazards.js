@@ -311,14 +311,22 @@ const FLAME_D = "M50 6C57 27 80 42 80 73C80 99 66 114 50 114C34 114 20 99 20 75C
 const CORE_D = "M50 62C55 73 65 81 65 94C65 105 58 111 50 111C42 111 35 105 35 95C35 85 44 77 50 62Z";
 const rgbOf = (c) => (color(c).match(/[\d.]+/g) || [128, 128, 128]).slice(0, 3).map(Number);
 /** a flame picture for an icon layer (2x): the stage colour, a lighter core, a surface-colour halo; faded = half strength */
-function flameImage(c, faded) {
+// stage of control by fill as well as colour: out of control solid, being held solid with a cut "line" across it,
+// under control hollow (an outline), out faded grey
+function flameImage(c, faded, st = "ooc") {
   const W = 56, H = 68, cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = cv.getContext("2d");
   const [r, gg, b] = rgbOf(c), [sr, sg, sb] = rgbOf("var(--surface)"), mix = (k) => `rgb(${[r, gg, b].map((v) => Math.round(v + (255 - v) * k)).join(",")})`;
   g.translate(2, 2.8); g.scale(0.52, 0.52);
   g.globalAlpha = faded ? 0.62 : 1;
   g.lineJoin = "round"; g.lineWidth = 11; g.strokeStyle = `rgb(${sr},${sg},${sb})`; g.stroke(new Path2D(FLAME_D));
+  if (st === "uc") {   // hollow: surface inside, a thick coloured outline
+    g.fillStyle = `rgb(${sr},${sg},${sb})`; g.fill(new Path2D(FLAME_D));
+    g.lineWidth = 10; g.strokeStyle = `rgb(${r},${gg},${b})`; g.stroke(new Path2D(FLAME_D));
+    return g.getImageData(0, 0, W, H);
+  }
   g.fillStyle = `rgb(${r},${gg},${b})`; g.fill(new Path2D(FLAME_D));
   g.fillStyle = mix(faded ? 0.35 : 0.55); g.fill(new Path2D(CORE_D));
+  if (st === "held") { g.save(); g.clip(new Path2D(FLAME_D)); g.fillStyle = `rgb(${sr},${sg},${sb})`; g.fillRect(0, 70, 100, 9); g.restore(); }   // the held line
   return g.getImageData(0, 0, W, H);
 }
 /** the glow and ring under a wildfire of note */
@@ -331,16 +339,23 @@ function glowImage() {
   return g.getImageData(0, 0, S, S);
 }
 /** the same flame as an inline SVG for the legend */
-function flameSvg(c, { faded = false, w = 14 } = {}) {
+let flameSeq = 0;
+function flameSvg(c, { faded = false, w = 14, st = "ooc" } = {}) {
   const s = d3.create("svg").attr("viewBox", "0 0 100 120").attr("width", w).attr("height", Math.round(w * 1.2)).attr("aria-hidden", "true").attr("class", "hz-flame");
+  if (st === "uc") { s.append("path").attr("d", FLAME_D).attr("fill", "var(--surface)").attr("stroke", c).attr("stroke-width", 12).attr("opacity", faded ? 0.62 : 1); return s.node(); }
   s.append("path").attr("d", FLAME_D).attr("fill", c).attr("opacity", faded ? 0.62 : 1);
   s.append("path").attr("d", CORE_D).attr("fill", "#fff").attr("opacity", faded ? 0.25 : 0.45);
+  if (st === "held") {
+    const id = `hz-fc${++flameSeq}`;
+    s.append("clipPath").attr("id", id).append("path").attr("d", FLAME_D);
+    s.append("rect").attr("x", 0).attr("y", 70).attr("width", 100).attr("height", 10).attr("fill", "var(--surface)").attr("clip-path", `url(#${id})`);
+  }
   return s.node();
 }
 /** the Wildfires map legend: status, size, of note, fading */
 function fireLegend(bc) {
   const it = (svg, label, cls = "") => el("span", { class: `hz-fleg-i ${cls}` }, svg, label);
-  const st = ["ooc", "held", "uc", ...(bc ? ["out"] : [])].map((k) => it(flameSvg(FIRE_CLS[k].c, { faded: k === "out" || (!bc && k === "uc") }), (bc ? FIRE_CLS[k].bc : FIRE_CLS[k].us).toLowerCase()));
+  const st = ["ooc", "held", "uc", ...(bc ? ["out"] : [])].map((k) => it(flameSvg(FIRE_CLS[k].c, { faded: k === "out" || (!bc && k === "uc"), st: k }), (bc ? FIRE_CLS[k].bc : FIRE_CLS[k].us).toLowerCase()));
   const sizes = (bc ? [[1, "1 ha"], [100, "100 ha"], [1e4, "10,000 ha"]] : [[1, "2 ac"], [100, "250 ac"], [1e4, "25,000 ac"]])
     .map(([ha, l]) => it(flameSvg("var(--ink-2)", { w: Math.round(26 * fireSz({ size: ha })) }), l));
   return el("div", { class: "hz-fleg" },
@@ -407,7 +422,7 @@ const fireLayers = () => [
   // out-of-control fires sit on top. Old fires (started over 30 days ago) and out fires use a faded picture.
   ...FLAME_LAYERS.map(([cls, title, faded]) => ({ id: `hz-f-${cls}`, title, icon: "flame", color: FIRE_CLS[cls.replace("-old", "")].c, kind: "icon",
     ...(cls === "out" ? { optional: true } : {}),
-    image: () => flameImage(FIRE_CLS[cls.replace("-old", "")].c, faded), iconSize: ["coalesce", ["get", "sz"], 0.7],
+    image: () => flameImage(FIRE_CLS[cls.replace("-old", "")].c, faded, cls.replace("-old", "")), iconSize: ["coalesce", ["get", "sz"], 0.7],
     data: (ctx) => { const d = safe(() => fireNeed(ctx)); if (!d) return null;
       return fc(fireFeats(d, ctx).filter((x) => x.cls === cls).map((x) => x.feat)); },
     select: fireSelect })),
@@ -440,7 +455,7 @@ function firePanels(ctx) {
   // right: the season, then the latest fires
   const season = d.bc
     ? body({ lede: `Fires started each week of the ${d.season.year} fire year (${f0(d.season.n)} so far, ${f0(d.season.size)} ha burned). ${d.season.causes.slice(0, 2).map(([c, n]) => `${c}: ${f0(n)}`).join(" · ")}.`, h: 150,
-      draw: (host) => C.timeCols(host, d.weeks.map(([t, v]) => ({ x: new Date(t), v, c: "accent-2", note: "fires started" })), { xFmt: d3.timeFormat("%b"), tipX: (x) => `Week of ${fDay(x)}`, unit: "fires", fmt: (v) => `${v} fires` }),
+      draw: (host) => C.timeCols(host, d.weeks.map(([t, v]) => ({ x: new Date(t), v, c: "accent-2", note: "fires started" })), { xFmt: d3.timeFormat("%b"), tipX: (x) => `Week of ${fDay(x)}`, unit: "fires", fmt: (v) => plural(v, "fire") }),
       credit: "BC Wildfire Service, live (OGL-BC)" })
     : body({ lede: d.season ? `${d.season.year}: ${f0(d.season.n)} wildfires in ${d.prov.name}, ${f0(d.season.size)} acres. Largest this year:` : "Loading this year's totals…", list: true,
       draw: (host) => host.replaceChildren(el("div", { class: "hz-rows" }, ...d.big.map((f) => row(f.name, `${fSize(f)} · ${stageText(f)}`, { dot: STAGE_C[f.status] })))),
@@ -476,7 +491,7 @@ export function wildfiresDef(h) {
     kpis: (d) => [["Status", d.quiet ? "Quiet" : "Active", d.bc ? `${d.counts[0][1]} out of control` : `${d.counts[1][1]} over 100 acres`], ["Burning", `${d.burning.length}`, d.bc ? "not out yet" : "not contained"],
       ["Nearest", d.nearest ? `${f0(d.nearest.km)} km` : "—", d.nearest?.name || "no fire burning"],
       d.bc ? ["Fire danger here", d.fdr == null ? "…" : d.fdr ? FDR[d.fdr] : "Not rated", "CWFIS"] : ["Red flag warnings", `${d.redflag.filter((r) => /Red Flag/.test(r.event)).length}`, d.prov.code],
-      d.bc ? ["Evacuation orders", `${d.orders}`, `${d.alerts} alerts`] : null,
+      d.bc ? ["Evacuation orders", `${d.orders}`, plural(d.alerts, "alert")] : null,
       d.season ? [`${d.season.year} season`, f0(d.season.n), `${f0(d.season.size)} ${d.season.unit}`] : null].filter(Boolean),
     mini: (host, d) => (d.bc ? C.timeCols(host, d.weeks.slice(-26).map(([t, v]) => ({ x: new Date(t), v, c: "accent-2" })), { unit: "fires" })
       : h.rowsList(host, d.big.slice(0, 4).map((f) => [f.name, fSize(f)]), { fit: true })),
@@ -736,7 +751,7 @@ function patNeed(ctx, h) {
     const s = alert ? "active" : !pd && !a ? "loading" : (t850 != null && t850 <= coldLine) || aoLow ? "watch" : "quiet";
     cards.push({ id: "arctic", name: "Polar Vortex & Arctic Air", s, key: last ? `AO ${last[1] > 0 ? "+" : ""}${last[1].toFixed(1)}` : "…",
       sub: alert ? `${cap(alert.name)} in effect (${alert.src}).` : `${t850 != null ? `Coldest air aloft in 7 days ${Math.round(t850)} °C at 850 hPa (Arctic air: ${coldLine} °C or colder). ` : ""}${fcMin != null ? `AO forecast low ${fcMin.toFixed(1)} (−2 or lower favours cold outbreaks).` : ""}`,
-      src: `NOAA CPC AO (public domain) · Open-Meteo (CC BY 4.0) · ${wc} alerts`, spark: a ? { v: [...a.obs.slice(-45).map((r) => r[1]), ...(a.fc || []).map((r) => r[1])], fc: Math.min(45, a.obs.length), thr: [-2], zero: true, tip: "Arctic Oscillation, 45 days and the GEFS forecast" } : null }); }
+      src: `NOAA CPC AO (public domain) · Open-Meteo (CC BY 4.0) · ${plural(wc, "alert")}`, spark: a ? { v: [...a.obs.slice(-45).map((r) => r[1]), ...(a.fc || []).map((r) => r[1])], fc: Math.min(45, a.obs.length), thr: [-2], zero: true, tip: "Arctic Oscillation, 45 days and the GEFS forecast" } : null }); }
 
   // bomb cyclone
   let bm = null;
@@ -767,7 +782,7 @@ function patNeed(ctx, h) {
     const s = alert ? "active" : !pd ? (p.err ? "na" : "loading") : (z >= 5880 && tx >= 30) || z >= 5940 ? "watch" : "quiet";
     cards.push({ id: "heat", name: "Heat Dome", s, key: z != null ? `${Math.round(z / 10)} dam` : "…",
       sub: alert ? `${cap(alert.name)} in effect (${alert.src}).` : pd ? `Highest 500 hPa height in 7 days ${f0(z)} m (a dome: about 5,880 m or more, with heat below); warmest day ${Math.round(tx)} °C.` : "Loading the forecast…",
-      src: `Open-Meteo (CC BY 4.0) · ${wc} alerts`, spark: pd ? { v: pd.hourly.geopotential_height_500hPa.map((x) => x ?? NaN), thr: [5880], lo: 5300, tip: "500 hPa height over the place, 7 days" } : null }); }
+      src: `Open-Meteo (CC BY 4.0) · ${plural(wc, "alert")}`, spark: pd ? { v: pd.hourly.geopotential_height_500hPa.map((x) => x ?? NaN), thr: [5880], lo: 5300, tip: "500 hPa height over the place, 7 days" } : null }); }
 
   // regional cards, each in its own file: a function (ctx) → card or null, with v(ctx) → a version for the memo above
   for (const f of REGION_CARDS) { const c = safe(() => f(ctx)); if (c) cards.push(c); for (const id of safe(() => f.hide?.(ctx)) || []) { const i = cards.findIndex((x) => x.id === id); if (i >= 0) cards.splice(i, 1); } }

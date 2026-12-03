@@ -135,14 +135,18 @@ export function signImage(kind, tone) {
 /** every sign, keyed `${kind}-${tone}` (for an "icon" stage spec's images()) */
 export const signImages = () => Object.fromEntries(SIGN_KINDS.flatMap(({ k }) => SIGN_TONES.map((t) => [`${k}-${t.k}`, signImage(k, t.k)])));
 /** sign size on the map by zoom */
-export const SIGN_SIZE = ["interpolate", ["linear"], ["zoom"], 7, 0.7, 10, 0.85, 13, 1.05];
+/** sign size on the map by zoom, and by severity (the icon key's tone): major larger, minor smaller, so severity reads
+ *  from size as well as colour (minor yellow / moderate orange / major red are close for many colour-blind viewers) */
+const TONE_K = ["case", ["in", "-major", ["coalesce", ["get", "icon"], ""]], 1.2, ["in", "-minor", ["coalesce", ["get", "icon"], ""]], 0.86, 1];
+export const SIGN_SIZE = ["interpolate", ["linear"], ["zoom"], 7, ["*", 0.7, TONE_K], 10, ["*", 0.85, TONE_K], 13, ["*", 1.05, TONE_K]];
+const TONE_PX = { minor: 9, moderate: 11, major: 13, off: 10 };
 
 /** the key: the kinds present (or all), then the colours */
 export function signLegend(kinds = null, { tones = ["minor", "moderate", "major", "off"] } = {}) {
   const ks = SIGN_KINDS.filter((x) => !kinds || kinds.includes(x.k));
   return el("div", { class: "civ-signleg" },
     el("div", { class: "civ-signleg-r" }, ...ks.map((x) => el("span", { class: "civ-signleg-i" }, sign(x.k, x.k === "closure" ? "major" : "moderate", { size: 15 }), x.label))),
-    el("div", { class: "civ-signleg-r civ-signleg-t" }, ...tones.map((t) => el("span", { class: "civ-signleg-i" }, el("i", { style: `background:${TONE[t].css}` }), TONE[t].label)),
+    el("div", { class: "civ-signleg-r civ-signleg-t" }, ...tones.map((t) => el("span", { class: "civ-signleg-i" }, el("i", { style: `background:${TONE[t].css};width:${TONE_PX[t]}px;height:${TONE_PX[t]}px` }), `${TONE[t].label}${t === "major" ? " (larger)" : t === "minor" ? " (smaller)" : ""}`)),
       ks.some((x) => x.k === "works") ? el("span", { class: "civ-signleg-i" }, el("i", { style: "background:var(--sev-works)" }), "Construction: orange, red when major") : null));
 }
 

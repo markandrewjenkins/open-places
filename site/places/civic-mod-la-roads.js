@@ -27,6 +27,7 @@ import * as RS from "./civic-mod-roadsigns.js";
 import { camImage, CAM_SIZE } from "./civic-mod-traffic.js";
 import { color, circleFeature } from "./civic-stage.js";
 import "./civic-mod-la.css";
+import { plural } from "./civic-format.js";
 
 /** place id → Caltrans district (the relay allows exactly these) */
 const DIST = { la: 7, sfbay: 4, sacramento: 3, sandiego: 11 };
@@ -288,7 +289,7 @@ const n = (xs) => (xs ? `${xs.length}` : "—");
 const PARTS = {
   status: (ctx) => { const d = need(ctx);
     if (!d || d.err) return { kind: "live", text: "Live", long: CREDIT };
-    if (d.ctErr && d.camErr) return { kind: "live", text: "Feed down", long: `Caltrans didn't answer. ${CREDIT}` };
+    if (d.ctErr && d.camErr) return { kind: "live", text: "Feed down", long: `Caltrans isn't answering. ${CREDIT}` };
     return { kind: "live", text: "Live", long: `${d.closures ? `${d.now.length} lane closures in effect within ${NEAR} km (Caltrans LCS through the relay, every 5 min)` : "Lane closures need the relay update (owner redeploy)"}; ${d.cams ? `${d.cams.length} Caltrans cameras` : "cameras loading"}; ${d.signs.length} message signs nearby; ${d.incidents ? `${d.incidents.length} CHP incidents within ${NEAR} km (every 3 min)` : chpWhy(d)}. ${CREDIT} ${CHP_CREDIT} Freeway speeds aren't shown: Caltrans PeMS needs an account.` }; },
   source: () => "Caltrans CWWP2 · public domain · CHP via QuickMap",
   badge: (d) => (d.now ? `${d.now.length}` : d.camsNear ? `${d.camsNear.length} cams` : "…"),
@@ -305,7 +306,7 @@ const PARTS = {
     draw: (host) => (d.camsNear?.length ? camGrid(host, d.camsNear, 12) : host.replaceChildren(el("p", { class: "note civ-empty" }, d.camErr ? "Couldn't load Caltrans' camera list." : "Loading…"))),
     listTitle: "Lane Closures",
     list: (host) => {
-      if (!d.closures) return host.replaceChildren(el("p", { class: "note civ-empty" }, d.ctErr ? "Caltrans didn't answer." : `Lane closures come through the relay's new Caltrans route, which goes live once the owner redeploys it. Cameras and signs are live already.`));
+      if (!d.closures) return host.replaceChildren(el("p", { class: "note civ-empty" }, d.ctErr ? "Caltrans isn't answering." : `Lane closures come through the relay's new Caltrans route, which goes live once the owner redeploys it. Cameras and signs are live already.`));
       const xs = [...d.now, ...d.soon].slice(0, 40);
       if (!xs.length) return host.replaceChildren(el("p", { class: "note civ-empty" }, `No Caltrans lane closures within ${NEAR} km now or in the next 6 hours.`));
       RS.signRows(host, xs.map((c) => { const [kind, tone] = clIcon(c).split("-");
@@ -319,7 +320,7 @@ const PARTS = {
 /** CHP incidents within 40 km, newest first (type, road / cross street, time, distance; no free text) */
 function chpExtra(d) {
   return [{ title: "CHP Incidents",
-    sub: d.incidents ? `${d.incidents.length} incidents the CHP lists within ${NEAR} km now, newest first (${d.chpAll ?? "?"} statewide). Type, road and time only. ${CHP_CREDIT}` : `${chpWhy(d)}. ${CHP_CREDIT}`,
+    sub: d.incidents ? `${plural(d.incidents.length, "incident")} the CHP lists within ${NEAR} km now, newest first (${d.chpAll ?? "?"} statewide). Type, road and time only. ${CHP_CREDIT}` : `${chpWhy(d)}. ${CHP_CREDIT}`,
     draw: (h) => {
       if (!d.incidents) return h.replaceChildren(el("p", { class: "note civ-empty" }, `${chpWhy(d)}: QuickMap has no CORS, so the page reads it through the relay's /caltrans/chp.json.`));
       if (!d.incidents.length) return h.replaceChildren(el("p", { class: "note civ-empty" }, `No CHP incidents listed within ${NEAR} km right now.`));
@@ -332,12 +333,12 @@ function chpExtra(d) {
     } }];
 }
 function signsExtra(d) {
-  return d.signs.length ? [{ title: "Freeway Message Signs", sub: `What Caltrans' ${d.signs.length} signs within ${NEAR} km say now${d.tt.length ? ", travel times first" : ""}; the same message on several signs shows once (live, every 5 min).`,
+  return d.signs.length ? [{ title: "Freeway Message Signs", sub: `What Caltrans' ${plural(d.signs.length, "sign")} within ${NEAR} km say now${d.tt.length ? ", travel times first" : ""}; the same message on several signs shows once (live, every 5 min).`,
     draw: (h) => {
       const by = new Map();
       for (const s of [...d.tt, ...d.signs.filter((x) => !d.tt.includes(x))]) { if (!s.lines.length) continue; const k = s.lines.join("|"); const g = by.get(k); if (g) g.push(s); else by.set(k, [s]); }
       const xs = [...by.values()].slice(0, 12);
-      if (!xs.length) return h.replaceChildren(el("p", { class: "note civ-empty" }, `All ${d.signs.length} signs within ${NEAR} km are blank right now.`));
+      if (!xs.length) return h.replaceChildren(el("p", { class: "note civ-empty" }, `All ${plural(d.signs.length, "sign")} within ${NEAR} km are blank right now.`));
       h.replaceChildren(el("div", { class: "la-signs" }, ...xs.map(([s, ...more]) => el("div", { class: "la-sign", title: [s, ...more].slice(0, 8).map((x) => `${x.route} ${x.dir} · ${x.name} · ${Math.round(x.km)} km`).join("\n") + (more.length > 7 ? `\n… and ${more.length - 7} more` : "") },
         el("div", { class: "la-sign-face" }, ...s.lines.map((l) => el("span", {}, l))),
         el("div", { class: "la-sign-at" }, `${s.route} ${s.dir ? `${s.dir[0]}B` : ""} · ${s.name.toLowerCase()}`, more.length ? el("span", { class: "la-sign-n" }, `+${more.length} more`) : null))))); } }] : [];

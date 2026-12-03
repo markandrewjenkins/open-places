@@ -14,6 +14,7 @@
 import { el } from "../src/shared/ui.js";
 import { get as cached, km, provinceOf } from "./civic-data.js";
 import { relayURL } from "../src/shared/relay.js";
+import { plural } from "./civic-format.js";
 
 const NEAR = 40, CLOSE = 25;
 const CREDIT = "AZ511, Arizona Department of Transportation";
@@ -47,28 +48,28 @@ export function need(ctx) {
   return { az: true, p: ctx.place, ev, closed: ev?.filter((x) => x.closed) || null, cams, needsKey, relayOld, err: !ev && !needsKey && !relayOld ? err : null, at: e.at,
     wz, wzClosed: wz?.filter((z) => z.impact === "all-lanes-closed" && !z.soon) || null, wzOld: w.err?.status === 404, wzUpdated: w.data?.updated || null };
 }
-const wzWhy = (d) => (d.wz ? "" : d.wzOld ? "ADOT's work zones come through the relay's new route, live once the owner redeploys the relay." : "ADOT's work-zone feed didn't answer.");
+const wzWhy = (d) => (d.wz ? "" : d.wzOld ? "ADOT's work zones come through the relay's new route, live once the owner redeploys the relay." : "ADOT's work-zone feed isn't answering.");
 const wzLabel = (z) => `${z.road || "Road"}${z.dir && !/both|unknown/i.test(z.dir) ? ` ${z.dir}` : ""}`;
 const wzWhat = (z) => `${impactOf(z)[1]}${z.soon ? `, from ${new Date(z.start).toLocaleDateString([], { month: "short", day: "numeric", timeZone: "America/Phoenix" })}` : ""}`;
 const why = (d) => (d.needsKey ? "AZ511 events and cameras light up once the owner adds a free AZ511 developer key to the relay (Worker secret AZ511_KEY)."
   : d.relayOld ? "AZ511 comes through the relay's new route, which goes live once the owner redeploys the relay (and adds the AZ511 key)."
-  : "AZ511 didn't answer.");
+  : "AZ511 isn't answering.");
 const evLabel = (x) => `${x.road || "Road"}${x.dir && !/both|all/i.test(x.dir) ? ` ${x.dir}` : ""}`;
 const evWhat = (x) => (x.closed ? "closed" : (x.sub || x.type || "event").toLowerCase());
 
 const PARTS = {
   status: (ctx) => { const d = need(ctx);
     if (!d) return { kind: "live", text: "…", long: CREDIT };
-    if (!d.ev && !d.wz) return { kind: "planned", text: d.needsKey && !d.wzOld ? "Needs key" : d.relayOld || d.wzOld ? "Relay update" : "Feed down", long: `${why(d)} ${wzWhy(d)}` };
-    return { kind: "live", text: "Live", long: `${d.wz ? `${WZ_CREDIT}: ${d.wz.length} current work zones within ${NEAR} km, through the relay every 5 min. ` : wzWhy(d)}${d.ev ? `${CREDIT}: ${d.ev.length} events within ${NEAR} km, every 2 min${d.cams ? `; ${d.cams.length} cameras` : ""}.` : why(d)}` }; },
+    if (!d.ev && !d.wz) return { kind: "planned", text: d.needsKey && !d.wzOld ? "Needs key" : d.relayOld || d.wzOld ? "Not live yet" : "Feed down", long: `${why(d)} ${wzWhy(d)}` };
+    return { kind: "live", text: "Live", long: `${d.wz ? `${WZ_CREDIT}: ${d.wz.length} current work zones within ${NEAR} km, through the relay every 5 min. ` : wzWhy(d)}${d.ev ? `${CREDIT}: ${plural(d.ev.length, "event")} within ${NEAR} km, every 2 min${d.cams ? `; ${plural(d.cams.length, "camera")}` : ""}.` : why(d)}` }; },
   source: (ctx) => { const d = need(ctx); return d?.ev ? "AZ511 (ADOT) · live" : d?.wz ? "ADOT WZDx work zones · live" : "AZ511 (ADOT) · needs key"; },
   badge: (d) => (d.ev ? `${d.ev.length}` : d.wz ? `${d.wz.length}` : "—"),
-  tileKpis: (d) => d.ev ? [[`${d.ev.length}`, `AZ511 events within ${NEAR} km${d.closed.length ? ` · ${d.closed.length} closures` : ""}`], [d.cams ? `${d.cams.length}` : "—", "ADOT cameras nearby"]]
-    : d.wz ? [[`${d.wz.length}`, `work zones within ${NEAR} km${d.wzClosed.length ? ` · ${d.wzClosed.length} fully closed` : ""}`], ["—", d.needsKey ? "incidents + cameras need the AZ511 key" : "incidents + cameras: relay update"]]
-    : [["—", d.needsKey ? "AZ511 needs the owner's key" : "AZ511 needs the relay update"], ["—", "cameras: same"]],
+  tileKpis: (d) => d.ev ? [[`${d.ev.length}`, `AZ511 events within ${NEAR} km${d.closed.length ? ` · ${plural(d.closed.length, "closure")}` : ""}`], [d.cams ? `${d.cams.length}` : "—", "ADOT cameras nearby"]]
+    : d.wz ? [[`${d.wz.length}`, `work zones within ${NEAR} km${d.wzClosed.length ? ` · ${d.wzClosed.length} fully closed` : ""}`], ["—", d.needsKey ? "incidents + cameras need the AZ511 key" : "incidents + cameras: not live yet"]]
+    : [["—", d.needsKey ? "AZ511 needs the owner's key" : "AZ511 not live yet"], ["—", "cameras: same"]],
   kpis: (d) => [...(d.ev ? [["Events nearby", `${d.ev.length}`, `within ${NEAR} km · AZ511, live`], ["Closures", `${d.closed.length}`, "full closures"], ["Cameras", d.cams ? `${d.cams.length}` : "—", `within ${NEAR} km`]]
-      : [["Incidents + cameras", d.needsKey ? "Needs key" : "Relay update", "AZ511 (ADOT)"]]),
-    d.wz ? ["Work zones", `${d.wz.length}`, `within ${NEAR} km · ${d.wz.filter((z) => z.rank <= 1).length} with lanes closed · ADOT WZDx`] : ["Work zones", d.wzOld ? "Relay update" : "—", "ADOT WZDx"]],
+      : [["Incidents + cameras", d.needsKey ? "Needs key" : "Not live yet", "AZ511 (ADOT)"]]),
+    d.wz ? ["Work zones", `${d.wz.length}`, `within ${NEAR} km · ${d.wz.filter((z) => z.rank <= 1).length} with lanes closed · ADOT WZDx`] : ["Work zones", d.wzOld ? "Not live yet" : "—", "ADOT WZDx"]],
   mini: (host, d) => host.replaceChildren(el("p", { class: "note civ-empty" }, d.ev ? (d.ev.length ? `${d.ev.length} AZ511 events within ${NEAR} km${d.closed.length ? `, ${d.closed.length} closed` : ""}.` : `No AZ511 events within ${NEAR} km.`)
     : d.wz ? `${d.wz.length} work zones within ${NEAR} km, ${d.wz.filter((z) => z.rank <= 1).length} with lanes closed (ADOT WZDx).` : `${why(d)} ${wzWhy(d)}`)),
   main: (d) => ({
@@ -129,6 +130,6 @@ export const LAYERS = [
   { id: "az-cams", when: covers, title: "ADOT cameras", icon: "camera", color: "var(--ink)", kind: "circle", optional: true,
     data: (ctx) => { if (!covers(ctx)) return null; const d = need(ctx); if (!d?.cams) return null; camById.clear();
       return fc(d.cams.map((c) => { camById.set(c.id, c); return pt([c.lon, c.lat], { id: c.id, title: c.name || c.road || "Camera", body: c.road || "", r: 4, meta: "ADOT camera (AZ511)" }); })); },
-    select: (f) => { const c = camById.get(String(f.properties.id)); return c ? el("div", {}, el("img", { src: c.url, alt: `ADOT camera: ${c.name || c.road || ""}`, style: "width:100%;border-radius:6px" }), el("p", { class: "note" }, `${c.name || ""} · ${CREDIT}`)) : null; } },
+    select: (f) => { const c = camById.get(String(f.properties.id)); return c ? el("div", {}, el("img", { src: c.url, alt: `ADOT camera: ${c.name || c.road || ""}`, style: "width:100%;border-radius:var(--r-md)" }), el("p", { class: "note" }, `${c.name || ""} · ${CREDIT}`)) : null; } },
 ];
 const camById = new Map();

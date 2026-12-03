@@ -102,6 +102,7 @@ One scale, as tokens on `:root` in `civic.css`:
   - the world-map panel and tools
 - Blur is always `blur(12px) saturate(1.2)`, set once as `--glass-blur`.
 - Cards inside a panel, tiles (already `--glass` at 0.92), tooltips over other panels, and anything on phone widths (where nothing floats over the map) get no blur.
+- Since 2026-11-29 every remaining blur reads `var(--glass-blur)`. The blur is gone from `.cx-app .card`, `.cx-tile` and the ferry and trail map cards.
 
 ## Type
 
@@ -124,6 +125,9 @@ One scale, as tokens on `:root` in `civic.css`:
 
 - Panel and card titles are 11 px / 700 UPPERCASE in a tinted band (`.civ-fp-h`, `.cx-card-title`).
 - Headings are short Title Case factual labels ("Live Bus Map"): never sentences, questions or puns. They use `text-wrap: balance`. Notes and body paragraphs use `text-wrap: pretty`.
+- Since 2026-11-29 the floors hold in every `site/places` stylesheet:
+  - 209 sizes were raised, either to 11 px (UPPERCASE or letter-spaced rules, and SVG chart text) or to 12 px (everything else).
+  - Map symbol text drawn by MapLibre is outside this rule.
 - Half-pixel sizes (9.5, 10.5, 11.5, 12.5, 13.5) are retired in new code. Existing 12.5 and 13.5 px may stay until a panel is reworked, because both sit above the floor.
 
 ## Icons
@@ -191,6 +195,55 @@ Every colour-coded value also carries text, a sign, an arrow or a shape:
 - **Map categories:** a legend that uses the same mark the map draws (shape, dash or icon). Lines that differ by status (bus speeds, trail difficulty) also differ by dash or width.
 - **Feed state:** the tag text, and the dot shape in the table above.
 
+### Map Marks in Use
+
+| Map | Cue besides colour |
+|---|---|
+| Bus speeds (`civic-mod-traffic.js`) | free thin and solid, slow dashed (`gap: 1`), congested thick; the legend draws the same lines |
+| Trail difficulty (`civic-mod-trails.js`) | easy solid, moderate dashed, difficult dotted; the difficulty pill shows the line |
+| Trail advisories | closure ringed dark, wildlife a hollow ring, fire and trail filled, other small |
+| Police calls (Toronto, Arizona) | traffic a hollow ring, other calls smaller, violence and property filled (far apart in hue) |
+| Beach water (LA) | advisory a hollow ring, closed ringed dark, no result small |
+| AQI / AQHI stations | the number on the map; moderate a hollow ring, unhealthy ringed dark; the legend lists the three bands |
+| Wildfires | out of control solid, being held solid with a cut "held line", under control hollow, out faded |
+| Road signs | the sign's shape is the kind; severity also by size (major larger, minor smaller) |
+| Severity dots, alert feed | triangle, diamond, ring, dot |
+| Golf hours, HeatRisk, bike gusts | fair half-filled and poor hatched; the HeatRisk level number; ↑ and ↑↑ on gusts |
+
+The stage's generic layers take these as feature properties:
+
+- circles: `hollow: 1` (a ring in the feature's colour), `sc` and `sw` (its own outline colour and width), `r` (radius)
+- lines: `gap: 1` (dashed), `w` (width)
+
+Park classes are checked with the simulation script described under Category Palettes. Every pair is at ΔE2000 ≥ 12 under deuteranopia and protanopia:
+
+| Class | Light | Dark |
+|---|---|---|
+| national | `#8e2f6c` | `#e8a0d0` |
+| provincial | `#2f7d5b` | `#6cc79d` |
+| regional | `#3d8fbd` | `#2b78a8` |
+| municipal | `#9a7418` | `#dcb85a` |
+
+The status trio (`--live`, `--warn`, `--bad`) cannot pass that check without changing the skins, so wherever it encodes something it always carries one of the cues above.
+
+## Shareable Views
+
+The address is the view. The place is `?p=` and the page is `#topic/leaf/item`. `civic-viewstate.js` adds what a viewer chose on the page:
+
+| Key | Holds | Set by |
+|---|---|---|
+| `f` | the followed vehicle (`ship:316001234`, `air:c07a1b`, `ferry:…`, `bus:v:victoria:9542`) | `civic-follow.js` startFollow / stopFollow |
+| `rt` | the chosen transit route (`r:victoria:95`) | `civic-transit-stage.js` pick |
+| `pk` | park classes hidden on Parks & Trails (`municipal,regional`) | `civic-mod-trails.js` key panel |
+| `L` | layer chips that differ from the page's defaults (`+cameras,-warnings`) | `civic-stage.js` chips |
+
+- Values are written with `history.replaceState` only, so a choice never adds a history entry.
+- A new page drops them (`civic.js` onRoute). A new place drops them too.
+- Back and Forward (a Navigation API traversal) keep the entry's values and offer them again.
+- A link's values are offered once (`vsTake`) to the module that can restore them, after its data has landed. A followed vehicle is retried each second for two minutes, through any `followGestures` registration with that prefix.
+- `L` from a link holds only for the page it opened on. It does not overwrite the viewer's own saved chip choices in localStorage.
+- Old links without these keys open as before.
+
 ## Motion
 
 - Everything is one-shot, with **no infinite animation**:
@@ -220,10 +273,23 @@ Every colour-coded value also carries text, a sign, an arrow or a shape:
 
   Clock times look like "4:14 pm" (`clock()`).
 - **Plurals:** use `plural(n, "ship")` → "1 ship" / "3 ships" (or `plural(n, "ferry", "ferries")`). Never build `${n} ships` by hand.
+- **Where it applies:** these shared helpers all go through `civic-format.js`, so the week-then-date rule holds everywhere they are used:
+  - `civic-alerts.js` `rel`
+  - `civic-sources.js` `age`
+  - `civic-layers.js` `rel`
+  - the alert card's "Noticed" row
 
 ## Stale, Error and Retry
 
-The shared helper is `stateNote()` in `civic-state.js`, and every module uses it:
+The shared helper is `stateNote(c, { what, ctx })` in `civic-state.js`. `c` is a `civic-data.js` `get()` entry. Retry calls `retryFailed()`, which forgets the loads that failed and never landed, then repaints through `ctx.refresh`.
+
+It is used by:
+
+- the generic module tile and pane (`civic-modules.js`)
+- the Civic stage panels (`civic-stage-civic.js`)
+- the Arizona panels (`civic-mod-scw.js`)
+
+Other modules write their own notes but use the same wording:
 
 | State | Wording | Look |
 |---|---|---|
@@ -234,13 +300,33 @@ The shared helper is `stateNote()` in `civic-state.js`, and every module uses it
 | Error (one-shot load) | "Couldn't load {what}." and a **Retry** button | red diamond dot |
 
 - The Retry button appears only where nothing re-fetches on a timer.
-- Polled feeds say when they will try again instead. "Relay update", "feed not answering", "didn't answer" and "unavailable" are retired.
+- Polled feeds say when they will try again instead.
+- "Relay update", "feed not answering" and "didn't answer" are retired in visible text. The wording now reads "isn't answering" and "not live yet".
+- The Sources Checked table keeps "needs relay update" as a source state, because it names the owner's action.
 
 ---
 
 ## Off-System Values (Audit, 2026-11-29)
 
-These are counts across `site/places/*.css` before consolidation.
+These are counts across `site/places/*.css` before consolidation. What the 2026-11-29 pass changed:
+
+- **Radii:** every literal radius in `site/places` CSS and inline JS styles maps onto `--r-xs`, `--r-sm`, `--r-md`, `--r-pill` or 50 %:
+
+  | Before | After |
+  |---|---|
+  | 1–2 px | `--r-xs` |
+  | 3–5 px | `--r-sm` |
+  | 6–16 px, `--pill`, `--radius` | `--r-md` |
+  | 999 px | `--r-pill` |
+
+- **Shadows:** the drop shadows map onto `--shadow-float`, `--shadow-pop` or `--shadow-modal`.
+- **Tags:** one recipe.
+- **Keyframes:** the duplicate is renamed. `civ-alert-pulse` is the new-alert pulse and `civ-ping` the live dot.
+- **Tokens:** `--good`, `--m-waterways` and `--m-torsafety` are now defined in `civic.css`.
+- **Colour only:** the list below is covered by the table in **Never Colour Alone**. Still open:
+  - the `layers` ship arrows (no legend)
+  - the fire-danger raster (the source's own colours)
+  - the AQI hourly columns (the tooltip names the band)
 
 ### Radius
 

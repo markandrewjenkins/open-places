@@ -44,6 +44,7 @@ import { TERMINALS, ROUTES, routeName, km as kmBetween, isFerry, isBcFerriesName
 import { noteShips, motionOf, shipPos } from "../src/ships/motion.js";   // moving or still, and where it is now
 import { followButton, followHint, following, startFollow, stopFollow, followGestures, addRing, setRing } from "./civic-follow.js";   // Focus & follow + the white ring
 import "./civic-mod-ferries.css";
+import { plural } from "./civic-format.js";
 
 export const CREDIT = "AIS positions from aisstream.io via the Open Places relay. Not for navigation.";
 const POLL_MS = 60000, STOP_ALERT_S = 15 * 60, BIG_M = 250;
@@ -271,7 +272,7 @@ export function mini(host, d) {
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   const P = ([lon, lat]) => [w / 2 + (lon - cx) * kx * k, h / 2 - (lat - cy) * k];
   const svg = d3.select(host).append("svg").attr("viewBox", `0 0 ${w} ${h}`).attr("width", w).attr("height", h).attr("role", "img").attr("class", "fer-mini")
-    .attr("aria-label", `Map of ${d.list.length} ferries; select one to open it`);
+    .attr("aria-label", `Map of ${plural(d.list.length, "ferry", "ferries")}; select one to open it`);
   const lanes = !o.wa && file("ships/lanes.json").data;
   if (lanes) for (const [op, dPath] of lanePaths(lanes, d.region, w, h, P, kx * k, k)) svg.append("path").attr("d", dPath).style("fill", "var(--m-ferries, var(--accent))").style("opacity", op);
   const line = d3.line().x((p) => P(p)[0]).y((p) => P(p)[1]);

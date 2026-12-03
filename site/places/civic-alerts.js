@@ -23,6 +23,7 @@
 
 import { el } from "../src/shared/ui.js";
 import { chainOf, PLACES } from "./civic-data.js";
+import { rel as relTime } from "./civic-format.js";
 
 const MAX = 50;
 const LEVELS = ["info", "notice", "warn"];
@@ -93,11 +94,8 @@ export function alertWhen(x) {
 const GEO = new Map();
 const geoSmall = (g) => { try { return JSON.stringify(g).length <= 6000; } catch { return false; } };
 
-/** "now", "4 min", "3 h", "2 d" */
-export function rel(t, now = Date.now()) {
-  const s = Math.max(0, (now - t) / 1000);
-  return s < 45 ? "now" : s < 3600 ? `${Math.round(s / 60)} min` : s < 86400 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`;
-}
+/** "now", "4 min", "3 h", "2 d", then the date after a week ("Nov 21"); civic-format.js */
+export const rel = (t, now = Date.now()) => relTime(Math.min(+t, now), now);
 
 /**
  * ctx: the shell context (ctx.place); colorOf(topic) → CSS colour; nameOf(topic) → label; onNew(alert) after a new one is

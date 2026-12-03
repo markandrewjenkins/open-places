@@ -41,6 +41,7 @@ import { followButton, followHint, startFollow, stopFollow, following, followGes
 import { addTrail, remember, historyOf, relayTrack, mergeTracks, greatCircle, ahead } from "./civic-trail.js";   // the wake + probable route
 import { hubSetFor } from "../src/shared/livehub.js";
 import "./civic-mod-sea.css";
+import { plural } from "./civic-format.js";
 
 const LEAF = "#getting-around/waterways";
 const MAX_AGE_S = 1800, NEAR_KM = 60, FADE_S = 600;
@@ -345,7 +346,7 @@ function seaPanel(ctx) {
     port ? portCard(port, all, { onClose: () => pickPort(null), onShip: (id) => pick(id, { fly: true }), sel: S.sel, dark, classURI, className: (c) => CLASS[c]?.name }) : null,
     port ? null : legend,
     sel || port ? null : list,
-    el("p", { class: "note" }, `${near.length} ships within ${NEAR_KM} km (drag the map for the rest of the ${o ? "Salish Sea" : "live ship area"}) · double-click a ship to follow it, right-click to stop · moving ships are moved on between reports (estimated) · harbours and terminals are marked: select one for its ships · aisstream.io via the relay · not for navigation`));
+    el("p", { class: "note" }, `${plural(near.length, "ship")} within ${NEAR_KM} km (drag the map for the rest of the ${o ? "Salish Sea" : "live ship area"}) · double-click a ship to follow it, right-click to stop · moving ships are moved on between reports (estimated) · harbours and terminals are marked: select one for its ships · aisstream.io via the relay · not for navigation`));
 }
 
 /** the module's `stage` (civic-layers.js stageOf): the map of the region's waters, the ship layer and the panel */

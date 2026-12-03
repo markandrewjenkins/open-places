@@ -21,6 +21,7 @@ import { speedCard } from "../src/blink/speed.js";
 import { departuresList } from "../src/blink/tnext.js";
 import { glideOf } from "../src/blink/tglide.js";
 import { followButton, followHint, following, toggleFollow, stopFollow, followGestures, followTip, glider, addRing, setRing, removeRing } from "./civic-follow.js";   // the white ring + Focus & follow (double-click / right-click)
+import { vsSet, vsTake } from "./civic-viewstate.js";   // the chosen route rides in the address (rt=r:<agency>:<route>)
 
 const S = { pid: null, depFoot: null, core: null, L: null, mode: "", drawer: null, deps: null, r95: null, ag: null, pk: "", title: "", open: false, item: null, speed: null, map: null, clickKey: null, clickAt: 0, glide: null, gKey: null };
 const isDark = () => (document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
@@ -142,6 +143,7 @@ function mapPick(item) {
 function pick(item) {
   if (S.item && S.item !== item) stopFollow(`bus:${S.item}`);
   S.item = item; S.speed = null;
+  vsSet("rt", item?.startsWith("r:") ? item : null);
   ring();
   // the spotlight keeps Route 95 lit when nothing else is picked
   S.L?.select(item || (S.mode === "route95" ? r95Key() : null)); S.L?.corridor(null);
@@ -190,9 +192,13 @@ export function transitLayer(mode) {
     const onKey = (e) => { if (e.key === "Escape" && S.item && !/input|textarea|select/i.test(e.target?.tagName || "")) pick(null); };
     addEventListener("keydown", onKey);
     const onHash = () => { const s = speedFromHash(); if (s && s !== S.speed) speed(s); };
+    // a shared link's route (rt=), once the routes are in: on open, and again on Back / Forward
+    const restoreRoute = () => S.core?.then(() => { if (S.L !== L) return; const k = vsTake("rt", (v) => routes().some((r) => rKey(r) === v)); if (k && k !== S.item) pick(k); });
+    addEventListener("op-viewstate", restoreRoute);
     S.core?.then(() => {
       if (S.L !== L) return;
       L.update();
+      restoreRoute();
       if (S.item) L.select(S.item);
       else if (mode === "route95") { const k = r95Key(); if (k) L.select(k); }
       ring();
@@ -201,7 +207,7 @@ export function transitLayer(mode) {
     });
     addEventListener("hashchange", onHash);
     return () => {
-      removeEventListener("hashchange", onHash); removeEventListener("transit-live", onLive); map.off("style.load", onStyle); map.off("idle", ring);
+      removeEventListener("hashchange", onHash); removeEventListener("transit-live", onLive); removeEventListener("op-viewstate", restoreRoute); map.off("style.load", onStyle); map.off("idle", ring);
       map.off("click", onClickRec); removeEventListener("keydown", onKey); gest();
       stopFollow("bus:"); removeRing(map, RING);
       try { L.destroy(); } catch { /* gone with the style */ } if (S.L === L) { S.L = null; S.map = null; }

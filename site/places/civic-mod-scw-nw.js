@@ -20,7 +20,7 @@ import { el } from "../src/shared/ui.js";
 import { file, weather, km } from "./civic-data.js";
 import { float } from "./civic-float.js";
 import { heatRisk, HR_NAMES } from "./civic-mod-phoenix-heat.js";
-import { airnowNear, AN_PTS, AN_LBL, aqiCat, aqiColor, AIRNOW_CREDIT } from "./civic-mod-airnow.js";
+import { airnowNear, AN_PTS, AN_LBL, aqiCat, aqiColor, AIRNOW_CREDIT, AQI_KEY } from "./civic-mod-airnow.js";
 import { LEAF_ICON } from "./civic-icons.js";
 import { kv, f0, pct, money, fMon, parseMon, foot, lede, wait, fc, pt, bboxOf, viewOf, legend, popChart, rateChart, ago12, chg,
   lukeDays, monthStrip, anLocal, HR_COL, toF, fC, fDay, fDate, CARE_C, PS_C, coolRows } from "./civic-mod-scw.js";
@@ -272,12 +272,12 @@ function heatPanel(ctx, h) {
     cur ? el("div", { class: "scw-kvs" },
       kv("Now", `${toF(cur.temperature_2m)}°F`, { note: `feels like ${toF(cur.apparent_temperature)}°F · ${Math.round(cur.temperature_2m)} °C (Open-Meteo)`, hl: true }),
       top ? kv("This week", HR_NAMES[top.v], { note: top.v > (days[0]?.v ?? 0) ? `highest on ${fDay(top.t, ctx)}` : "highest HeatRisk all week" }) : kv("HeatRisk", h.hrErr ? "not answering" : "loading…")) : null,
-    days.length ? cells : el("p", { class: "note civ-empty" }, h.hrErr ? "NWS HeatRisk didn't answer." : "Loading HeatRisk…"),
+    days.length ? cells : el("p", { class: "note civ-empty" }, h.hrErr ? "NWS HeatRisk isn't answering." : "Loading HeatRisk…"),
     el("p", { class: "scw-sub" }, `Hot days at ${h.stn.name}, ${L?.year ?? ""}${h.stn.km > 15 ? ` · ${Math.round(h.stn.km)} km away` : ""}`),
     L ? el("div", { class: "scw-kvs" },
       kv("110 °F or hotter", `${L.n110} days`, { note: `${L.prev110} in ${L.year - 1}`, hl: true }),
       kv("100 °F or hotter", `${L.n100} days`, { note: `${L.prev100} in ${L.year - 1}` }),
-      kv("Hottest", L.max != null ? `${L.max}°F` : "—", { note: L.maxDay ? `${fDate(L.maxDay)} (${fC(L.max)} °C) · data to ${fDate(L.last)}` : "" })) : el("p", { class: "note civ-empty" }, h.luke?.err ? "ACIS didn't answer." : "Loading…"),
+      kv("Hottest", L.max != null ? `${L.max}°F` : "—", { note: L.maxDay ? `${fDate(L.maxDay)} (${fC(L.max)} °C) · data to ${fDate(L.last)}` : "" })) : el("p", { class: "note civ-empty" }, h.luke?.err ? "ACIS isn't answering." : "Loading…"),
     L ? monthStrip(L) : null,
     foot(`NWS HeatRisk (experimental, public domain) · NOAA RCC ACIS, ${h.stn.name} daily highs (public domain) · Open-Meteo (CC BY 4.0)`)), "nw:heat");
 }
@@ -285,7 +285,7 @@ function airPanel(ctx, h) {
   const a = h.an?.data, st = a?.stations?.slice(0, 5) || [];
   return float(el("div", { class: "civ-fp-body" },
     st.length ? el("div", { class: "scw-kvs" }, ...st.map((s, i) => kv(s.name, el("span", { class: "scw-aqi", style: `--c:${aqiColor(s.aqi)}` }, `${s.aqi}`), { note: `${aqiCat(s.aqi)} · ${s.km.toFixed(0)} km · ${anLocal(s, ctx)}`, hl: i === 0 })))
-      : el("p", { class: "note civ-empty" }, h.an?.err ? "AirNow didn't answer." : "Loading the nearest AirNow stations…"),
+      : el("p", { class: "note civ-empty" }, h.an?.err ? "AirNow isn't answering." : "Loading the nearest AirNow stations…"),
     el("p", { class: "note" }, "Ozone matters most on summer afternoons, dust and smoke (PM10, PM2.5) on windy and winter days."),
     foot(AIRNOW_CREDIT)), "nw:air");
 }
@@ -297,7 +297,7 @@ function carePanel(ctx, h) {
       ...urgent.map((x) => kv(x.name, `${x.km.toFixed(1)} km`, { note: "urgent care" })),
       ...coolRows(ctx, h.cool),
       kv("Heat season", "May 1 – Sep 30", { note: "Maricopa County's heat-illness surveillance season" })),
-    legend([CARE_C, "hospital / urgent care"], [COOL_C, "cooling / hydration site (grey: closed for the season)"], ["var(--live, var(--good))", "AirNow station (AQI colour)"]),
+    legend([CARE_C, "hospital / urgent care"], [COOL_C, "cooling / hydration site (grey: closed for the season)"], ...AQI_KEY),
     foot(`Hospitals and clinics © OpenStreetMap contributors (ODbL), distances from the town's centre · ${COOL_CREDIT} · in an emergency call 911`)), "nw:care");
 }
 const heatStage = {

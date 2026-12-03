@@ -62,7 +62,7 @@ const wait = (d, id, ttl) => ({ id, title: ttl, place: "left", el: el("div", { c
 const CALLS = { id: "tor-calls", title: "Police calls in progress", icon: "siren", color: "var(--m-torsafety, var(--accent))", kind: "circle",
   data: (ctx) => { const d = callsNow(ctx); if (!d?.rows) return null;
     return fc(d.rows.filter((r) => r.ll).map((r, i) => pt(r.ll, { id: `tc${i}`, title: r.type, body: `${r.where || "cross streets withheld"} · ${tClock(r.t)} · ${division(r.div)}`,
-      color: groupOf(r.type)[2], r: groupOf(r.type)[0] === "other" ? 3.5 : 5, meta: `${CREDIT} · ${OGL_ON} · point rounded to ~100 m` }))); } };
+      color: groupOf(r.type)[2], r: groupOf(r.type)[0] === "other" ? 3.5 : 5, hollow: groupOf(r.type)[0] === "traffic" ? 1 : undefined, meta: `${CREDIT} · ${OGL_ON} · point rounded to ~100 m` }))); } };
 
 // ------------------------------------------------------------------ panels
 function callsPanel(ctx) {
@@ -70,7 +70,7 @@ function callsPanel(ctx) {
   const max = d.types[0]?.[1] || 1;
   return { id: "torc-now", title: "Calls in Progress", place: "left", el: el("div", { class: "civ-fp-body" },
     el("div", { class: "tor-big" }, el("b", {}, f0(d.rows.length)), el("span", {}, `calls open now${d.newest ? ` · newest ${tClock(d.newest)}` : ""}${d.oldest ? `, oldest ${tClock(d.oldest)}${tDay(d.oldest) !== tDay(Date.now()) ? ` ${tDay(d.oldest)}` : ""}` : ""}`)),
-    el("div", { class: "tor-rows" }, ...d.groups.map((g) => el("div", { class: "tor-row" }, el("i", { style: `--kc:${g.color}` }),
+    el("div", { class: "tor-rows" }, ...d.groups.map((g) => el("div", { class: "tor-row" }, el("i", { "data-g": g.id, style: `--kc:${g.color}` }),
       el("span", {}, el("b", {}, g.label[0].toUpperCase() + g.label.slice(1)), el("small", {}, g.id === "other" ? "ambulance and fire assists, disorderlies, unknown trouble…" : "by the call type's name")), el("em", {}, f0(g.n))))),
     el("h4", { class: "nt-h" }, "Commonest Call Types"),
     el("div", { class: "tor-rows" }, ...d.types.slice(0, 6).map(([t, v]) => el("div", { class: "tor-row", title: `${t}: ${v}` },
@@ -81,7 +81,7 @@ function callsPanel(ctx) {
 function latestPanel(ctx) {
   const d = callsNow(ctx); if (!d?.rows) return null;
   return { id: "torc-latest", title: "Latest Calls", place: "right", el: el("div", { class: "civ-fp-body" },
-    el("div", { class: "tor-rows" }, ...d.rows.slice(0, 10).map((r) => el("div", { class: "tor-row" }, el("i", { style: `--kc:${groupOf(r.type)[2]}` }),
+    el("div", { class: "tor-rows" }, ...d.rows.slice(0, 10).map((r) => el("div", { class: "tor-row" }, el("i", { "data-g": groupOf(r.type)[0], style: `--kc:${groupOf(r.type)[2]}` }),
       el("span", {}, el("b", {}, r.type), el("small", {}, `${r.where || "cross streets withheld"} · ${division(r.div)}`)), el("em", {}, tClock(r.t))))),
     el("p", { class: "tor-note" }, "Cross streets as the TPS publishes them; map points rounded to about 100 m. No names: the layer has none."),
     foot(`${OGL_ON} · TPS Public Safety Data Portal`)) };

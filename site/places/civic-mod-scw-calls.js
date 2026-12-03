@@ -142,7 +142,7 @@ function callsPanel(ctx, d) {
 function latestPanel(ctx, d) {
   return float(el("div", { class: "civ-fp-body" },
     el("div", { class: "scw-kvs" }, ...d.day.slice(0, 9).map((r) => kv(r.type, fTime(r.t, ctx), { note: r.addr || "location withheld" }))),
-    legend(...GROUPS.map(([, , c, l]) => [c, l])),
+    legend(...GROUPS.map(([id, , c, l]) => [c, l, id === "traffic" ? "ring" : id === "other" ? "small" : ""])),
     el("p", { class: "note" }, `${d.day.some((r) => r.ll) ? "Map points are rounded to about 100 m; the" : "This file has no coordinates, so nothing is mapped; the"} addresses are the city's own 100-block masks. ${d.F.live ? "Updated every 15 minutes while the page is open." : `The file is ${d.F.lag}.`}`),
     foot(`${d.F.licence} · ${d.F.portal.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}`)), "nwc:latest");
 }
@@ -150,7 +150,7 @@ const placesFile = (ctx) => file("phoenix/places.json", ctx);
 const shape = (ctx) => placesFile(ctx).data?.features.find((f) => f.properties.id === ctx.place.id) || null;
 const CALLS = { id: "nwc-pts", title: "Police calls, last 24 hours", icon: "siren", color: "var(--m-nwsafety, var(--accent))", kind: "circle",
   data: (ctx) => { const d = callsNeed(ctx); if (!d || d.err) return null;
-    return fc(d.day.filter((r) => r.ll).map((r, i) => pt(r.ll, { id: `c${i}`, title: r.type, body: `${r.addr} · ${fDayTime(r.t, ctx)}`, color: groupOf(r.type)[2], r: groupOf(r.type)[0] === "other" ? 3.5 : 5, meta: d.F.credit }))); } };
+    return fc(d.day.filter((r) => r.ll).map((r, i) => pt(r.ll, { id: `c${i}`, title: r.type, body: `${r.addr} · ${fDayTime(r.t, ctx)}`, color: groupOf(r.type)[2], r: groupOf(r.type)[0] === "other" ? 3.5 : 5, hollow: groupOf(r.type)[0] === "traffic" ? 1 : undefined, meta: d.F.credit }))); } };
 const ME = { id: "nwc-me", title: "This city", kind: "fill", passive: true, color: "var(--m-nwprofile, var(--accent))",
   data: (ctx) => { const f = shape(ctx); return f ? fc([{ ...f, properties: { title: ctx.place.name, fop: 0.05 } }]) : null; } };
 const stage = {

@@ -15,6 +15,7 @@
 import * as d3 from "d3";
 import { el } from "../src/shared/ui.js";
 import { file, get as cached, ecccAlerts, nwsCount, km, provinceOf, countryOf, f0, parseDay } from "./civic-data.js";
+import { stateNote } from "./civic-state.js";   // loading / failed notes with Retry
 import { color } from "./civic-stage.js";
 import { water, grid, enso, outlook, unusual, ar, arSeries, tsunami, hazards, bigquakes, natalerts, wx, aq, ferry, bike, ttc, waterwaysNext } from "./civic-modules.js";
 import { radarLayer, radarPanel } from "./civic-mod-weather.js";
@@ -35,7 +36,6 @@ const line = (coords, properties) => ({ type: "Feature", geometry: { type: "Line
 const safe = (f) => { try { return f(); } catch { return null; } };
 /** a module's data, or null while loading / on error */
 const need = (m, ctx) => { const d = safe(() => m.need(ctx)); return d && !d.err ? d : null; };
-const failed = (m, ctx) => !!safe(() => m.need(ctx))?.err;
 const isUS = (ctx) => countryOf(ctx.place)?.id === "us";
 const pct = (v) => `${Math.round(v * 100)}%`;
 const hm = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M/i, (_, a) => ` ${a.toLowerCase()}m`);
@@ -64,14 +64,14 @@ const foot = (text) => el("div", { class: "civ-fp-foot" }, el("span", { title: t
 /** a compact panel body: lede line, legend, one chart (fixed height) or list (scrolls), footer with credit + link */
 function body({ lede = null, legend = null, draw = null, h = 200, list = false, credit = "", href = null, note = null }) {
   const host = el("div", { class: list ? "civ-fpl" : "civ-fpc", style: list ? null : `height:${h}px` });
-  if (note) host.replaceChildren(el("p", { class: "note civ-empty" }, note));
+  if (note) host.replaceChildren(note instanceof Node ? note : el("p", { class: "note civ-empty" }, note));
   else if (draw) requestAnimationFrame(() => { if (host.isConnected) try { draw(host); } catch (e) { console.warn("[stage] panel:", e?.message || e); } });
   return el("div", { class: "civ-fp-body" }, lede ? el("p", { class: "civ-fp-lede" }, lede) : null, legend, host, foot(credit, href));
 }
 /** a panel from a module's own drawing: part "main" (its chart) or "list" (its side list) */
 function modPanel(m, ctx, { id, title, part = "main", list = part === "list", h, lede, legend, credit, href = m.href || null }) {
   const d = need(m, ctx);
-  if (!d) return { id, title, place: "right", el: body({ note: failed(m, ctx) ? "Couldn't load the data." : "Loading…", credit, href }) };
+  if (!d) return { id, title, place: "right", el: body({ note: stateNote(safe(() => m.need(ctx)), { ctx, cls: "civ-empty" }), credit, href }) };
   const v = m.main(d, ctx);
   return { id, title, place: "right", el: body({ lede: typeof lede === "function" ? lede(d, v) : lede ?? v.sub, legend: typeof legend === "function" ? legend(d) : legend, draw: part === "main" ? v.draw : v.list, list, h: typeof h === "function" ? h(d) : h, credit, href }) };
 }
@@ -110,7 +110,7 @@ const listBody = (lede, rows, credit) => el("div", { class: "civ-fp-body" }, el(
 /** Water Supply: Lake Mead shortage odds by tier and California's reservoirs (the detail the old Water dashboard held) */
 function waterOddsPanel(ctx) {
   const d = need(water, ctx);
-  if (!d) return { id: "w-odds", title: "Shortage Odds", place: "right", el: body({ note: failed(water, ctx) ? "Couldn't load the data." : "Loading…", credit: W_CREDIT }) };
+  if (!d) return { id: "w-odds", title: "Shortage Odds", place: "right", el: body({ note: stateNote(safe(() => water.need(ctx)), { ctx, cls: "civ-empty" }), credit: W_CREDIT }) };
   if (MW.covers(ctx)) return { id: "w-odds", title: "Shortage Odds", place: "right", el: listBody(MW.azLede(d.w),   // Arizona: Powell and the SRP reservoirs, not California's
     [rowsEl(d.w.risk.mead.map((r) => [`${r.label} · ${f0(r.elev)} ft`, pct(r.p_below_jan1), r.p_below_jan1, r.elev === 1075])),
       el("p", { class: "civ-leg-t" }, "Arizona reservoirs"), rowsEl(MW.azRows(ctx, d.w)), el("p", { class: "note" }, el("a", { href: MW.SRP_LINK, target: "_blank", rel: "noopener" }, "SRP Daily Water Report ↗"), " for Roosevelt and the Salt River system.")], MW.W_CREDIT_AZ) };
@@ -123,7 +123,7 @@ function waterOddsPanel(ctx) {
 /** Electricity Grid: renewables' share by year and how deep the duck's belly gets (the old Grid dashboard's detail) */
 function gridYearsPanel(ctx) {
   const d = need(grid, ctx);
-  if (!d) return { id: "g-years", title: "Renewables by Year", place: "right", el: body({ note: failed(grid, ctx) ? "Couldn't load the data." : "Loading…", credit: G_CREDIT }) };
+  if (!d) return { id: "g-years", title: "Renewables by Year", place: "right", el: body({ note: stateNote(safe(() => grid.need(ctx)), { ctx, cls: "civ-empty" }), credit: G_CREDIT }) };
   const sh = Object.entries(d.g.ren_share), mins = Object.entries(d.g.duck).map(([y, v]) => [y, d3.min(v)]), [lo, hi] = d3.extent(mins, (x) => x[1]);
   return { id: "g-years", title: "Renewables by Year", place: "right", el: listBody(
     `Share of California's demand met by renewables each year${d.g.ren_partial ? ` (${d.g.ren_partial} to date)` : ""}, then the lowest typical hour of net load (the duck's belly). Record low: ${f0(d.g.record_low.mw)} MW on ${d3.timeFormat("%b %-d, %Y")(new Date(d.g.record_low.date))}.`,
@@ -255,7 +255,7 @@ const aqStations = (ctx) => { const [lon, lat] = ctx.place.ll, k = `${lat.toFixe
 const AQ_PTS = { id: "aq-st", title: "AQHI stations", icon: "wind", color: "var(--m-air, var(--accent))", kind: "circle",
   data: (ctx) => { if (isUS(ctx)) return null; const c = aqStations(ctx); if (!c.data) return null;
     return fc(c.data.features.filter((f) => f.geometry && f.properties.aqhi != null).map((f) => { const p = f.properties, v = Math.round(p.aqhi);
-      return pt(f.geometry.coordinates, { id: p.location_id, title: `${p.location_name_en}: AQHI ${v}`, r: 9, color: AQ_C(v), body: `${aqhiRisk(v)} · observed ${p.observation_datetime_text_en?.replace(/ PCT| PST| PDT/, "") || hm(p.observation_datetime)}`, meta: "ECCC AQHI observation · live" }); })); } };
+      return pt(f.geometry.coordinates, { id: p.location_id, title: `${p.location_name_en}: AQHI ${v}`, r: 9, color: AQ_C(v), ...(v <= 3 ? {} : v <= 6 ? { hollow: 1 } : { sc: "var(--ink)", sw: 2.4 }), /* band as a mark too */ body: `${aqhiRisk(v)} · observed ${p.observation_datetime_text_en?.replace(/ PCT| PST| PDT/, "") || hm(p.observation_datetime)}`, meta: "ECCC AQHI observation · live" }); })); } };
 const AQ_LBL = { id: "aq-l", title: "AQHI values", kind: "label", passive: true, color: "var(--ink)",
   data: (ctx) => { if (isUS(ctx)) return null; const c = aqStations(ctx); return c.data ? fc(c.data.features.filter((f) => f.geometry && f.properties.aqhi != null).map((f) => pt(f.geometry.coordinates, { title: f.properties.location_name_en, label: String(Math.round(f.properties.aqhi)) }))) : null; } };
 function nearestStation(ctx) {
@@ -295,7 +295,7 @@ const BIKE_PTS = { id: "bk-live", title: "Bike stations", icon: "bike", color: "
 let bikeLedeEl = null;
 function bikeLede() {
   if (!bikeLedeEl?.isConnected) return;
-  if (!GB.status) { bikeLedeEl.textContent = GB.err ? `Live station feed not answering (${GB.err}).` : "Loading the live station feed…"; return; }
+  if (!GB.status) { bikeLedeEl.textContent = GB.err ? `The live station feed isn't answering (${GB.err}).` : "Loading the live station feed…"; return; }
   const S = GB.status.data.stations, on = S.filter((s) => s.is_renting === 1 || s.is_renting === true);
   bikeLedeEl.textContent = `Live ${hm(GB.at)}: ${f0(d3.sum(on, (s) => s.num_bikes_available || 0))} bikes docked at ${f0(on.length)} stations, ${on.filter((s) => !s.num_bikes_available).length} empty. Chart: trips per month.`;
 }

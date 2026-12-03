@@ -60,10 +60,11 @@ export function heatPanel(ctx) {
     body.append(el("p", {}, `HeatRisk today: ${HR_NAMES[hr.data[0].v].toLowerCase()}${top.v > hr.data[0].v ? `; highest this week ${HR_NAMES[top.v].toLowerCase()} on ${fDay(top.t, ctx)}` : " all week"}.`),
       el("div", { role: "img", "aria-label": "HeatRisk, next seven days", style: "display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0" },
         ...hr.data.map((s) => el("div", { title: `${fDay(s.t, ctx)}: ${HR_NAMES[s.v]} (${s.v} of 4)`, style: "text-align:center;font-size:11px" },
-          el("i", { style: `display:block;height:14px;border-radius:3px;background:${HR_COL[s.v]};opacity:${s.v ? 1 : 0.45}` }), el("small", {}, fDay(s.t, ctx))))));
-  } else body.append(el("p", { class: "note civ-empty" }, hr.err ? "NWS HeatRisk didn't answer." : "Loading NWS HeatRisk…"));
+          // the level as a number on the bar as well as its colour
+          el("i", { style: `display:block;height:14px;border-radius:var(--r-xs);background:${HR_COL[s.v]};opacity:${s.v ? 1 : 0.45};font:700 11px/14px var(--fig);font-style:normal;color:${s.v >= 2 ? "#fff" : "var(--ink)"}` }, String(s.v)), el("small", {}, fDay(s.t, ctx))))));
+  } else body.append(el("p", { class: "note civ-empty" }, hr.err ? "NWS HeatRisk isn't answering." : "Loading NWS HeatRisk…"));
   if (hd.data) body.append(el("p", {}, `${hd.data.n} day${hd.data.n === 1 ? "" : "s"} at or above 110 °F (43 °C) at ${hd.data.name} in ${hd.data.year}${hd.data.last ? `, the last on ${fDate(hd.data.last)}` : ""}; ${hd.data.prevN} in ${hd.data.year - 1}. Hottest this year ${hd.data.max} °F (${fC(hd.data.max)} °C).`));
-  else if (hd.err) body.append(el("p", { class: "note" }, "NOAA ACIS didn't answer, so the 110 °F count is missing."));
+  else if (hd.err) body.append(el("p", { class: "note" }, "NOAA ACIS isn't answering, so the 110 °F count is missing."));
   if (isPHX(ctx)) body.append(el("p", {}, w ? `Trail Heat Safety restrictions are on (Extreme Heat Warning until ${new Date(w.properties.ends || w.properties.expires).toLocaleString([], { weekday: "short", hour: "numeric", timeZone: tzOf(ctx.place) || undefined })}): ${TRAILS.join("; ")} close 8 am to 5 pm.`
     : "Phoenix's Trail Heat Safety restrictions are off: they apply only on days with an NWS Extreme Heat Warning."));
   body.append(el("div", { class: "civ-fp-foot" }, el("span", {}, `NWS HeatRisk (experimental) and NOAA ACIS (public domain), live${isPHX(ctx) ? " · trail rule: City of Phoenix Trail Heat Safety Program, applied to the live NWS warning" : ""}`)));

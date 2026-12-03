@@ -1,7 +1,7 @@
 # Shared brief for the Nov 15 build (read first)
 
-Project: **Open Places**, an open-data dashboard monorepo at `D:\Dev\OpenDataProject1` (not a git repo; the
-folder rename to OpenPlaces is deferred). The site is Vite in `site/`; the Open Places console is
+Project: **Open Places**, an open-data dashboard monorepo at `D:\Dev\OpenPlaces` (a git repo; only the lead
+commits). The site is Vite in `site/`; the Open Places console is
 `site/places/index.html` (+ `civic.js`, `civic.css`, `civic-modules.js`, `civic-charts.js`, `civic-data.js`,
 `civic-globe.js`). Standalone dashboards live in `site/<proj>/` + `site/src/<proj>/`, sharing
 `site/src/shared/` (console.js/.css, ui.js, theme.css, charts.js, relay.js). Python pipelines are in

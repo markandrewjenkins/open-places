@@ -493,6 +493,6 @@ export const quakeSource = (ctx) => (isCA(ctx) ? "USGS · Natural Resources Cana
 export const quakeStatus = (ctx) => {
   if (!isCA(ctx)) return { kind: LIVE, text: "Live", long: "USGS M2.5+ feed (public domain), 300 km, 7 days" };
   const m = merged.get(`${ctx.place.ll}`)?.out;
-  const n = m ? (m.nrcanErr ? "; NRCan didn't answer, so USGS only for now" : `; ${m.nrcan} more from NRCan only`) : "";
+  const n = m ? (m.nrcanErr ? "; NRCan isn't answering, so USGS only for now" : `; ${m.nrcan} more from NRCan only`) : "";
   return { kind: LIVE, text: "Live", long: `USGS M2.5+ feed (public domain) merged with Natural Resources Canada's Earthquakes Canada catalogue (Open Government Licence – Canada; same quake within 90 s and 60 km counted once), 300 km, 7 days; blasts dropped${n}` };
 };

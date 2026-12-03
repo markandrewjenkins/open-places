@@ -45,7 +45,7 @@ export function meadBand(w) {
 export function azRows(ctx, w) {
   const c = reservoirs(ctx);
   const rows = c.data ? c.data.map((r) => [`${r.name} · ${r.sub}`, fmt(r), r.kind === "elev" && w ? Math.max(0, Math.min(1, (r.v - 3370) / (w.full_pool.powell - 3370))) : null, r.kind === "elev"])
-    : [[c.err ? "USGS didn't answer" : "Loading USGS gauges…", "", null, false]];
+    : [[c.err ? "USGS isn't answering" : "Loading USGS gauges…", "", null, false]];
   rows.push(["Roosevelt and the Salt system", "SRP report ↗", null, false]);
   return rows;
 }
@@ -70,6 +70,6 @@ export function withArizona(def, h) {
   out.kpis = (d, ...a) => (d?.az ? [["Lake Mead", `${Math.round(d.mead)} ft`, "Tier 1 below 1,075"], ["Odds below 1,075 Jan 1", `${Math.round(d.t1.p_below_jan1 * 100)}%`, "our model"],
     ["Lake Powell", powell(d) ? `${f0(powell(d))} ft` : "—", "full pool 3,700 · power 3,490"], ["Verde + Cragin (SRP)", sv(d) ? `${f0(sv(d) / 1000)}k af` : "—", "USGS, live · Roosevelt: SRP report"]] : def.kpis(d, ...a));
   out.main = (d, ...a) => { const m = def.main(d, ...a); if (!d?.az) return m;
-    return { ...m, listTitle: "Arizona Reservoirs", list: (host) => h.rowsList(host, d.res ? d.res.map((r) => [`${r.name} · ${r.sub}`, fmt(r)]).concat([["Roosevelt and the Salt system", "SRP Daily Water Report (link)"]]) : [[d.resErr ? "USGS didn't answer" : "Loading USGS gauges…", ""]]) }; };
+    return { ...m, listTitle: "Arizona Reservoirs", list: (host) => h.rowsList(host, d.res ? d.res.map((r) => [`${r.name} · ${r.sub}`, fmt(r)]).concat([["Roosevelt and the Salt system", "SRP Daily Water Report (link)"]]) : [[d.resErr ? "USGS isn't answering" : "Loading USGS gauges…", ""]]) }; };
   return out;
 }

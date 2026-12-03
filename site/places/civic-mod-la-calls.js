@@ -76,7 +76,7 @@ const AREA_LAYER = { id: "la-calls", title: "LAPD areas", icon: "shield", color:
 const foot = (text) => el("div", { class: "civ-fp-foot" }, el("span", { title: text }, text));
 function panel(ctx) {
   const d = need(ctx);
-  if (!d?.areas) return { id: "lacalls", title: "Police Calls", place: "left", el: el("div", { class: "civ-fp-body" }, el("p", { class: "note civ-empty" }, d?.err ? "LA's open data portal didn't answer." : "Loading LAPD calls…"), foot(CALLS_CREDIT)) };
+  if (!d?.areas) return { id: "lacalls", title: "Police Calls", place: "left", el: el("div", { class: "civ-fp-body" }, el("p", { class: "note civ-empty" }, d?.err ? "LA's open data portal isn't answering." : "Loading LAPD calls…"), foot(CALLS_CREDIT)) };
   const max = d.types[0]?.[1] || 1;
   return { id: "lacalls", title: "Police Calls", place: "left", el: el("div", { class: "civ-fp-body" },
     el("div", { class: "la-bw-big" }, el("span", {}, el("b", {}, f0(d.total)), ` calls on ${fDay(d.day)}`), d.busiest ? el("span", {}, el("b", {}, f0(d.busiest.n)), ` in ${d.busiest.name}, the busiest area`) : null),

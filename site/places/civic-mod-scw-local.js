@@ -57,7 +57,7 @@ const row = (title, note, href, right) => el("a", { class: "scw-kv", href, targe
 /** the Local News panel body parts (Community Profile): Recreation Centers news, County headlines, permit counts */
 export function localNewsBody(ctx, { foot, n = 4 }) {
   const rc = rcNews(ctx), mc = countyNews(ctx), pm = countyPermits(ctx);
-  const status = (c, what) => el("p", { class: "note civ-empty" }, c.err ? (c.err.status === 404 ? `${what}: comes through the relay's new route, live once the owner redeploys the relay.` : `${what} didn't answer.`) : "Loading…");
+  const status = (c, what) => el("p", { class: "note civ-empty" }, c.err ? (c.err.status === 404 ? `${what}: comes through the relay's new route, live once the owner redeploys the relay.` : `${what} isn't answering.`) : "Loading…");
   return el("div", { class: "civ-fp-body" },
     el("p", { class: "scw-sub" }, "Recreation Centers news"),
     rc.data ? el("div", { class: "scw-kvs" }, ...rc.data.slice(0, n).map((x) => row(x.title, fDay(Date.parse(x.date), ctx), x.link))) : status(rc, "The Recreation Centers' site"),
@@ -75,7 +75,7 @@ export function eventsBody(ctx, { foot, n = 8 }) {
   const xs = ev.data ? ev.data.filter((x) => x.t >= Date.now() - 2 * 3600e3).sort((a, b) => a.t - b.t).slice(0, n) : null;
   return el("div", { class: "civ-fp-body" },
     xs ? (xs.length ? el("div", { class: "scw-kvs" }, ...xs.map((x) => row(x.title, `${fWhen(x, ctx)}${x.venue ? ` · ${x.venue.replace(/^Rec Center\s*[–-]\s*/i, "")}` : ""}`, x.link)))
-      : el("p", { class: "note civ-empty" }, "No upcoming events listed.")) : el("p", { class: "note civ-empty" }, ev.err ? "The Recreation Centers' calendar didn't answer." : "Loading the calendar…"),
+      : el("p", { class: "note civ-empty" }, "No upcoming events listed.")) : el("p", { class: "note civ-empty" }, ev.err ? "The Recreation Centers' calendar isn't answering." : "Loading the calendar…"),
     el("p", { class: "note" }, "From the Recreation Centers' public calendar: theatre, library, clubs and centre tours. Many events are for members and their guests."),
     foot(RC_CREDIT));
 }

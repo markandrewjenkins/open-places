@@ -25,8 +25,8 @@
 .civic svg text.civ-gv { fill: var(--ink); font-weight: 600; letter-spacing: -0.02em; }
 .civic svg text.civ-strong, .civic svg text.hl { fill: var(--ink); font-weight: 600; }
 .civic svg text.civ-plab { fill: var(--ink-2); font-weight: 500; }
-.civic svg text.civ-lt { font-size: 10px; }
-.civic .civ-plot svg text { font-size: 9.5px; }
+.civic svg text.civ-lt { font-size: 12px; }
+.civic .civ-plot svg text { font-size: 12px; }
 
 /* weather glyphs: sun in the second series colour, rain and snow in the first, cloud in ink on the surface */
 .civic .civ-wx .sun { fill: var(--s2); }

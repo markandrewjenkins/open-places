@@ -94,7 +94,8 @@ export const BUS_TRAFFIC = {
     return fc([...s.filter((x) => x.level === "none"), ...s.filter((x) => x.level !== "none")].map((x) => {
       const lv = LV[x.level], has = x.level !== "none";
       return { type: "Feature", geometry: { type: "LineString", coordinates: x.line },
-        properties: { id: x.id, color: has ? lv.css : "var(--trf-none)", w: has ? 4.2 : dark ? 2.4 : 2.2, op: has ? 0.95 : dark ? 0.4 : 0.6, off: x.dir === 0 ? 2.8 : -2.8, ctx: !has || undefined,
+        // the level by width and dash as well as colour: free thin and solid, slow dashed, congested thick
+        properties: { id: x.id, color: has ? lv.css : "var(--trf-none)", w: !has ? (dark ? 2.4 : 2.2) : x.level === "free" ? 3.2 : x.level === "slow" ? 4.2 : 5.6, gap: x.level === "slow" ? 1 : undefined, op: has ? 0.95 : dark ? 0.4 : 0.6, off: x.dir === 0 ? 2.8 : -2.8, ctx: !has || undefined,
           title: `${x.label} ${x.dirName} · ${has ? lv.label : "no recent buses"}`,
           body: has ? `Buses ${kmh(x.kmh)} here, ${Math.round(x.ratio * 100)}% of a typical ${kmh(x.typical)} (${SRC[x.typSrc] || "typical"}).`
             : x.kmh != null ? `Buses ${kmh(x.kmh)} here; no typical speed for this hour to compare with.` : "Too few buses passed here in the last 15 minutes to judge.",
@@ -144,7 +145,7 @@ export function camPopup(site) {
 
 // ------------------------------------------------------------------ panels (civ-fp-* classes; this file's CSS for the rest)
 const legend = () => el("div", { class: "civ-leg civ-trf-leg" },
-  ...LEVELS.map((x) => el("span", { class: "civ-leg-i" }, el("i", { class: x.k === "none" ? "none" : null, style: `background:${x.css}` }), x.label)));
+  ...LEVELS.map((x) => el("span", { class: "civ-leg-i" }, el("i", { class: `lv-${x.k}`, style: `--lc:${x.css}` }), x.label)));
 const foot = (text) => el("div", { class: "civ-fp-foot" }, el("span", { title: text }, text));
 /** a panel body that repaints itself every few seconds while it is on the page (the shell rebuilds panels only on
  *  page renders; bus positions arrive every 20 s) */
@@ -232,7 +233,7 @@ export const MAL_LABELS = { id: "mallm", title: "Landmarks", kind: "label", pass
 /** Malahat inset, left: the status, the corridor strip (cameras and events by distance) and the events */
 function malStatus(ctx) {
   const m = malData(ctx);
-  if (!m || m.err) return el("div", { class: "civ-fp-body" }, el("p", { class: "note civ-empty" }, m?.err ? "DriveBC didn't answer; trying again shortly." : "Loading DriveBC…"), foot(DBC));
+  if (!m || m.err) return el("div", { class: "civ-fp-body" }, el("p", { class: "note civ-empty" }, m?.err ? "DriveBC isn't answering; trying again shortly." : "Loading DriveBC…"), foot(DBC));
   const strip = el("div", { class: "civ-trf-mal" });
   requestAnimationFrame(() => { if (strip.isConnected) R.corridorStrip(strip, m, { click: true }); });
   const rows = m.evs.map((x) => el("div", { class: "civ-row", title: x.e.description },

@@ -24,6 +24,7 @@ import { color, circleFeature } from "./civic-stage.js";
 import { float } from "./civic-float.js";
 import { bcHolidays } from "./civic-mod-events.js";
 import "./civic-mod-golf.css";
+import { plural } from "./civic-format.js";
 
 const fc = (features) => ({ type: "FeatureCollection", features });
 const pt = (ll, properties) => ({ type: "Feature", geometry: { type: "Point", coordinates: ll }, properties });
@@ -288,7 +289,7 @@ function paint() {
   }
   const W = d.W0, c = d.counts, when = d.when === "now" ? `Now (${hm(W, d.T)})` : `${d.m9label.replace(" 9 am", "")} at 9 am${d.auto && d.dark ? " (it's dark now)" : ""}`;
   GO.els.best.replaceChildren(seg,
-    el("p", { class: "go-head" }, el("b", {}, when), `: weather is good for golf at ${c.good}, fair at ${c.fair}, poor at ${c.poor} of ${d.courses.length} courses.`),
+    el("p", { class: "go-head" }, el("b", {}, when), `: weather is good for golf at ${c.good}, fair at ${c.fair}, poor at ${c.poor} of ${plural(d.courses.length, "course")}.`),
     el("p", { class: "go-only" }, PLAY_ONLY),
     el("ol", { class: "go-list flt-scroll" }, ...d.courses.map((x, i) => { const on = GO.sel === x.id;
       return el("li", {}, el("button", { type: "button", class: "go-row" + (on ? " on" : ""), "aria-pressed": String(on), title: on ? "Click again to clear" : "Show on the map",
@@ -309,7 +310,7 @@ function paint() {
       row("Sunset", hm(W, j0.day.set)),
       row("Last 18-hole tee", `~${hm(W, j0.day.set - 4.25 * H)}`, "About 4¼ hours before sunset; 9 holes take about 2"),
       row("Warnings", d.alerts.length ? d.alerts.map((a) => a.replace(/\b\w/g, (m) => m.toUpperCase())).join(", ") : "none in effect", isUSp(ctx) ? "NWS alerts at the place (public domain)" : "ECCC weather alerts covering any course (OGL-Canada)")),
-    el("div", { class: "go-key" }, ...["good", "fair", "poor"].map((v) => el("span", {}, el("i", { style: `background:${VC[v]}` }), `${VL[v]} weather`))),
+    el("div", { class: "go-key" }, ...["good", "fair", "poor"].map((v) => el("span", {}, el("i", { "data-v": v, style: `--v:${VC[v]}` }), `${VL[v]} weather`))),
     el("p", { class: "go-rules go-only" }, "Good, Fair and Poor say only how the current and coming weather is expected to affect play at each course: rain, wet greens and ground, wind, cold and frost delays, heat, flooding and warnings, daylight left, with typical crowding beside them. They are not a rating of any course's quality or merits; courses differ here only by where they are and how exposed they are to the weather."),
     el("p", { class: "go-rules" }, "Poor: rain ≥ 3 mm in 3 h, gusts ≥ 60 km/h, near freezing or 40 °C and over, a long frost delay, very wet ground, a weather warning (heat and dust storms too), or too late to finish. Fair: showers likely, breezy, cold, hot (35 °C and over), soggy ground, or time for 9 only."),
     el("p", { class: "go-rules" }, "Crowds are typical for the day and hour, not live: no course publishes open tee-sheet or open / closed / cart-path data."),

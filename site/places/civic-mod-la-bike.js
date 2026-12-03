@@ -120,7 +120,7 @@ const foot = (text) => el("div", { class: "civ-fp-foot" }, el("span", { title: t
 /** the Bike Share panel: bikes, e-bikes and docks free now, empty and full stations, the nearest stations */
 function panel(ctx) {
   const d = need(ctx), body = el("div", { class: "civ-fp-body la-bk" });
-  if (!d?.stations) body.append(el("p", { class: "note civ-empty" }, d?.err ? "Metro Bike's feed didn't answer; trying again in a minute." : "Loading Metro Bike Share…"), foot(LA_BIKE_CREDIT));
+  if (!d?.stations) body.append(el("p", { class: "note civ-empty" }, d?.err ? "Metro Bike's feed isn't answering; trying again in a minute." : "Loading Metro Bike Share…"), foot(LA_BIKE_CREDIT));
   else {
     const n = d.stations.length - d.closed, bar = (v, of, c) => el("div", { class: "la-bk-bar", style: `--bk-c:${c}` }, el("i", { style: `width:${of ? Math.round((100 * v) / of) : 0}%` }));
     body.append(
@@ -130,10 +130,10 @@ function panel(ctx) {
         el("span", {}, "Stations with no free dock"), el("b", {}, `${d.full} of ${n}`), bar(d.full, n, "var(--warn)")),
       d.near.length ? el("div", { class: "la-bk-near" }, el("small", {}, `Nearest to ${d.p.short || d.p.name}`),
         ...d.near.slice(0, 5).map((s) => el("div", { class: "la-bk-row", title: s.addr || s.name }, el("i", { style: `background:${tone(s)}` }), el("span", {}, s.name), el("em", {}, `${s.bikes} bikes · ${s.docks} docks · ${Math.round(s.km * 1000 / 10) * 10} m`)))) : null,
-      el("p", { class: "note" }, `${n} stations renting${d.closed ? `, ${d.closed} not renting` : ""}. Dots: green has bikes, red none, amber no dock free; bigger means more bikes. As of ${hhmm(d.asOf)}${d.stale ? " (the feed hasn't updated for a few minutes)" : ""}.`),
+      el("p", { class: "note" }, `${plural(n, "station")} renting${d.closed ? `, ${d.closed} not renting` : ""}. Dots: green has bikes, red none, amber no dock free; bigger means more bikes. As of ${hhmm(d.asOf)}${d.stale ? " (the feed hasn't updated for a few minutes)" : ""}.`),
       el("div", { class: "la-bk-near" }, el("small", {}, "Scooters and e-bikes (Veo, dockless)"),
         d.veo?.n != null ? el("div", { class: "la-bk-counts" }, el("span", {}, el("b", {}, `${d.veo.scooters}`), " scooters"), el("span", {}, el("b", {}, `${d.veo.ebikes}`), " e-bikes"), d.veo.bikes ? el("span", {}, el("b", {}, `${d.veo.bikes}`), " bikes") : null)
-          : el("span", { class: "note" }, d.veo?.err ? "Veo's feed didn't answer." : "Loading Veo…"),
+          : el("span", { class: "note" }, d.veo?.err ? "Veo's feed isn't answering." : "Loading Veo…"),
         d.veo?.n != null ? el("span", { class: "note" }, `Free to ride now (reserved and disabled ones left out), small dots on the map; as of ${hhmm(d.veo.asOf)}, every 2 min.`) : null),
       foot(`${LA_BIKE_CREDIT} ${VEO_CREDIT}`));
   }

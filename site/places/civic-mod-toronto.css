@@ -3,16 +3,16 @@
 .tor-cams { display: grid; gap: 8px; align-content: start; }
 .tor-cam-a { display: block; color: inherit; text-decoration: none; min-width: 0; }
 .tor-cam { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; border: 0; background: none; min-width: 0; font: inherit; color: inherit; text-align: left; }
-.tor-cam-img { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.tor-cam-img { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-md); background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .tor-cam-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .tor-cam[data-state="off"] .tor-cam-img img { display: none; }
-.tor-cam[data-state="off"] .tor-cam-img::after { content: "Camera offline"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: var(--muted); }
+.tor-cam[data-state="off"] .tor-cam-img::after { content: "Camera offline"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--muted); }
 .tor-cam-cap { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .tor-cam-cap b { font-size: 12px; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tor-cam-cap small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tor-cam-cap small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tor-cam-a:hover .tor-cam-cap b { text-decoration: underline; }
 .tor-camstrip { display: grid; gap: 4px; height: 100%; align-items: center; }
-.tor-camstrip .tor-cam-img { border-radius: 4px; }
+.tor-camstrip .tor-cam-img { border-radius: var(--r-sm); }
 .tor-campop { width: 300px; max-width: 100%; }
 .tor-campop a { display: block; }
 
@@ -21,9 +21,12 @@
 .tor-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--line, color-mix(in srgb, var(--ink) 10%, transparent)); font-size: 12.5px; color: inherit; text-decoration: none; }
 .tor-row:last-child { border-bottom: 0; }
 .tor-row > i { width: 12px; height: 12px; border-radius: 50%; background: var(--kc, var(--muted)); flex: none; }
-.tor-row > i.bar { width: 6px; height: 22px; border-radius: 3px; }
+.tor-row > i.bar { width: 6px; height: 22px; border-radius: var(--r-sm); }
+/* police-call groups as the map draws them: traffic a hollow ring, other calls smaller */
+.tor-row > i[data-g="traffic"] { background: transparent; box-shadow: inset 0 0 0 2.5px var(--kc); }
+.tor-row > i[data-g="other"] { width: 8px; height: 8px; margin: 2px; }
 .tor-row b { font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tor-row small { display: block; font-size: 11px; color: var(--muted); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
+.tor-row small { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
 .tor-row em { font-style: normal; font-size: 12px; font-weight: 650; white-space: nowrap; color: var(--ink-2, var(--ink)); }
 .tor-row em[data-sev="3"] { color: var(--sev-major); }
 .tor-row em[data-sev="2"] { color: var(--sev-moderate); }
@@ -31,13 +34,13 @@
 .tor-big { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 6px; }
 .tor-big b { font: 700 26px/1 var(--fig, var(--font)); color: var(--ink); }
 .tor-big span { font-size: 12px; color: var(--muted); }
-.tor-note { margin: 6px 0 2px; font-size: 11px; line-height: 1.4; color: var(--muted); }
-.tor-alert { margin: 4px 0; padding: 7px 9px; border-radius: 6px; border-left: 3px solid var(--kc, var(--sev-moderate)); background: color-mix(in srgb, var(--kc, var(--sev-moderate)) 9%, transparent); font-size: 12px; line-height: 1.4; }
+.tor-note { margin: 6px 0 2px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.tor-alert { margin: 4px 0; padding: 7px 9px; border-radius: var(--r-md); border-left: 3px solid var(--kc, var(--sev-moderate)); background: color-mix(in srgb, var(--kc, var(--sev-moderate)) 9%, transparent); font-size: 12px; line-height: 1.4; }
 .tor-alert b { display: block; font-size: 12.5px; color: var(--ink); }
 .tor-alert small { color: var(--muted); }
 .tor-chart { position: relative; height: 150px; flex: none; }
 .tor-chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.tor-chart text { fill: var(--muted); font-size: 10.5px; }
+.tor-chart text { fill: var(--muted); font-size: 11px; }
 .tor-chart .ax line, .tor-chart .ax path { stroke: color-mix(in srgb, var(--ink) 18%, transparent); }
 .civ-sg-right > .civ-fpanel[data-p^="tor"] { flex: 0 1 auto; }
 .civ-sg-left > .civ-fpanel[data-p^="tor"] .civ-fp-body { min-height: 0; }

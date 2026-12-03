@@ -46,7 +46,7 @@ export function monsoonCard(ctx) {
     sub: alert ? `${alert} in effect (NWS).${d?.inSeason ? ` Season rain at Sky Harbor so far ${d.total.toFixed(2)} in${vs}.` : ""}`
       : d ? (d.inSeason ? `In season (June 15 to September 30). Rain at Sky Harbor so far ${d.total.toFixed(2)} in, ${mm(d.total)} mm${vs}, on ${d.wet} days.`
         : `Out of season (June 15 to September 30). The ${d.year} monsoon brought ${d.total.toFixed(2)} in (${mm(d.total)} mm) to Sky Harbor${vs}, on ${d.wet} days.`)
-      : m.err ? "NOAA ACIS didn't answer." : "Loading the season's rain…",
+      : m.err ? "NOAA ACIS isn't answering." : "Loading the season's rain…",
     src: "NOAA ACIS, Sky Harbor (public domain) · NWS alerts (dust, flash flood, severe storms)",
     spark: d?.series.length ? { v: d.series.map((x) => x.v), thr: [d.normal], tip: `season rain at Sky Harbor, ${d.year} (in), against the season's normal` } : null };
 }
@@ -117,7 +117,7 @@ function need(ctx) {
     return { ...r, on: false, text: "none in effect" };
   });
   const big = fl.data?.filter((x) => !x.dry) || [];
-  rows.push({ id: "washes", name: "Rivers and washes", on: wet.length > 0, data: true, text: fl.data ? `${wet.length ? `${wet.length} dry wash${wet.length === 1 ? "" : "es"} running` : "washes dry"}${big[0] ? ` · ${big[0].name.replace(/ (near|below|at) .*/i, "")} ${Math.round(big[0].q)} ft³/s` : ""}` : fl.err ? "USGS didn't answer" : "loading USGS gauges" });
+  rows.push({ id: "washes", name: "Rivers and washes", on: wet.length > 0, data: true, text: fl.data ? `${wet.length ? `${wet.length} dry wash${wet.length === 1 ? "" : "es"} running` : "washes dry"}${big[0] ? ` · ${big[0].name.replace(/ (near|below|at) .*/i, "")} ${Math.round(big[0].q)} ft³/s` : ""}` : fl.err ? "USGS isn't answering" : "loading USGS gauges" });
   const cg = countyGauges(ctx);
   if (cg && !cg.err) {
     rows.push({ id: "rain", name: "County rain", on: cg.wet24.length > 0, live: false, data: true,
@@ -133,7 +133,7 @@ const PARTS = {
   source: () => "NWS alerts · HeatRisk · USGS gauges",
   main: (d, ctx, h) => ({ title: "Unusual Weather", sub: "The desert's own extremes: heat, dust storms (haboobs), flash floods, wildfire smoke and freezes, from live NWS alerts and HeatRisk, with water in the normally dry washes from USGS gauges.",
     draw: (host) => h.rowsList(host, d.rows.map((r) => [r.name, r.text, 0, { sev: r.live ? 2 : r.on ? 1 : 0, tag: r.live ? "live" : r.data ? "data" : null }])),
-    listTitle: "Rivers and Washes", list: (host) => h.rowsList(host, d.flows ? d.flows.slice(0, 10).map((x) => [x.name, `${x.q >= 100 ? Math.round(x.q).toLocaleString() : x.q} ft³/s${x.dry && x.q > 0 ? " · flowing" : ""}`, 0, { title: `USGS ${x.id}, ${x.t ? new Date(x.t).toLocaleString() : ""}` }]) : [[d.flowErr ? "USGS didn't answer" : "Loading USGS gauges…", ""]]) }),
+    listTitle: "Rivers and Washes", list: (host) => h.rowsList(host, d.flows ? d.flows.slice(0, 10).map((x) => [x.name, `${x.q >= 100 ? Math.round(x.q).toLocaleString() : x.q} ft³/s${x.dry && x.q > 0 ? " · flowing" : ""}`, 0, { title: `USGS ${x.id}, ${x.t ? new Date(x.t).toLocaleString() : ""}` }]) : [[d.flowErr ? "USGS isn't answering" : "Loading USGS gauges…", ""]]) }),
   extra: () => [],
   detect: (d) => d.rows.filter((r) => r.live && r.id !== "heat").map((r) => ({ id: `az-unusual:${r.id}`, state: true, level: r.id === "flood" || r.id === "dust" ? "warn" : "notice", href: "#weather/unusual", title: r.text.replace(" (NWS)", ""), body: `${r.text} in ${d.prov?.short || "Arizona"}.` })),
 };

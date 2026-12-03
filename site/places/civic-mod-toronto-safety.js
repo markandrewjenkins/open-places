@@ -41,7 +41,8 @@ function csi(ctx) {
 }
 export const safetyNow = (ctx) => { const c = csi(ctx); return c.data ? c.data : c.err ? { err: c.err } : null; };
 const fDate = (t) => d3.utcFormat("%b %-d, %Y")(new Date(t));
-const pct = (a, b) => (b ? `${a >= b ? "+" : "−"}${Math.abs(Math.round(((a - b) / b) * 100))}%` : "—");
+// a change carries an arrow and a sign, so it never rests on the colour of a rise
+const pct = (a, b) => { if (!b) return "—"; const v = Math.round(((a - b) / b) * 100); return `${v > 0 ? "▲ +" : v < 0 ? "▼ −" : "± "}${Math.abs(v)}%`; };
 const f0 = d3.format(",");
 
 // ------------------------------------------------------------------ map: neighbourhoods as circles by count

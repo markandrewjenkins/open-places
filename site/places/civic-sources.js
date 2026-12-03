@@ -3,6 +3,7 @@
 // "last successful fetch" is true for every source, whichever module or cache made the call. SOURCES names each source,
 // its licence and how often it should refresh; MODULE_SOURCES says which sources each module (leaf) uses.
 import { el } from "../src/shared/ui.js";
+import { ago } from "./civic-format.js";
 
 // ------------------------------------------------------------------ the record: url pattern → last ok / last error
 const seen = new Map();   // source id → { ok, err, errAt, n }
@@ -86,7 +87,19 @@ export function freshOf(id) {
   return { at, name };
 }
 
-export const age = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+/** a live dot pings twice (CSS .civ-landed) when its module's data is newer than what the dot last showed, then stays
+ *  still; at = freshOf(id).at. The first data after the page opens counts as new. */
+export function markLanded(node, at) {
+  if (!node || !at) return;
+  const was = +(node.dataset.at || 0);
+  if (at <= was) return;
+  node.dataset.at = String(at);
+  node.classList.remove("civ-landed"); void node.offsetWidth; node.classList.add("civ-landed");
+  node.addEventListener("animationend", () => node.classList.remove("civ-landed"), { once: true });
+}
+
+/** "just now", "12 min ago", "5 h ago", "3 d ago", then the date after a week (civic-format.js) */
+export const age = (t) => ago(t);
 export const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])\.?M\.?/i, (x, a) => ` ${a.toLowerCase()}m`);
 // ------------------------------------------------------------------ a live module's colour: live (green) · stale (amber) · down (red)
 // status(ctx) may say so itself: { kind: "stale", text, long, since (ms of the last data), reason } or { kind: "down", … }.

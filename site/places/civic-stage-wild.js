@@ -81,7 +81,7 @@ function oaksLeft(d, ctx) {
       ...Object.entries(SPC).map(([sp, [label, c]]) => el("button", { type: "button", "aria-pressed": String(OK.sp === sp), style: `--tc:${c}`, title: OK.sp === sp ? "Click again for both" : `Only ${label.toLowerCase()}s`, onclick: () => setSp(sp) },
         ICONS[sp] ? el("img", { class: "ow-ic", src: ICONS[sp], alt: "" }) : el("i", { style: `background:${c}` }), treePhoto(sp, m, ctx) ? thumb(treePhoto(sp, m, ctx), sp === "oak" ? "a Garry oak" : "an arbutus", "sm") : null, label, el("b", {}, f0(n(sp))))),
       el("button", { type: "button", "aria-pressed": String(OK.meadows), style: "--tc: var(--ow-mead)", title: "Garry oak meadow and woodland habitat (BC Sensitive Ecosystems Inventory)",
-        onclick: () => { OK.meadows = !OK.meadows; live.oaks?.redraw(); paintOaks(); } }, el("i", { style: "background: var(--ow-mead); border-radius: 2px" }), "Oak Meadows")),
+        onclick: () => { OK.meadows = !OK.meadows; live.oaks?.redraw(); paintOaks(); } }, el("i", { style: "background: var(--ow-mead); border-radius: var(--r-xs)" }), "Oak Meadows")),
     sub("Garry Oak"), ...PHASES.oak.map((p) => row("oak", p, "var(--ow-oak)")),
     cm ? sub("Oak Meadows") : null, cm ? row("meadow", cm, "var(--ow-mead)") : null,
     sub("Arbutus"), ...PHASES.arbutus.map((p) => row("arbutus", p, "var(--ow-arb)")),

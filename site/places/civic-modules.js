@@ -16,6 +16,7 @@ import {
   WMO, MONTHS, bump, monthly, doyToDate, fDate, dayDiff, f0, parseDay, inYear, km, inGeom, dataKey, inherit, countryOf, provinceOf, chainOf,
 } from "./civic-data.js";
 import { get as cached } from "./civic-data.js";
+import { stateNote } from "./civic-state.js";   // loading / failed notes with Retry
 import { withFreshness } from "./civic-sources.js";   // live / stale / down from each feed's age
 import { markSeen, newLeft, isImportant, alertWhen, tagAlert } from "./civic-alerts.js";   // Right Now: new and important alerts
 import { hubSetFor, hubAirCovers } from "../src/shared/livehub.js";   // which places the relay's live hub serves
@@ -72,6 +73,7 @@ import * as MW from "./civic-mod-phoenix-water.js";   // Water Supply for Arizon
 import * as SCW from "./civic-mod-scw.js";
 import * as NWV from "./civic-mod-scw-nw.js";
 import * as NWC from "./civic-mod-scw-calls.js";   // Police Calls for Tempe, Mesa, Phoenix, Glendale, Scottsdale and Chandler (city calls-for-service feeds)   // the northwest Valley's towns around Sun City West: Community Profile, Public Safety, Heat & Health   // Sun City West (Phoenix): Community Profile, Public Safety, Heat & Health, Local Recreation
+import { plural } from "./civic-format.js";
 
 const tip = tooltip();
 const $ = (t) => (typeof t === "string" ? document.getElementById(t) : t);
@@ -259,7 +261,7 @@ function tileBody(t, m, ctx) {
   t.el.classList.toggle("civ-hot", inSeason(m, ctx));
   return {
     plot,
-    wait: (c) => { t.kpis([[c?.err ? "—" : "…", c?.err ? "couldn't load" : "loading"]]); plot.replaceChildren(el("p", { class: "note cx-status" }, c?.err ? `Couldn't load: ${c.err.message || c.err}` : "Loading…")); },
+    wait: (c) => { t.kpis([[c?.err ? "—" : "…", c?.err ? "couldn't load" : "loading"]]); plot.replaceChildren(stateNote(c, { what: "the data", ctx })); },
   };
 }
 
@@ -333,7 +335,7 @@ function mod(def) {
       fillAtlasCard(m, ctx);
       if (!applies(ctx)) { if ($(`${def.id}-x`)) $(`${def.id}-x`).hidden = true; $(`${def.id}-main`).replaceChildren(el("p", { class: "note civ-empty" }, `${def.title} doesn't cover ${ctx.place.name}. It shows up in: ${where(m)}.`)); $(`${def.id}-list`).replaceChildren(); return; }
       const d = need(ctx), xrow = $(`${def.id}-x`);
-      if (!d || d.err) { if (xrow) xrow.hidden = true; $(`${def.id}-main`).replaceChildren(el("p", { class: "note cx-status" }, d?.err ? "Couldn't load the data." : "Loading…")); return; }
+      if (!d || d.err) { if (xrow) xrow.hidden = true; $(`${def.id}-main`).replaceChildren(stateNote(d, { what: "the data", ctx })); return; }
       const v = def.main(d, ctx);
       // extra charts first, so the main chart draws into the space they leave it
       const xs = (def.extra?.(d, ctx) || []).filter(Boolean);
@@ -583,7 +585,7 @@ export const transit = mod({
     if (d.none) return [["—", d.keyed ? "live feed needs a key" : "no open live feed here"], ["—", "no timetable wired"]];
     const x = d.D[0];
     return [[x ? trWhen(x) : "—", x ? `${x.route.name} at ${x.stop.name}` : d.near.length ? "no service now" : "no stop within walking distance"],
-      d.r.live === "rt" && d.relay ? [d.veh == null ? (d.vehErr ? "—" : "…") : `${d.veh}`, d.vehErr ? "live feed not answering" : trFleet(d)] : [d.r.live === "trips" ? "predictions" : "timetable", d.r.live === "static" ? "live feed needs a key" : d.relay ? "no vehicle positions published" : "live data needs the relay"]];
+      d.r.live === "rt" && d.relay ? [d.veh == null ? (d.vehErr ? "—" : "…") : `${d.veh}`, d.vehErr ? "live feed down · trying again" : trFleet(d)] : [d.r.live === "trips" ? "predictions" : "timetable", d.r.live === "static" ? "live feed needs a key" : d.relay ? "no vehicle positions published" : "live data needs the relay"]];
   },
   kpis: (d) => d.wide ? [["Regions", `${d.regs.length}`, "with open transit data"], ["Live vehicles", `${d.regs.filter((r) => r.live === "rt").length}`, "regions"], ["Not wired", `${d.unc.length}`, "need a key or have no open feed"]]
     : d.none ? [["Feed", d.keyed ? "Needs a key" : "None", d.none]]
@@ -657,7 +659,7 @@ export const roads = mod(TO.withToronto(CT.withCaltrans(AZR.withAZ511({
   tileKpis: (d) => d.bc ? [[evN(d), d.ev ? `events ${evArea(d)}${nearTxt(d, nearEv(d))}${d.ev.some((x) => evClosed(x.e)) ? " · closures" : ""}` : d.evErr ? "events unavailable" : "events"], [d.cams ? `${d.cams.count}` : "—", `cameras ${evArea(d)}${d.cams ? nearTxt(d, nearSites(d)) : ""}`]]
     : [["—", roadsrc(d.p) && !d.p.anywhere ? "road events planned" : "no road feed"], ["—", roadsrc(d.p) && !d.p.anywhere ? `cameras planned · ${roadsrc(d.p)}` : "no cameras"]],
   kpis: (d) => d.bc ? [...(d.bus ? [["Bus speeds", d.bus.measured ? `${d.bus.slow + d.bus.congested} slow` : "—", d.bus.measured ? `of ${d.bus.measured} stretches measured · ${d.bus.congested} congested` : "too few recent buses"]] : []),
-      [d.wide ? "Events" : "Events nearby", evN(d), d.wide ? `Greater Victoria${nearTxt(d, nearEv(d))} · DriveBC, live` : "DriveBC, live"], ["Closures", d.ev ? `${d.ev.filter((x) => evClosed(x.e)).length}` : "—"], ["Cameras", d.cams ? `${d.cams.count}` : "—", d.cams ? `${d.cams.sites.length} sites ${evArea(d)}${nearTxt(d, nearSites(d))}` : "list unavailable"]]
+      [d.wide ? "Events" : "Events nearby", evN(d), d.wide ? `Greater Victoria${nearTxt(d, nearEv(d))} · DriveBC, live` : "DriveBC, live"], ["Closures", d.ev ? `${d.ev.filter((x) => evClosed(x.e)).length}` : "—"], ["Cameras", d.cams ? `${d.cams.count}` : "—", d.cams ? `${plural(d.cams.sites.length, "site")} ${evArea(d)}${nearTxt(d, nearSites(d))}` : "list unavailable"]]
     : [["Road feed", d.p.anywhere || !roadsrc(d.p) ? "None known" : "Planned", d.p.anywhere || !roadsrc(d.p) ? "" : `${roadsrc(d.p)}, not wired yet`]],
   // tile: the nearest camera pictures (live); without cameras, DriveBC events as dots by distance (0–40 km)
   mini: (host, d) => d.cams?.sites.length ? R.camStrip(host, d.cams.sites)
@@ -666,7 +668,7 @@ export const roads = mod(TO.withToronto(CT.withCaltrans(AZR.withAZ511({
       : [[d.p.anywhere || !roadsrc(d.p) ? "No open road feed here" : `Planned: ${roadsrc(d.p)}`, "—"]], { fit: true }),
   main: (d) => d.bc ? {
     title: "Traffic Cameras",
-    sub: d.cams ? `${d.cams.count} DriveBC cameras at ${d.cams.sites.length} sites ${evArea(d)}; the nearest ${Math.min(8, d.cams.sites.length)}. Click one for its other directions. Each picture reloads only when DriveBC posts a new one (about every ${Math.round(d3.median(d.cams.sites, (s) => s.main.period) / 60 || 15)} min).` : "The DriveBC camera list didn't load.",
+    sub: d.cams ? `${d.cams.count} DriveBC cameras at ${plural(d.cams.sites.length, "site")} ${evArea(d)}; the nearest ${Math.min(8, d.cams.sites.length)}. Click one for its other directions. Each picture reloads only when DriveBC posts a new one (about every ${Math.round(d3.median(d.cams.sites, (s) => s.main.period) / 60 || 15)} min).` : "The DriveBC camera list didn't load.",
     draw: (host) => d.cams?.sites.length ? R.camGrid(host, d.cams.sites.slice(0, 8)) : host.replaceChildren(el("p", { class: "note civ-empty" }, d.cams ? `No DriveBC camera ${evArea(d)}.` : "Couldn't load the camera list.")),
     listTitle: "Road Events",
     list: (host) => d.ev?.length ? RS.signRows(host, d.ev.map((x) => ({ kind: RS.evKind(x.e), tone: RS.evTone(x.e), label: `${R.hwy(evRoad(x.e))} · ${Math.round(x.km)} km`,
@@ -1023,7 +1025,7 @@ export const salish = mod({
   season: monthly(ORCA_MONTHS),
   status: (ctx) => { const c = file("salish/salish.json", ctx).data; return { kind: DATA, text: c ? asOf(c.generated) : "Data", long: "Published data (salish/salish.json): hydrophone reports, sightings, outlook" }; },
   source: () => "Orcasound + iNaturalist",
-  badge: (d) => `${d.s.tiers.counts.S} calls`,
+  badge: (d) => plural(d.s.tiers.counts.S, "call"),
   tileKpis: (d) => [[`${d.s.tiers.counts.S}`, "top-tier calls, 30 d"], [`${d.s.sightings_7d.n}`, "whale reports, 7 d"], [`${Math.round(d.s.outlook.forecast[d.node].p * 100)}%`, "heard next week"]],
   kpis: (d) => [["Top-tier calls", `${d.s.tiers.counts.S}`, "last 30 days"], ["Whale reports", `${d.s.sightings_7d.n}`, "last 7 days"], ["Next week", `${Math.round(d.s.outlook.forecast[d.node].p * 100)}%`, `chance heard · ${d.s.hydrophones[d.node].name}`]],
   mini: (host, d, ctx) => colChart(host, d.s.inat_season.Orca.map((v, i) => ({ label: MONTHS[i][0], v, hl: i === ctx.date.getMonth(), title: `${MONTHS[i]}: orca observations` })), { mini: true, labels: true, color: "var(--s1)", unit: "orca observations" }),
@@ -1422,9 +1424,9 @@ export const waterways = mod({
       const why = /AISSTREAM_API_KEY|needs_key/i.test(ais.why || ais.err?.message || "") ? "live ships not set up on the relay" : /failed to fetch|networkerror/i.test(ais.err?.message || ais.why || "") ? "relay unreachable"
         : /aisstream/i.test(ais.why || "") ? ais.why.slice(0, 80) : ais.why || (ais.err ? String(ais.err.message || ais.err).slice(0, 80) : "no new ship reports");
       return { kind: ais.n ? "stale" : "down", text: ais.n ? "Delayed" : "Feed down", since: ais.asOf || undefined, reason: why,
-        long: `${ais.n ? `${ais.n} ships from the last good AIS snapshot (aisstream.io through the relay), drawn faded where old` : "No live ships yet"}; not for navigation. The typical week is US Coast Guard AIS (NOAA / BOEM Marine Cadastre, public domain).` };
+        long: `${ais.n ? `${plural(ais.n, "ship")} from the last good AIS snapshot (aisstream.io through the relay), drawn faded where old` : "No live ships yet"}; not for navigation. The typical week is US Coast Guard AIS (NOAA / BOEM Marine Cadastre, public domain).` };
     }
-    if (ais.n && Date.now() - ais.asOf < 15 * 60e3) return { kind: LIVE, text: "Live", long: `${ais.n} ships live from aisstream.io through the relay (not for navigation); the typical week is US Coast Guard AIS (NOAA / BOEM Marine Cadastre, public domain).` };
+    if (ais.n && Date.now() - ais.asOf < 15 * 60e3) return { kind: LIVE, text: "Live", long: `${plural(ais.n, "ship")} live from aisstream.io through the relay (not for navigation); the typical week is US Coast Guard AIS (NOAA / BOEM Marine Cadastre, public domain).` };
     return { kind: DATA, text: "Typical week", long: `Published data (ships/typical.json): one week of US Coast Guard AIS${c ? `, ${wwDays(c)}` : ""} (NOAA / BOEM Marine Cadastre, public domain). Live ships (aisstream.io, through the relay) appear on the map when the relay answers.` }; },
   source: (ctx) => { const c = file("ships/typical.json", ctx).data; return c ? `NOAA AIS · week of ${d3.timeFormat("%b %-d")(parseDay(c.days[0]))}` : "NOAA AIS"; },
   badge: (d) => f0(d.now),
@@ -1472,7 +1474,7 @@ export const malahat = mod({
   source: () => "DriveBC Open511 + cameras · OGL-BC",
   badge: (d) => MAL_BADGE[d.status.key],
   tileKpis: (d) => [[MAL_SHORT[d.status.key], d.status.x ? R.firstLine(d.status.x.e.description) : `no incidents${d.evs.length ? ` · ${d.evs.length} event${d.evs.length > 1 ? "s" : ""} listed` : ""}`], [`${d.sites.length}`, "camera sites"]],
-  kpis: (d) => [["Status", d.status.text, "DriveBC, live"], ["Events", `${d.evs.length}`, `${d.evs.filter((x) => x.live).length} in effect now`], ["Cameras", `${d.sites.length} sites`, `${d3.sum(d.sites, (s) => s.cams.length)} views`]],
+  kpis: (d) => [["Status", d.status.text, "DriveBC, live"], ["Events", `${d.evs.length}`, `${d.evs.filter((x) => x.live).length} in effect now`], ["Cameras", plural(d.sites.length, "site"), `${d3.sum(d.sites, (s) => s.cams.length)} views`]],
   // tile: the corridor strip (cameras as squares, events as dots)
   mini: (host, d) => R.corridorStrip(host, d, { mini: true }),
   main: (d) => ({

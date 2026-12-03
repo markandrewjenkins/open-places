@@ -29,10 +29,11 @@ import { el } from "../src/shared/ui.js";
 import { file, weather, km, inGeom, get as cached, tzOf } from "./civic-data.js";
 import { float } from "./civic-float.js";
 import { heatRisk, HR_NAMES } from "./civic-mod-phoenix-heat.js";
-import { airnowNear, AN_PTS, AN_LBL, aqiCat, aqiColor, AIRNOW_CREDIT } from "./civic-mod-airnow.js";
+import { airnowNear, AN_PTS, AN_LBL, aqiCat, aqiColor, AIRNOW_CREDIT, AQI_KEY } from "./civic-mod-airnow.js";
 import { LEAF_ICON } from "./civic-icons.js";
 import { coolingNear, coolingNote, COOL_PTS, COOL_C, COOL_CREDIT, COOL_LINK } from "./civic-mod-az-cooling.js";
 import { localNewsBody, eventsBody, eventsCount, RC_CREDIT } from "./civic-mod-scw-local.js";
+import { stateNote } from "./civic-state.js";   // loading / failed notes with Retry
 import "./civic-mod-scw.css";
 
 // the pages' rail and tab icons (registered here so the shared icon table needn't change)
@@ -53,7 +54,7 @@ const parseMon = (s) => { const [y, m] = s.split("-").map(Number); return new Da
 const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text);
 const foot = (t) => el("div", { class: "civ-fp-foot" }, el("span", { title: t }, t));
 const lede = (t) => el("p", { class: "civ-fp-lede" }, t);
-const wait = (d, what) => el("div", { class: "civ-fp-body" }, el("p", { class: "note civ-empty" }, d?.err ? `Couldn't load ${what}.` : "Loading…"));
+const wait = (d, what, ctx) => el("div", { class: "civ-fp-body" }, stateNote(d, { what, ctx, cls: "civ-empty" }));
 
 const scwData = (ctx) => file(DATA_FILE, ctx);
 const placesFile = (ctx) => file(PLACES_FILE, ctx);
@@ -70,7 +71,8 @@ const scwView = (pad, z) => (ctx) => { const f = shape(ctx); return f ? viewOf(b
 // ------------------------------------------------------------------ map layers shared by the pages
 const C_SCW = "var(--m-scwprofile, var(--accent))";
 const CARE_C = "var(--m-lstops, var(--accent))";   // hospitals and urgent care (distinct from AirNow's green-to-red)
-const legend = (...items) => el("div", { class: "scw-legend" }, ...items.map(([c, t]) => el("span", {}, el("i", { style: `background:${c}` }), t)));
+/** a map key: [colour, label, mark?] where mark is "ring" (hollow, as the map draws it) or "small" */
+const legend = (...items) => el("div", { class: "scw-legend" }, ...items.map(([c, t, mk]) => el("span", {}, el("i", { "data-mk": mk || null, style: `--kc:${c}` }), t)));
 /** Sun City West's own fill (the dashed home outline is the shell's) */
 const SCW_FILL = { id: "scw-fill", title: "Sun City West", kind: "fill", passive: true, color: C_SCW,
   data: (ctx) => { const f = shape(ctx); return f ? fc([{ ...f, properties: { title: "Sun City West", fop: 0.07 } }]) : null; } };
@@ -150,7 +152,7 @@ const profileStage = {
   layers: [NEIGH_FILL, SCW_FILL, neighLabels((p, d) => { const c = d?.census?.places?.[p.id]; return c ? `${p.name}\nmedian age ${c.median_age}` : `${p.name}\n${f0(p.pop2020)} people (2020)`; })],
   view: () => viewOf([[-112.46, 33.585], [-112.23, 33.72]], 11.6),
   panels: (ctx) => { const d = profileNeed(ctx);
-    if (!d || d.err) return [{ id: "scw-facts", title: "Census Facts", place: "left", el: wait(d, "the census facts") }];
+    if (!d || d.err) return [{ id: "scw-facts", title: "Census Facts", place: "left", el: wait(d, "the census facts", ctx) }];
     return [{ id: "scw-facts", title: "Census Facts", place: "left", el: factsPanel(d) },
       { id: "scw-news", title: "Local News", place: "left", el: float(localNewsBody(ctx, { foot }), "scw:news") },
       { id: "scw-nb", title: "Neighbours Compared", place: "right", el: neighboursPanel(d) },
@@ -229,7 +231,7 @@ const safetyStage = {
     poi("scw-police", "Sheriff and police", { kinds: ["police"], color: PS_C, r: 7, unnamed: "Police", body: () => "Sheriff / police station" })],
   view: scwView(0.03, 12.6),
   panels: (ctx) => { const d = safetyNeed(ctx);
-    if (!d || d.err) return [{ id: "scw-rep", title: "Sheriff's Office Reports", place: "left", el: wait(d, "the Sheriff's Office figures") }];
+    if (!d || d.err) return [{ id: "scw-rep", title: "Sheriff's Office Reports", place: "left", el: wait(d, "the Sheriff's Office figures", ctx) }];
     return [{ id: "scw-rep", title: "Sheriff's Office Reports", place: "left", el: reportsPanel(d) }, { id: "scw-resp", title: "Who Responds", place: "right", el: respondsPanel(ctx, d) }]; },
 };
 export const safetyDef = (K) => ({
@@ -280,12 +282,12 @@ function heatPanel(ctx, h) {
     cur ? el("div", { class: "scw-kvs" },
       kv("Now", `${toF(cur.temperature_2m)}°F`, { note: `feels like ${toF(cur.apparent_temperature)}°F · ${Math.round(cur.temperature_2m)} °C (Open-Meteo)`, hl: true }),
       top ? kv("This week", HR_NAMES[top.v], { note: top.v > (days[0]?.v ?? 0) ? `highest on ${fDay(top.t, ctx)}` : "highest HeatRisk all week" }) : kv("HeatRisk", h.hrErr ? "not answering" : "loading…")) : null,
-    days.length ? cells : el("p", { class: "note civ-empty" }, h.hrErr ? "NWS HeatRisk didn't answer." : "Loading HeatRisk…"),
+    days.length ? cells : el("p", { class: "note civ-empty" }, h.hrErr ? "NWS HeatRisk isn't answering." : "Loading HeatRisk…"),
     el("p", { class: "scw-sub" }, `Hot days at ${LUKE.name}, ${L?.year ?? ""}`),
     L ? el("div", { class: "scw-kvs" },
       kv("110 °F or hotter", `${L.n110} days`, { note: `${L.prev110} in ${L.year - 1}`, hl: true }),
       kv("100 °F or hotter", `${L.n100} days`, { note: `${L.prev100} in ${L.year - 1}` }),
-      kv("Hottest", L.max != null ? `${L.max}°F` : "—", { note: L.maxDay ? `${fDate(L.maxDay)} (${fC(L.max)} °C) · data to ${fDate(L.last)}` : "" })) : el("p", { class: "note civ-empty" }, h.luke?.err ? "ACIS didn't answer." : "Loading…"),
+      kv("Hottest", L.max != null ? `${L.max}°F` : "—", { note: L.maxDay ? `${fDate(L.maxDay)} (${fC(L.max)} °C) · data to ${fDate(L.last)}` : "" })) : el("p", { class: "note civ-empty" }, h.luke?.err ? "ACIS isn't answering." : "Loading…"),
     L ? monthStrip(L) : null,
     foot("NWS HeatRisk (experimental, public domain) · NOAA RCC ACIS, Luke AFB daily highs (public domain) · Open-Meteo (CC BY 4.0)")), "scw:heat");
 }
@@ -302,7 +304,7 @@ function airPanel(ctx, h) {
   const a = h.an?.data, st = a?.stations?.slice(0, 5) || [];
   return float(el("div", { class: "civ-fp-body" },
     st.length ? el("div", { class: "scw-kvs" }, ...st.map((s, i) => kv(s.name, el("span", { class: "scw-aqi", style: `--c:${aqiColor(s.aqi)}` }, `${s.aqi}`), { note: `${aqiCat(s.aqi)} · ${s.km.toFixed(0)} km · ${anLocal(s, ctx)}`, hl: i === 0 })))
-      : el("p", { class: "note civ-empty" }, h.an?.err ? "AirNow didn't answer." : "Loading the nearest AirNow stations…"),
+      : el("p", { class: "note civ-empty" }, h.an?.err ? "AirNow isn't answering." : "Loading the nearest AirNow stations…"),
     el("p", { class: "note" }, "Ozone matters most in summer afternoons, dust and smoke (PM10, PM2.5) on windy and winter days. Arizona's High Pollution Advisories show on Right Now."),
     foot(`${AIRNOW_CREDIT}`)), "scw:air");
 }
@@ -315,7 +317,7 @@ function carePanel(ctx, h) {
       ...urgent.map((x) => kv(x.name, `${x.km.toFixed(1)} km`, { note: "urgent care" })),
       ...coolRows(ctx, h.cool),
       kv("Heat season", "May 1 – Sep 30", { note: "Maricopa County's heat-illness surveillance season" })),
-    legend([CARE_C, "hospital / urgent care"], [COOL_C, "cooling / hydration site (grey: closed for the season)"], ["var(--live, var(--good))", "AirNow station (AQI colour)"]),
+    legend([CARE_C, "hospital / urgent care"], [COOL_C, "cooling / hydration site (grey: closed for the season)"], ...AQI_KEY),
     foot(`Hospitals and clinics © OpenStreetMap contributors (ODbL) · ${COOL_CREDIT} · in an emergency call 911`)), "scw:care");
 }
 /** the cooling and hydration rows of the Cooling & Care panels (shared with the town pages): a summary, then the nearest two */
@@ -330,7 +332,7 @@ const heatStage = {
     poi("scw-care", "Hospitals and urgent care", { kinds: ["hospital", "clinic"], filter: (x) => x.k === "hospital" ? !/behavioral|destiny|avenir/i.test(x.name) : /urgent|same day/i.test(x.name), color: CARE_C, r: 7, body: (x) => (x.k === "hospital" ? "Hospital" : "Urgent care") })],
   view: scwView(0.06, 11.8),
   panels: (ctx) => { const h = heatNeed(ctx);
-    if (!h || h.err) return [{ id: "scw-heat", title: "Heat Risk", place: "left", el: wait(h, "the heat forecast") }];
+    if (!h || h.err) return [{ id: "scw-heat", title: "Heat Risk", place: "left", el: wait(h, "the heat forecast", ctx) }];
     return [{ id: "scw-heat", title: "Heat Risk", place: "left", el: heatPanel(ctx, h) }, { id: "scw-air", title: "Air Quality Nearby", place: "right", el: airPanel(ctx, h) }, { id: "scw-care", title: "Cooling & Care", place: "right", el: carePanel(ctx, h) }]; },
 };
 export const heatDef = (K) => ({
@@ -418,7 +420,7 @@ const playStage = {
     poi("scw-stad", "Surprise Stadium", { kinds: ["stadium"], filter: (x) => /surprise stadium/i.test(x.name), color: "var(--warn)", r: 9, body: () => "Spring training: Royals and Rangers" })],
   view: scwView(0.035, 12.4),
   panels: (ctx) => { const d = playNeed(ctx);
-    if (!d || d.err) return [{ id: "scw-courts", title: "Pickleball Courts", place: "left", el: wait(d, "the courts") }];
+    if (!d || d.err) return [{ id: "scw-courts", title: "Pickleball Courts", place: "left", el: wait(d, "the courts", ctx) }];
     return [{ id: "scw-courts", title: "Pickleball Courts", place: "left", el: courtsPanel(ctx, d) }, { id: "scw-around", title: "Ballpark & Courses", place: "right", el: aroundPanel(ctx, d) },
       { id: "scw-events", title: "Upcoming Events", place: "right", el: float(eventsBody(ctx, { foot }), "scw:events") }]; },
 };

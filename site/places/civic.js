@@ -12,7 +12,7 @@
 // Notes: docs/places-structure.md. Alerts feed + detectors: ./civic-alerts.js; sound: ./civic-sound.js; sources and
 // freshness: ./civic-sources.js; icons: ./civic-icons.js.
 import "./civic-sources.js";   // first, so every fetch the modules make is noted for the sources panel
-import { viewSources, sourcesPanel, clock, onSource } from "./civic-sources.js";
+import { viewSources, sourcesPanel, clock, onSource, freshOf, markLanded } from "./civic-sources.js";
 import maplibregl from "maplibre-gl";
 import "../src/shared/basemap.js";   // dark basemap labels match the light style's size and case
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -23,8 +23,10 @@ import { wxHint } from "./civic-wxfx.js";   // the rail's Weather icon follows t
 import { ALL, BASICS, SPECIALS, TOPICS, TOPIC_ALIAS, nodeFor, score, inSeason, collectAlerts, busyLevel } from "./civic-modules.js";
 import { createGlobe } from "./civic-globe.js";
 import { createAlerts, rel, tagAlert, newLeft, isImportant, alertKey, alertWhen } from "./civic-alerts.js";
+import { isDate } from "./civic-format.js";
 import { createSound } from "./civic-sound.js";
 import { icon } from "./civic-icons.js";
+import { VIEW_KEYS, vsArm, vsClear, vsTraversed } from "./civic-viewstate.js";   // followed vehicle, route, filters, layers in the address
 import { brief, briefEl, railTip } from "./civic-brief.js";
 import { createStage, circleFeature } from "./civic-stage.js";
 import { stageOf, specs, overviewLayers, summaryLayers, zoomFor, STAGES } from "./civic-layers.js";
@@ -44,13 +46,15 @@ const LEVEL_LABEL = Object.fromEntries(LEVELS.map((l) => [l.id, l.label]));
 
 // ------------------------------------------------------------------ state
 const params = new URLSearchParams(location.search);
+/** the query with this place first; the other keys (view state, skin, relay) kept as written, unless drop says otherwise */
+const withPlace = (id, drop = []) => `?${[`p=${id}`, ...location.search.replace(/^\?/, "").split("&").filter((kv) => kv && !["p", "r", ...drop].includes(kv.split("=")[0]))].join("&")}`;
 // the last place you opened is remembered on this device (localStorage only), so the bare address reopens it
 const LAST = "odp-places-last";
 const remembered = (() => { try { return localStorage.getItem(LAST); } catch { return null; } })();
 let startPlace = placeFromParam(params.get("p") || params.get("r"));
 if (!startPlace && remembered && (!location.hash || location.hash !== "#world")) {
   startPlace = placeFromParam(remembered);
-  if (startPlace) history.replaceState(null, "", `${location.pathname}?p=${remembered}${location.hash || "#overview"}`);
+  if (startPlace) history.replaceState(null, "", `${location.pathname}${withPlace(remembered)}${location.hash || "#overview"}`);
 }
 const ctx = { place: startPlace || byId.get("crd"), date: TODAY, month: monthF(TODAY), preview: false };
 ctx.chain = chainOf(ctx.place);
@@ -227,7 +231,11 @@ const cx = createConsole({
     setTitle();
     if (!ready) return;
     paintTopic(r);
-    if (r.topic !== lastRoute.topic || r.sub !== lastRoute.sub) sound.cue("tick");
+    if (r.topic !== lastRoute.topic || r.sub !== lastRoute.sub) {
+      sound.cue("tick");
+      // a new page drops the old page's view state (f= rt= pk= L=); Back / Forward offers that entry's own again
+      if (vsTraversed()) vsArm(); else vsClear();
+    }
     lastRoute = { ...r };
     afterRender();
   },
@@ -321,6 +329,8 @@ function paintTiles(c = ctx) {
   for (const api of tiles.values()) {
     if (!api.el.isConnected || api.el.closest("[hidden]")) continue;
     try { if (api.leaf.tile) api.leaf.tile(api, c); } catch (e) { console.warn(`[tile] ${api.leaf.id}:`, e?.message || e); }
+    const chip = api.el.querySelector(".cx-tile-live");   // LIVE pings twice when its feed delivers, then stays still
+    if (chip?.dataset.kind === "live") markLanded(chip, freshOf(api.leaf.id).at);
   }
 }
 
@@ -384,6 +394,7 @@ function paintTabState(topicId) {
     let st = { kind: "data" }, b = "";
     try { st = l.status(ctx) || st; b = shortVal(l.badge(ctx)); } catch { /* data not in yet */ }
     a.dataset.kind = st.kind;
+    if (st.kind === "live") markLanded(a.querySelector(".civ-ldot"), freshOf(l.id).at);
     a.querySelector(".civ-ldot").title = `${st.kind === "stale" ? "delayed" : st.kind}${st.long ? ` · ${st.long}` : ""}`;
     a.querySelector(".civ-lc").textContent = st.kind === "live" || st.kind === "stale" ? b : "";
     a.title = [l.tileTitle || l.title, st.kind === "stale" ? "DELAYED" : st.kind === "down" ? "FEED DOWN" : st.kind.toUpperCase(), st.kind === "stale" || st.kind === "down" ? st.long : "", scaleTag(l)].filter(Boolean).join(" · ");
@@ -659,7 +670,7 @@ function setPlace(p, { stay = false } = {}) {
   ctx.place = p; ctx.chain = chainOf(p);
   quietUntil = performance.now() + QUIET;
   feed?.setPlace();
-  history.replaceState(null, "", `${location.pathname}?p=${p.id}${location.hash}`);
+  history.replaceState(null, "", `${location.pathname}${withPlace(p.id, VIEW_KEYS)}${location.hash}`);   // a new place: the old view state goes
   try { localStorage.setItem(LAST, p.id); } catch { /* private window */ }
   applyPlace();
   // stay: keep the page when it has something for the new place (the place-switch prompt); else the Overview
@@ -787,6 +798,14 @@ function paintPopup(items) {
   if (document.activeElement === document.body) ok.focus({ preventScroll: true });
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && alPop && alPop.contains(document.activeElement)) alPop.querySelector(".civ-alpop-ok")?.click(); });
+/** the all-clear dot pings twice when the alert feeds deliver (the strip repaints often: a repaint mid-ping carries on) */
+let clearAt = 0, clearT0 = 0;
+function clearPing(node, loading) {
+  const at = loading ? 0 : freshOf("alerts").at, now = performance.now();
+  if (at > clearAt) { clearAt = at; clearT0 = now; }
+  if (clearT0 && now - clearT0 < 2400) { node.classList.add("civ-landed"); node.style.setProperty("--ping-d", `-${Math.round(now - clearT0)}ms`); }
+  return node;
+}
 function paintAlerts() {
   const a = collectAlerts(ctx), all = focusAlerts(a.items);
   const warns = all.filter((x) => x.sev >= 3), hid = warns.filter((x) => hiddenWarn.has(warnKey(x)));
@@ -798,7 +817,7 @@ function paintAlerts() {
     el("i", { class: "civ-sev", "data-sev": x.sev }), el("b", {}, x.title), x.where ? el("span", {}, x.where) : null), x), x);
   const head = el("a", { class: "civ-al-k", href: "#now/alerts", title: "Alerts" }, all.length ? `Alerts · ${all.length}` : "Alerts");
   let body;
-  if (state === "clear") body = [el("span", { class: "civ-al-clear" }, a.loading ? "Checking alerts…" : hid.length ? "No other alerts" : `All clear for ${ctx.place.anywhere ? "this spot" : ctx.place.short}`)];
+  if (state === "clear") body = [clearPing(el("span", { class: "civ-al-clear" }, a.loading ? "Checking alerts…" : hid.length ? "No other alerts" : `All clear for ${ctx.place.anywhere ? "this spot" : ctx.place.short}`), a.loading)];
   else if (state === "warning") {
     body = [pulse(tagAlert(el("a", { class: "civ-al-top", href: top.href, "data-sev": 3 }, el("i", { class: "civ-sev", "data-sev": 3 }), el("b", {}, top.title),
       el("span", {}, [top.where, top.until ? `until ${fWhen(top.until)}` : null, top.src].filter(Boolean).join(" · "))), top), top),
@@ -1034,7 +1053,7 @@ function alertCard(x) {
       el("button", { type: "button", class: "civ-alc-x", title: "Clear the selection", "aria-label": "Clear the selection", onclick: clearAlert }, "×")),
     x.body ? el("p", { class: "civ-alc-b" }, x.body) : null,
     el("dl", {}, ...row("Where", x.where), ...row("Since", x.since ? fWhen(x.since) : ""), ...row("Until", x.until ? fWhen(x.until) : ""),
-      ...row("Source", x.src), ...row("Noticed", ago ? (ago === "now" ? "just now" : `${ago} ago`) : "")),
+      ...row("Source", x.src), ...row("Noticed", ago ? (ago === "now" ? "just now" : isDate(ago) ? ago : `${ago} ago`) : "")),
     el("p", { class: "civ-alc-n" }, x.geo ? "Highlighted on the map. Click the alert again to clear it." : "This alert has no exact place on the map; the outline shows the area the page covers."));
 }
 /** the left column of the page on show (the Overview's, or the leaf's or Summary's stage column) */

@@ -16,6 +16,7 @@ import { boatsLayer, whaleBoats, boatsState, boatLine, FLEET } from "./civic-wha
 import { whaleCanvas, whaleImage } from "./civic-whale-icons.js";
 import { photo, photoSet, thumb, planPanel, planAttach, planMode, planTop, PICK } from "./civic-plan.js";
 import "./civic-stage-nature.css";
+import { plural } from "./civic-format.js";
 
 // ================================================================== shared bits
 const fc = (features) => ({ type: "FeatureCollection", features });
@@ -957,7 +958,7 @@ const golfStage = {
       sub("Most Playable Hours"),
       rows(ok.slice(0, 7).map((x, i) => [i + 1, x.name, `${x.h.toFixed(1)} h${x.p.best_start[m.di] ? ` · ${x.p.best_start[m.di]}` : ""}`, focus("golf", { layer: "dots", props: { id: x.id }, ll: [x.lon, x.lat], zoom: 13.5 })])),
       cred("Courses: © OpenStreetMap contributors (ODbL). Tree cover: ESA WorldCover (CC BY 4.0). Weather: Open-Meteo (CC BY 4.0)."),
-      foot(`Forecast ${m.P.forecast_fetched.slice(0, 10)} · ${m.courses.length} courses`)) }];
+      foot(`Forecast ${m.P.forecast_fetched.slice(0, 10)} · ${plural(m.courses.length, "course")}`)) }];
   },
 };
 

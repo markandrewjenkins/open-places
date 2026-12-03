@@ -162,6 +162,12 @@ export function get(key, fetcher, ctx) {
   }
   return c;
 }
+/** forget loads that failed and never landed, so the next get() fetches them again (the Retry button, civic-state.js) */
+export function retryFailed() {
+  let n = 0;
+  for (const [k, c] of cache) if (c.err && c.data == null) { cache.delete(k); n++; }
+  return n;
+}
 const json = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url.split("?")[0]}: ${r.status}`); return r.json(); });
 export const file = (path, ctx) => get(`f:${path}`, () => json(`../data/${path}`), ctx);
 

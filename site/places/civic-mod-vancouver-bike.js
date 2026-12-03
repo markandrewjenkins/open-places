@@ -11,6 +11,7 @@ import { el } from "../src/shared/ui.js";
 import { chainOf } from "./civic-data.js";
 import { float } from "./civic-float.js";
 import "./civic-mod-vancouver.css";
+import { plural } from "./civic-format.js";
 
 const GBFS = "https://gbfs.kappa.fifteen.eu/gbfs/2.2/mobi/en";
 export const MOBI_CREDIT = "Mobi by Rogers (Vancouver Bike Share) GBFS · ODbL 1.0";
@@ -81,7 +82,7 @@ const foot = (text) => el("div", { class: "civ-fp-foot" }, el("span", { title: t
 export function mobiPanel(ctx) {
   if (!inVan(ctx)) return null;
   const d = mobi(ctx), body = el("div", { class: "civ-fp-body civ-vx" });
-  if (!d?.stations) body.append(el("p", { class: "note civ-empty" }, d?.err ? "Mobi's feed didn't answer; trying again in a minute." : "Loading Mobi bike share…"), foot(MOBI_CREDIT));
+  if (!d?.stations) body.append(el("p", { class: "note civ-empty" }, d?.err ? "Mobi's feed isn't answering; trying again in a minute." : "Loading Mobi bike share…"), foot(MOBI_CREDIT));
   else {
     const n = d.stations.length - d.closed, bar = (v, of, c) => el("div", { class: "civ-vx-bar", style: `--vx-c:${c}` }, el("i", { style: `width:${of ? Math.round((100 * v) / of) : 0}%` }));
     body.append(
@@ -89,7 +90,7 @@ export function mobiPanel(ctx) {
       el("div", { class: "civ-vx-meter" },
         el("span", {}, "Stations with no bike"), el("b", {}, `${d.empty} of ${n}`), bar(d.empty, n, "var(--bad)"),
         el("span", {}, "Stations with no free dock"), el("b", {}, `${d.full} of ${n}`), bar(d.full, n, "var(--warn)")),
-      el("p", { class: "note" }, `${n} stations renting${d.closed ? `, ${d.closed} not renting` : ""}. Dots: green has bikes, red none, amber no dock free; bigger means more bikes. As of ${hhmm(d.asOf)}${d.stale ? " (the feed hasn't updated for a few minutes)" : ""}, every minute.`),
+      el("p", { class: "note" }, `${plural(n, "station")} renting${d.closed ? `, ${d.closed} not renting` : ""}. Dots: green has bikes, red none, amber no dock free; bigger means more bikes. As of ${hhmm(d.asOf)}${d.stale ? " (the feed hasn't updated for a few minutes)" : ""}, every minute.`),
       foot(MOBI_CREDIT));
   }
   return { id: "mobi", title: "Bike Share", place: "left", el: float(body, "biking:mobi") };

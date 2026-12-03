@@ -11,6 +11,7 @@ import { startAIS, aisState, aisShips, aisAge } from "./civic-mod-ferries.js";
 import { classOf, CLASSES } from "../src/ships/classes.js";
 import { km } from "./civic-data.js";
 import { seaStage } from "./civic-mod-sea.js";
+import { plural } from "./civic-format.js";
 
 const BAY = [-118.22, 33.70], NEAR_KM = 40, MAX_AGE_S = 1800;
 const ANCHOR = /anchor|moored/i;
@@ -38,7 +39,7 @@ export function laSeaDef(h) {
     stage: seaStage,
     need,
     status: () => { const st = aisState();
-      if (st.n && Date.now() - st.asOf < 15 * 60e3) return { kind: h.LIVE, text: "Live", long: `${st.n} ships live in the LA area from aisstream.io through the relay. ${CREDIT} ${TYPICAL}` };
+      if (st.n && Date.now() - st.asOf < 15 * 60e3) return { kind: h.LIVE, text: "Live", long: `${plural(st.n, "ship")} live in the LA area from aisstream.io through the relay. ${CREDIT} ${TYPICAL}` };
       if (st.n) return { kind: "stale", text: "Delayed", since: st.asOf, reason: st.why || "no new ship reports", long: `Ships from the last good AIS snapshot, drawn faded where old. ${CREDIT}` };
       if (st.err) return { kind: h.PLANNED, text: "Needs relay", long: `${why(st)}. ${CREDIT} ${TYPICAL}` };
       return { kind: h.LIVE, text: "Live", long: `Live AIS from aisstream.io through the relay (loading). ${TYPICAL}` }; },

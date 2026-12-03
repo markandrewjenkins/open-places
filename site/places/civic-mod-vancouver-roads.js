@@ -174,7 +174,7 @@ function pick(id, ctx, fly = true) {
 function listPanel(ctx) {
   const d = bridgesData(ctx);
   const body = el("div", { class: "civ-fp-body civ-vx" });
-  if (!d?.xs) { body.append(el("p", { class: "note civ-empty" }, d?.err ? "DriveBC didn't answer; trying again shortly." : "Loading DriveBC…"), foot(DBC)); return { id: "vanxlist", title: "Crossings", place: "left", el: float(body, "bridges:list") }; }
+  if (!d?.xs) { body.append(el("p", { class: "note civ-empty" }, d?.err ? "DriveBC isn't answering; trying again shortly." : "Loading DriveBC…"), foot(DBC)); return { id: "vanxlist", title: "Crossings", place: "left", el: float(body, "bridges:list") }; }
   const n = (k) => d.xs.filter((x) => x.st === k).length;
   body.append(
     el("div", { class: "civ-fp-counts" }, ...["closed", "incident", "works", "scheduled", "clear"].filter((k) => n(k)).map((k) => el("span", {}, el("b", {}, `${n(k)}`), ` ${COUNT[k]}`))),

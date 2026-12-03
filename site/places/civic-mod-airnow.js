@@ -93,6 +93,9 @@ function airnowQuiet(ctx) {
 const PAR = { o3: "ozone", pm25: "PM2.5", pm10: "PM10", no2: "NO₂", OZONE: "ozone", "PM2.5": "PM2.5", PM10: "PM10", NO2: "NO₂", CO: "CO", SO2: "SO₂" };
 const CATS = [[50, "Good"], [100, "Moderate"], [150, "Unhealthy for sensitive groups"], [200, "Unhealthy"], [300, "Very unhealthy"], [Infinity, "Hazardous"]];
 export const aqiCat = (v) => CATS.find(([m]) => v <= m)[1];
+/** the AQI band as a mark as well as a colour (with the number on the map): good filled, moderate a ring, unhealthy ringed dark */
+export const aqiMark = (v) => (v <= 50 ? {} : v <= 100 ? { hollow: 1 } : { sc: "var(--ink)", sw: 2.4 });
+export const AQI_KEY = [["var(--live, var(--good))", "AQI 0–50 good", ""], ["var(--warn)", "51–100 moderate", "ring"], ["var(--bad)", "101+ unhealthy", "dark"]];
 export const aqiColor = (v) => (v <= 50 ? "var(--live, var(--good))" : v <= 100 ? "var(--warn)" : "var(--bad)");
 const fc = (features) => ({ type: "FeatureCollection", features });
 const pt = (ll, properties) => ({ type: "Feature", geometry: { type: "Point", coordinates: ll }, properties });
@@ -109,7 +112,7 @@ const readings = (s) => Object.entries(s.by).filter(([, v]) => v != null).map(([
 
 export const AN_PTS = { id: "an-st", title: "AirNow stations", icon: "wind", color: "var(--m-air, var(--accent))", kind: "circle",
   data: (ctx) => { const s = stationsOf(ctx); if (!s) return null;
-    return fc(s.map((x) => pt([x.lon, x.lat], { id: x.id, title: `${x.name}: AQI ${x.aqi}`, r: 9, color: aqiColor(x.aqi),
+    return fc(s.map((x) => pt([x.lon, x.lat], { id: x.id, title: `${x.name}: AQI ${x.aqi}`, r: 9, color: aqiColor(x.aqi), ...aqiMark(x.aqi),
       body: `${aqiCat(x.aqi)} (${PAR[x.par]}) · ${readings(x)} · ${anLocalTime(x, ctx)}, ${x.src}`, meta: "EPA AirNow · hourly, preliminary" }))); } };
 export const AN_LBL = { id: "an-l", title: "AQI values", kind: "label", passive: true, color: "var(--ink)",
   data: (ctx) => { const s = stationsOf(ctx); return s ? fc(s.map((x) => pt([x.lon, x.lat], { title: x.name, label: String(x.aqi) }))) : null; } };
@@ -132,7 +135,7 @@ const actionName = (ctx) => (provinceOf(ctx.place)?.id === "az" ? "High Pollutio
 export function usAirLede(ctx) {
   const c = airnowNear(ctx), tail = "Chart: PM2.5, ozone and NO₂ from the model (µg/m³); the line is now.";
   if (!c || (!c.data && !c.err)) return `Loading EPA AirNow stations… ${tail}`;
-  if (!c.data) return `AirNow's files didn't answer, so the map shows no stations. ${tail}`;
+  if (!c.data) return `AirNow's files aren't answering, so the map shows no stations. ${tail}`;
   const s = c.data.stations[0], a = c.data.areas[0], days = forecastDays(a, ctx);
   const st = s ? `Nearest station: ${s.name}, AQI ${s.aqi} (${aqiCat(s.aqi).toLowerCase()}, ${PAR[s.par]}), ${Math.round(s.km)} km; ${c.data.stations.length} within ${R_KM} km. ` : `No AirNow station within ${R_KM} km. `;
   const f = days.length ? `${a.name} forecast (${a.source || "state agency"}): ${days.slice(0, 3).map((r) => `${dayName(r.date, ctx)} AQI ${r.aqi ?? "–"} ${PAR[r.par] || r.par}${r.action ? ` · ${actionName(ctx)}` : ""}`).join("; ")}. ` : "";

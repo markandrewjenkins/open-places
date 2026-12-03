@@ -24,6 +24,7 @@ import { float } from "./civic-float.js";
 import { blossomModel, foliageModel, salishModel, WHALE_SPECIES, dateOfDoy, fDate0, stName } from "./civic-stage-nature.js";
 import { parksData } from "./civic-mod-trails.js";
 import "./civic-mod-hot.css";
+import { plural } from "./civic-format.js";
 
 const MARINE = "https://marine-api.open-meteo.com/v1/marine";
 const TZ = "America/Vancouver";
@@ -178,7 +179,7 @@ function candidates(ctx) {
       const sp = (k, pl) => { const n = WHALE_SPECIES[k]?.[0]; return !n || k === 6 ? (pl ? "unidentified whales" : "Whale") : k === 5 ? (pl ? "porpoises and dolphins" : n) : k === 1 ? (pl ? "other orcas" : "Orca (other)") : pl ? `${n.replace(" / ", " and ").toLowerCase().replace(/^southern resident/, "Southern Resident")}${/s$/.test(n) ? "" : "s"}` : n; };
       out.push({ id: "whales", title: greys && !summer ? "Grey Whale Migration" : "Whale Watching", tag: "Data", score: Math.min(0.85, (summer ? 0.4 : greys ? 0.35 : 0.15) + n / 90), color: "var(--m-salish)", href: "#nature/salish",
         why: n ? `${n} whale reports in the past week, mostly ${sp(by[0][0], true)}${by[1] ? ` and ${sp(by[1][0], true)}` : ""}.${near.length >= 3 ? ` ${near.length} sightings within 60 km of ${ctx.place.name}.` : ""}` : "Whale season: the Southern Residents and humpbacks are most often seen now.",
-        short: `${n} reports this week`,
+        short: `${plural(n, "report")} this week`,
         markers: enc.map((r) => ({ id: `w${r.id}`, ll: r.ll, label: sp(r.sp), sub: new Date(r.at).toLocaleDateString("en-CA", { month: "short", day: "numeric" }), c: WHALE_SPECIES[r.sp]?.[1] || "var(--m-salish)", r: 6 })),
         rows: enc.slice(0, 8).map((r) => [sp(r.sp), `${new Date(r.at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })} · ${Math.round(km(r.ll, ctx.place.ll))} km`]), src: "Acartia, iNaturalist (© observers), Orcasound", kind: "whales" });
     }

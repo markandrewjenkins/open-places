@@ -17,6 +17,7 @@ import { icon } from "./civic-icons.js";
 import * as RS from "./civic-mod-roadsigns.js";
 import { camImage, CAM_SIZE } from "./civic-mod-traffic.js";
 import "./civic-mod-toronto.css";
+import { plural } from "./civic-format.js";
 
 export const TZ = "America/Toronto";
 export const OGL_TO = "Open Government Licence – Toronto";
@@ -218,7 +219,7 @@ function torRoads(h) {
       return { tor: true, p: ctx.place, items: d?.items || null, live: !!d?.live, gen: d?.gen, cams: c?.cams || null, near: d?.items ? nearRoads(ctx, d) : [], ctx }; },
     status, source: (ctx) => (roadsNow(ctx)?.live ? "City of Toronto · live" : "City of Toronto · snapshot"),
     badge: (d) => (d.items ? `${nIn(d)}` : "—"),
-    tileKpis: (d) => [[d.items ? `${nIn(d)}` : "…", d.items ? `restrictions in effect · ${nClosed(d)} closures` : "road restrictions"], [d.cams ? `${d.cams.length}` : "—", "City cameras"]],
+    tileKpis: (d) => [[d.items ? `${nIn(d)}` : "…", d.items ? `restrictions in effect · ${plural(nClosed(d), "closure")}` : "road restrictions"], [d.cams ? `${d.cams.length}` : "—", "City cameras"]],
     kpis: (d) => [["In effect now", d.items ? `${nIn(d)}` : "—", d.items ? `of ${d.items.length} restrictions today and tomorrow` : ""], ["Closures now", d.items ? `${nClosed(d)}` : "—", "full road closures"],
       ["Expressways", d.items ? `${new Set(d.items.filter((x) => isXway(x) && inEffect(x)).map((x) => roadName(x.road, x.cls))).size}` : "—", "with lanes closed now"], ["Cameras", d.cams ? `${d.cams.length}` : "—", "City of Toronto"]],
     mini: (host, d) => (d.cams?.length ? camStrip(host, pickCams(d.ctx, d, d.cams, 6)) : h.rowsList(host, [["Road restrictions", d.items ? `${nIn(d)} in effect` : "…"]], { fit: true })),

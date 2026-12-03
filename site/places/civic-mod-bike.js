@@ -271,7 +271,7 @@ export function bikeDef(h) {
       return [["Riding", c ? c.verdict : "—", c ? `${c.now.temp != null ? `${Math.round(c.now.temp)}° · ` : ""}${Math.round(c.now.wind ?? 0)} km/h wind` : d.wErr ? "forecast unavailable" : "loading"],
         ["Network", tot(d) != null ? `${tot(d)} km` : "—", N ? `${d.rg.name}${near(d)}` : "OpenStreetMap"],
         ["Parking", N ? `${N.parking.length}` : "—", N ? `${N.repair.length} repair stations` : ""],
-        d.rg === REG.metrovan ? ["Mobi", d.mobi?.stations ? `${d.mobi.bikes} bikes` : "—", d.mobi?.stations ? `${d.mobi.docks} docks free · live` : d.mobi?.err ? "feed not answering" : "loading"] : ["Counters", "—", "no public feed"]]; },
+        d.rg === REG.metrovan ? ["Mobi", d.mobi?.stations ? `${d.mobi.bikes} bikes` : "—", d.mobi?.stations ? `${d.mobi.docks} docks free · live` : d.mobi?.err ? "down · trying again" : "loading"] : ["Counters", "—", "no public feed"]]; },
     mini: (host, d) => { const c = conditions(d.w);
       h.rowsList(host, [[c ? c.verdict : "Riding conditions", c ? `${Math.round(c.now.wind ?? 0)} km/h` : "—"], ...(d.net ? CLASSES.map((x) => [x.label, `${Math.round(d.net.km[x.k] || 0)} km`]) : [])], { fit: true }); },
     stage: {

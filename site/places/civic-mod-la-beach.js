@@ -17,6 +17,7 @@ import { chainOf } from "./civic-data.js";
 import { LEAF_ICON } from "./civic-icons.js";
 import { color } from "./civic-stage.js";
 import "./civic-mod-la.css";
+import { plural } from "./civic-format.js";
 
 Object.assign(LEAF_ICON, { labeach: "waves" });
 
@@ -92,18 +93,18 @@ const fDate = (d) => (d ? d.toLocaleString("en-US", { weekday: "short", month: "
 const SITES = { id: "la-beach", title: "Beach sampling sites", icon: "waves", color: "var(--m-bike)", kind: "circle",
   data: (ctx) => { const d = need(ctx); if (!d?.sites) return null; const cs = {};
     return fc(d.sites.map((s) => ({ type: "Feature", geometry: { type: "Point", coordinates: s.ll },
-      properties: { id: `bw:${s.id}`, title: s.beach, body: `${ST[s.st].name}${s.spot ? ` · ${s.spot}` : ""}`, color: cs[s.st] ??= color(ST[s.st].tone), r: s.st === "none" ? 3.5 : s.st === "ok" ? 4.5 : 6.5, sev: ST[s.st].n === 3 ? 0 : ST[s.st].n,
+      properties: { id: `bw:${s.id}`, title: s.beach, body: `${ST[s.st].name}${s.spot ? ` · ${s.spot}` : ""}`, color: cs[s.st] ??= color(ST[s.st].tone), r: s.st === "none" ? 3.5 : s.st === "ok" ? 4.5 : 6.5, hollow: s.st === "adv" ? 1 : undefined, sc: s.st === "closed" ? "var(--ink)" : undefined, sw: s.st === "closed" ? 2.4 : undefined, sev: ST[s.st].n === 3 ? 0 : ST[s.st].n,
         meta: `Station ${s.id}${s.freq ? ` · sampled ${s.freq.toLowerCase()}` : ""} · county map as of ${fDate(d.asOf)} · LA County DPH` } }))); } };
 
 const foot = (text) => el("div", { class: "civ-fp-foot" }, el("span", { title: text }, text));
-const wait = (d) => ({ id: "labeach", title: "Beach Water Quality", place: "left", el: el("div", { class: "civ-fp-body" }, el("p", { class: "note civ-empty" }, d?.err ? "The county's beach map didn't answer; trying again in 30 minutes." : "Loading LA County's beach map…"), foot(BEACH_CREDIT)) });
+const wait = (d) => ({ id: "labeach", title: "Beach Water Quality", place: "left", el: el("div", { class: "civ-fp-body" }, el("p", { class: "note civ-empty" }, d?.err ? "The county's beach map isn't answering; trying again in 30 minutes." : "Loading LA County's beach map…"), foot(BEACH_CREDIT)) });
 function panel(ctx) {
   const d = need(ctx); if (!d?.sites) return wait(d);
   return { id: "labeach", title: "Beach Water Quality", place: "left", el: el("div", { class: "civ-fp-body" },
-    el("p", { class: "la-bw-lead" }, d.by.closed ? `${d.by.closed} site${d.by.closed === 1 ? "" : "s"} closed to water contact` : d.rain ? "Rain advisory pattern: nearly every beach flagged" : d.by.adv ? `${d.by.adv} sites over the bacteria standard` : "Every sampled site meets State standards"),
+    el("p", { class: "la-bw-lead" }, d.by.closed ? `${d.by.closed} site${d.by.closed === 1 ? "" : "s"} closed to water contact` : d.rain ? "Rain advisory pattern: nearly every beach flagged" : d.by.adv ? `${plural(d.by.adv, "site")} over the bacteria standard` : "Every sampled site meets State standards"),
     el("div", { class: "la-bw-big" }, ...["ok", "adv", "closed", "none"].map((k) => el("span", {}, el("b", {}, `${d.by[k]}`), ` ${k === "ok" ? "meet" : k === "adv" ? "advisory" : k === "closed" ? "closed" : "no recent result"}`))),
     d.flagged.length ? el("div", { class: "la-bw-rows" }, ...d.flagged.slice(0, 14).map((s) => el("div", { class: "la-bw-row", title: `${s.beach}${s.spot ? ` · ${s.spot}` : ""} · ${ST[s.st].name}` },
-      el("i", { style: `background:${ST[s.st].tone}` }), el("span", {}, `${s.beach}${s.spot ? ` · ${s.spot}` : ""}`), el("em", {}, s.st === "closed" ? "closed" : "advisory")))) : null,
+      el("i", { "data-st": s.st, style: `--kc:${ST[s.st].tone}` }), el("span", {}, `${s.beach}${s.spot ? ` · ${s.spot}` : ""}`), el("em", {}, s.st === "closed" ? "closed" : "advisory")))) : null,
     el("p", { class: "note" }, `The county's map as of ${fDate(d.asOf)}; it changes as results come in (weekly samples, more after an exceedance). Avoid water contact near flowing storm drains, creeks and rivers at all times, and for 3 days after significant rain. `,
       el("a", { href: PAGE, target: "_blank", rel: "noopener" }, "County beach page"), " · hotline 1-800-525-5662 · ", el("a", { href: HTB, target: "_blank", rel: "noopener" }, "Heal the Bay grades"), " (link only)."),
     foot(BEACH_CREDIT)) };
@@ -119,7 +120,7 @@ export function laBeachDef(h) {
     source: () => "LA County DPH · no licence stated, non-commercial use",
     badge: (d) => `${d.by.adv + d.by.closed}`,
     tileKpis: (d) => [[`${d.by.adv + d.by.closed}`, `sites flagged of ${d.sampled} with results${d.by.closed ? ` · ${d.by.closed} closed` : ""}`], [`${d.by.ok}`, "meet State standards"]],
-    kpis: (d) => [["Meet standards", `${d.by.ok}`, `of ${d.sampled} sites with recent results`], ["Advisory", `${d.by.adv}`, d.rain ? "rain advisory pattern" : "bacteria above State standards"],
+    kpis: (d) => [["Meet standards", `${d.by.ok}`, `of ${plural(d.sampled, "site")} with recent results`], ["Advisory", `${d.by.adv}`, d.rain ? "rain advisory pattern" : "bacteria above State standards"],
       ["Closed", `${d.by.closed}`, "sewage or other hazard"], ["No recent result", `${d.by.none}`], ["County map", d.asOf ? d.asOf.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" }) : "—", "last updated"]],
     mini: (host, d) => h.rowsList(host, [["Meet standards", `${d.by.ok}`], ["Advisory", `${d.by.adv}`], ["Closed", `${d.by.closed}`], ["No recent result", `${d.by.none}`]], { fit: true }),
     stage: {

@@ -36,6 +36,7 @@
 //   addRing(map, { id, source, filter, beforeId, radius }) / setRing(map, id, filter) / removeRing(map, id)
 import { el } from "../src/shared/ui.js";
 import "./civic-follow.css";
+import { vsSet, vsPending, vsTake } from "./civic-viewstate.js";   // the followed vehicle rides in the address (f=)
 
 const TICK_MS = 200;
 // ships and ferries: the relay's AIS area (workers/bct-relay/src/ais.js AIS_AREAS.salish)
@@ -68,6 +69,7 @@ export function stopFollow(key) {
   clearInterval(F.timer);
   for (const off of F.off) off();
   F.pill?.remove();
+  vsSet("f", null);
   Object.assign(F, { key: null, o: null, pill: null, timer: 0, hold: 0, lastLL: null, lostAt: 0, off: [], hist: [], warned: false, wasIn: false });
   syncButtons();
 }
@@ -150,6 +152,7 @@ export function startFollow(o) {
     else { F.hold = Date.now() + 650; map.easeTo({ center: ll, duration: 600, essential: true }); }
   }
   F.timer = setInterval(tick, TICK_MS);
+  vsSet("f", o.key);
   syncButtons();
 }
 export const toggleFollow = (o) => (F.key === o.key ? stopFollow() : startFollow(o));
@@ -215,7 +218,34 @@ function dzSet(map, who, over) {
  *   tip (default true): false when the module draws its own hover tooltip (it can use followTip(key) for the hint)
  *   radius (px, default 12): how far from the pointer a vehicle still counts
  */
+// ------------------------------------------------------------------ a shared link's followed vehicle (f=), restored
+// Every followGestures registration knows its prefix, how to select and how to follow; once the module's map holds the
+// vehicle (its data has landed), the first registration that can place it selects and follows it. Tried each second for
+// two minutes after the page opens (or Back / Forward offers it again), then dropped.
+const REG = new Set();
+let restoreT = 0, restoreUntil = 0;
+function tryRestore() {
+  const want = vsPending("f");
+  if (!want || Date.now() > restoreUntil) { clearInterval(restoreT); restoreT = 0; return; }
+  if (F.key === want) { vsTake("f"); return; }
+  for (const r of REG) {
+    if (!want.startsWith(r.spec.prefix) || !r.map.getContainer().isConnected) continue;
+    const id = want.slice(r.spec.prefix.length);
+    let o = null; try { o = r.spec.follow(id); } catch { o = null; }
+    let ll = null; try { ll = o?.where?.(); } catch { ll = null; }
+    if (!o?.map || !ll) continue;
+    vsTake("f");
+    try { if (r.spec.selected?.() !== id) r.spec.select(id, {}); } catch { /* the module's own select */ }
+    startFollow(r.spec.follow(id) || o);
+    return;
+  }
+}
+function armRestore() { if (!vsPending("f")) return; restoreUntil = Date.now() + 120e3; if (!restoreT) restoreT = setInterval(tryRestore, 1000); }
+addEventListener("op-viewstate", armRestore);
+armRestore();
+
 export function followGestures(map, spec) {
+  const reg = { map, spec }; REG.add(reg);
   const r = spec.radius ?? 12, layers = () => (typeof spec.layers === "function" ? spec.layers() : spec.layers) || [];
   const idOf = (f) => String(spec.id ? spec.id(f.properties) : f.properties.id), keyOf = (id) => `${spec.prefix}${id}`;
   const nameOf = (id, f) => spec.name?.(id, f.properties) || f.properties.name || id;
@@ -257,7 +287,9 @@ export function followGestures(map, spec) {
   const onOut = () => leave(), onPan = (e) => { if (e?.originalEvent) hideTip(); };   // the user's own moves, not the follow's easing
   map.on("mousemove", onMove); map.on("click", onClick); map.on("dblclick", onDbl); map.on("mouseout", onOut); map.on("movestart", onPan);
   const box = map.getCanvasContainer(); box.addEventListener("contextmenu", onCtx);
+  armRestore();
   return () => {
+    REG.delete(reg);
     clearTimeout(pend); leave();
     map.off("mousemove", onMove); map.off("click", onClick); map.off("dblclick", onDbl); map.off("mouseout", onOut); map.off("movestart", onPan);
     box.removeEventListener("contextmenu", onCtx);

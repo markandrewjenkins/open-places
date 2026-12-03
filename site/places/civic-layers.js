@@ -3,6 +3,7 @@
 // panels for leaves that have no pane of their own (Transit, Air Traffic, Sea Traffic used to be inlaid pages).
 // Reads other modules' exports only; owners can replace any entry by giving their module a `stage` (see STAGES below).
 import { el } from "../src/shared/ui.js";
+import { ago } from "./civic-format.js";
 import { get as cached, ecccAlerts, nwsPoint, inGeom, km, provinceOf, countryOf, chainOf } from "./civic-data.js";
 import { roads, quakes, crime, ferries, airtraffic, transit, route95, trails, malahat, waterways, bigquakes, airWatch, airMapKm } from "./civic-modules.js";
 import * as R from "./civic-mod-roads.js";
@@ -32,7 +33,7 @@ const isUS = (ctx) => countryOf(ctx.place)?.id === "us";
 const inCRD = (ctx) => chainOf(ctx.place).some((n) => n.id === "crd");
 const cap = (s) => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
 const hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M/i, (m, a) => ` ${a.toLowerCase()}m`);
-const rel = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+const rel = (t) => ago(t);
 const firstLine = (s) => (String(s || "").match(/^.*?\.(\s|$)/)?.[0] || String(s || "")).trim().slice(0, 180);
 const title = (n) => (n || "").toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\bOf\b/g, "of").replace(/\b(Bc|Ii|Iii)\b/g, (m) => m.toUpperCase());
 /** how far out a layer reaches, by the level you're viewing (level focus: the place and its immediate area) */

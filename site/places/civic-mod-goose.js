@@ -44,8 +44,8 @@ const goose = (ctx) => file("bike/goose.json", ctx);
 const BOUNDS = [[-123.745, 48.347], [-123.366, 48.506]];
 const KX = 111.32 * Math.cos((48.43 * Math.PI) / 180), KY = 110.54;
 const dkm = (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY);
-const kmTxt = (k) => `${k.toFixed(1)} km`;
-const dur = (ms) => { const m = Math.max(0, Math.round(ms / 60e3)); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min` : `${m} min`; };
+const kmTxt = (k) => `${k.toFixed(1)} km`;
+const dur = (ms) => { const m = Math.max(0, Math.round(ms / 60e3)); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min` : `${m} min`; };
 
 // ------------------------------------------------------------------ points: kinds and their map icons
 const KINDS = {
@@ -108,15 +108,15 @@ function popupFor(S, f) {
   const p = f.properties, k = (txt) => el("div", { class: "civ-popk", style: `--lc:${GREEN}` }, icon("bike", { size: 13 }), txt);
   const where = (km) => `km ${km.toFixed(1)} from the Johnson Street Bridge · ${S.segOf(km).name}`;
   if (p.k === "km") { const e = S.elev(p.km);
-    return el("div", { class: "civ-popc" }, k("Km marker"), el("b", { class: "civ-popt" }, `km ${p.km}`), el("p", { class: "civ-popb" }, `${p.km} km from the Johnson Street Bridge, ${S.segOf(p.km).name} segment.${e != null ? ` About ${Math.round(e)} m above sea level.` : ""}`),
+    return el("div", { class: "civ-popc" }, k("Km marker"), el("b", { class: "civ-popt" }, `km ${p.km}`), el("p", { class: "civ-popb" }, `${p.km} km from the Johnson Street Bridge, ${S.segOf(p.km).name} segment.${e != null ? ` About ${Math.round(e)} m above sea level.` : ""}`),
       el("p", { class: "civ-popm" }, `${OSM}${e != null ? ` · ${DEM}` : ""}`)); }
   if (p.k === "poi") { const K = KINDS[p.kind];
     return el("div", { class: "civ-popc" }, el("div", { class: "civ-popk", style: `--lc:${K.css}` }, K.label), el("b", { class: "civ-popt" }, p.n || K.label),
       el("p", { class: "civ-popb" }, `${where(p.km)}. ${K.note[0].toUpperCase()}${K.note.slice(1)}${p.fee === "yes" ? ", fee charged" : p.fee && p.fee !== "no" ? `, fee ${p.fee}` : ""}.`), el("p", { class: "civ-popm" }, OSM)); }
   if (p.k === "jn") return el("div", { class: "civ-popc" }, k("Junction"), el("b", { class: "civ-popt" }, p.n), el("p", { class: "civ-popb" }, `Meets the Galloping Goose at km ${p.km.toFixed(1)} from the Johnson Street Bridge (${S.segOf(p.km).name}).`), el("p", { class: "civ-popm" }, OSM));
-  if (p.k === "end") return el("div", { class: "civ-popc" }, k(p.km ? "Trail end" : "Trail start"), el("b", { class: "civ-popt" }, p.n), el("p", { class: "civ-popb" }, p.km ? `The Leechtown end, ${p.km.toFixed(1)} km from Victoria.` : "The Victoria end of the Galloping Goose, km 0."), el("p", { class: "civ-popm" }, OSM));
+  if (p.k === "end") return el("div", { class: "civ-popc" }, k(p.km ? "Trail end" : "Trail start"), el("b", { class: "civ-popt" }, p.n), el("p", { class: "civ-popb" }, p.km ? `The Leechtown end, ${p.km.toFixed(1)} km from Victoria.` : "The Victoria end of the Galloping Goose, km 0."), el("p", { class: "civ-popm" }, OSM));
   return el("div", { class: "civ-popc" }, k("Galloping Goose segment"), el("b", { class: "civ-popt" }, p.name),
-    el("p", { class: "civ-popb" }, `${kmTxt(p.km)}, km ${p.from.toFixed(1)} to ${p.to.toFixed(1)}: ${p.paved.toFixed(1)} km paved, ${p.gravel.toFixed(1)} km gravel.`), el("p", { class: "civ-popm" }, `Surface from OSM tags · ${OSM}`));
+    el("p", { class: "civ-popb" }, `${kmTxt(p.km)}, km ${p.from.toFixed(1)} to ${p.to.toFixed(1)}: ${p.paved.toFixed(1)} km paved, ${p.gravel.toFixed(1)} km gravel.`), el("p", { class: "civ-popm" }, `Surface from OSM tags · ${OSM}`));
 }
 
 /** the rest of the bike network, dimmed under the trail (no clicks: this page is about the Goose) */
@@ -211,7 +211,7 @@ export function rideVerdict(c) {
     : c.tone >= 2 ? "Not a good ride now"
     : `${c.tone ? "Fair" : "Good"} for a ride until ${hhmm(n.set, tz)} sunset`;
   const more = [];
-  if (gust >= 20) more.push(`gusts ${Math.round(gust)} km/h`);
+  if (gust >= 20) more.push(`gusts ${Math.round(gust)} km/h`);
   if (wet && n.rain <= 0.1) more.push(`rain likely by ${hr(wet.t, tz).replace(/([ap])$/, " $1m")}`);
   if (n.temp != null && n.temp <= 1) more.push("watch for ice");
   const short = !n.day ? "Dark now" : n.rain > 0.1 ? "Wet now" : c.tone >= 2 ? "Not a good ride" : `${c.tone ? "Fair" : "Good"} until ${hhmm(n.set, tz)}`;
@@ -219,10 +219,10 @@ export function rideVerdict(c) {
 }
 function daylight(c, len) {
   const n = c.now, t0 = Date.now(), full = (len / SPEED) * 3600e3;
-  if (!n.day || !n.set || n.set < t0) return { tone: 1, b: "After dark", s: `Lights front and back; a full ride (${dur(full)} at ${SPEED} km/h) waits for daylight.`, f: 0 };
+  if (!n.day || !n.set || n.set < t0) return { tone: 1, b: "After dark", s: `Lights front and back; a full ride (${dur(full)} at ${SPEED} km/h) waits for daylight.`, f: 0 };
   const left = n.set - t0, km = (left / 3600e3) * SPEED;
-  return km >= len ? { tone: 0, b: `${dur(left)} of daylight`, s: `Enough for the whole trail (${dur(full)} at ${SPEED} km/h) before ${hhmm(n.set, c.tz)}.`, f: 1 }
-    : { tone: km < 15 ? 2 : 1, b: `${dur(left)} of daylight`, s: `About ${Math.round(km)} km at ${SPEED} km/h before sunset at ${hhmm(n.set, c.tz)}; the whole trail takes ${dur(full)}.`, f: km / len };
+  return km >= len ? { tone: 0, b: `${dur(left)} of daylight`, s: `Enough for the whole trail (${dur(full)} at ${SPEED} km/h) before ${hhmm(n.set, c.tz)}.`, f: 1 }
+    : { tone: km < 15 ? 2 : 1, b: `${dur(left)} of daylight`, s: `About ${Math.round(km)} km at ${SPEED} km/h before sunset at ${hhmm(n.set, c.tz)}; the whole trail takes ${dur(full)}.`, f: km / len };
 }
 function condPanel(ctx, d) {
   const c = conditions(d.w), v = rideVerdict(c), body = el("div", { class: "civ-fp-body civ-bk" });
@@ -249,16 +249,16 @@ function profileEl(G, S) {
   const cuts = G.segments.slice(0, -1).map((s) => `<line x1="${x(s.to)}" x2="${x(s.to)}" y1="0" y2="${H}" class="cut"/>`).join("");
   const box = el("div", { class: "civ-gg-prof" });
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0,${H} L${pts.join(" L")} L${W},${H} Z"/><path class="l" d="M${pts.join(" L")}"/>${cuts}<line class="cur" x1="-9" x2="-9" y1="0" y2="${H}"/></svg>`;
-  const read = el("span", { class: "rd" }, `Highest ${Math.round(top)} m · hover for a point`);
-  const axis = el("div", { class: "ax" }, el("span", {}, "0"), ...G.segments.slice(0, -1).map((s) => el("span", { style: `left:${(s.to / G.len_km) * 100}%` }, `${Math.round(s.to)} ${s.name.split("–")[1]}`)), el("span", {}, `${Math.round(G.len_km)} km`));
+  const read = el("span", { class: "rd" }, `Highest ${Math.round(top)} m · hover for a point`);
+  const axis = el("div", { class: "ax" }, el("span", {}, "0"), ...G.segments.slice(0, -1).map((s) => el("span", { style: `left:${(s.to / G.len_km) * 100}%` }, `${Math.round(s.to)} ${s.name.split("–")[1]}`)), el("span", {}, `${Math.round(G.len_km)} km`));
   const line = box.querySelector(".cur");
   box.addEventListener("mousemove", (e) => {
     const r = box.getBoundingClientRect(), k = Math.max(0, Math.min(G.len_km, ((e.clientX - r.left) / r.width) * G.len_km)), m = S.elev(k);
     line.setAttribute("x1", x(k)); line.setAttribute("x2", x(k));
-    read.textContent = `km ${k.toFixed(1)} · ${m != null ? `${Math.round(m)} m` : "–"} · ${S.segOf(k).name}`;
+    read.textContent = `km ${k.toFixed(1)} · ${m != null ? `${Math.round(m)} m` : "–"} · ${S.segOf(k).name}`;
     hooks.cursor?.(k);
   });
-  box.addEventListener("mouseleave", () => { line.setAttribute("x1", -9); line.setAttribute("x2", -9); read.textContent = `Highest ${Math.round(top)} m · hover for a point`; hooks.cursor?.(null); });
+  box.addEventListener("mouseleave", () => { line.setAttribute("x1", -9); line.setAttribute("x2", -9); read.textContent = `Highest ${Math.round(top)} m · hover for a point`; hooks.cursor?.(null); });
   return el("div", { class: "civ-gg-sec" }, el("div", { class: "civ-gg-sh" }, el("b", {}, "Elevation"), read), box, axis);
 }
 function goosePanel(ctx, d) {
@@ -269,7 +269,7 @@ function goosePanel(ctx, d) {
     const row = el("div", { class: "civ-gg-seg", title: `km ${s.from.toFixed(1)} to ${s.to.toFixed(1)}` },
       el("span", { class: "n" }, s.name), el("span", { class: "k" }, kmTxt(s.km)),
       el("span", { class: "bar", "aria-hidden": "true" }, el("i", { class: "p", style: `flex:${s.surface.paved}` }), el("i", { class: "g", style: `flex:${s.surface.gravel}` }), el("i", { class: "u", style: `flex:${s.surface.unknown}` })),
-      el("span", { class: "s" }, s.surface.paved >= s.surface.gravel ? `Mostly paved · ${s.surface.gravel.toFixed(1)} km gravel` : `Mostly gravel · ${s.surface.paved.toFixed(1)} km paved`));
+      el("span", { class: "s" }, s.surface.paved >= s.surface.gravel ? `Mostly paved · ${s.surface.gravel.toFixed(1)} km gravel` : `Mostly gravel · ${s.surface.paved.toFixed(1)} km paved`));
     row.addEventListener("mouseenter", () => hooks.seg?.(i)); row.addEventListener("mouseleave", () => hooks.seg?.(null));
     return row;
   }));
@@ -320,7 +320,7 @@ export function gooseDef(h) {
     tileKpis: (d) => { const v = rideVerdict(conditions(d.w)); return [[v ? v.short : "—", v ? v.text : "on the trail"], [d.g ? kmTxt(d.g.len_km) : "—", "Victoria to Leechtown"]]; },
     kpis: (d) => { const v = rideVerdict(conditions(d.w)), G = d.g;
       return [["Riding", v ? v.short : "—", d.wErr ? "forecast unavailable" : v ? v.text : "the page's forecast"], ["Length", G ? kmTxt(G.len_km) : "—", "Johnson Street Bridge to Leechtown"],
-        ["Surface", G ? `${Math.round(paved(G))} km paved` : "—", G ? `${Math.round(gravel(G))} km gravel` : ""], ["Trail alerts", `${(d.alerts || []).length}`, (d.alerts || []).length ? `active · ${d.alerts.filter((a) => a.goose).length} on the Goose` : "none active (CRD)"]]; },
+        ["Surface", G ? `${Math.round(paved(G))} km paved` : "—", G ? `${Math.round(gravel(G))} km gravel` : ""], ["Trail alerts", `${(d.alerts || []).length}`, (d.alerts || []).length ? `active · ${d.alerts.filter((a) => a.goose).length} on the Goose` : "none active (CRD)"]]; },
     mini: (host, d) => h.rowsList(host, d.g ? d.g.segments.map((s) => [s.name, kmTxt(s.km)]) : [["Galloping Goose", "—"]], { fit: true }),
     stage: {
       layout: "map", pane: "none", layers: [GOOSE_DIM, GOOSE_TRAIL],

@@ -3,7 +3,7 @@
 // panels for leaves that have no pane of their own (Transit, Air Traffic, Sea Traffic used to be inlaid pages).
 // Reads other modules' exports only; owners can replace any entry by giving their module a `stage` (see STAGES below).
 import { el } from "../src/shared/ui.js";
-import { ago } from "./civic-format.js";
+import { ago, fKm, kmDp } from "./civic-format.js";
 import { get as cached, ecccAlerts, nwsPoint, inGeom, km, provinceOf, countryOf, chainOf } from "./civic-data.js";
 import { roads, quakes, crime, ferries, airtraffic, transit, route95, trails, malahat, waterways, bigquakes, airWatch, airMapKm } from "./civic-modules.js";
 import * as R from "./civic-mod-roads.js";
@@ -96,7 +96,7 @@ L.cams = { id: "cams", when: isBC, title: "Cameras", icon: "camera", color: "var
     if (!isBC(ctx)) return null;
     const list = R.camList(ctx); if (!list?.cams) return null;
     const wide = TRF.crdWide(ctx), near = wide ? TRF.crdCams(R.nearCams(list, ctx.place.ll, 200)) : R.nearCams(list, ctx.place.ll, reach(ctx, 25, 45, 120));
-    return fc(near.sites.slice(0, wide ? 250 : 80).map((s) => { camSites.set(String(s.id), s); return pt(s.main.ll, { id: String(s.id), title: s.name, body: s.main.caption || "", meta: `${s.cams.length} view${s.cams.length > 1 ? "s" : ""} · ${s.km.toFixed(1)} km` }); }));
+    return fc(near.sites.slice(0, wide ? 250 : 80).map((s) => { camSites.set(String(s.id), s); return pt(s.main.ll, { id: String(s.id), title: s.name, body: s.main.caption || "", meta: `${s.cams.length} view${s.cams.length > 1 ? "s" : ""} · ${s.km.toFixed(1)} km` }); }));
   },
   select: (f) => { const s = camSites.get(String(f.properties.id)); return s ? TRF.camPopup(s) : null; } };
 L.bustraffic = TRF.BUS_TRAFFIC;
@@ -106,7 +106,7 @@ L.quakes = { id: "quakes", title: "Earthquakes", icon: "activity", color: "var(-
     const d = safe(() => quakes.need(ctx)); if (!d?.qs) return null;
     const wk = Date.now() - 7 * 864e5;
     return fc(d.qs.filter((q) => +q.t >= wk).map((q) => pt(q.ll, { id: `${q.t}:${q.mag}`, title: `M${q.mag.toFixed(1)} earthquake`, body: q.place, sev: q.mag >= 4.5 ? 2 : 0, r: 3 + q.mag * 1.7, op: 0.8,
-      meta: `${rel(+q.t)} · ${Math.round(q.km)} km away · ${q.src || "USGS"}`, href: "#hazard/quakes" })));
+      meta: `${rel(+q.t)} · ${Math.round(q.km)} km away · ${q.src || "USGS"}`, href: "#hazard/quakes" })));
   } };
 L.bigquakes = { id: "bigquakes", title: "Earthquakes", icon: "globe", color: "var(--m-bigquakes, var(--accent))", kind: "circle", optional: true,
   data: (ctx) => { const d = safe(() => bigquakes.need(ctx)); const list = d?.qs || d?.list || []; return list.length ? fc(list.filter((q) => q.ll).map((q) => pt(q.ll, { title: `M${(+q.mag).toFixed(1)}`, body: q.place, r: 3 + q.mag * 1.4, href: "#hazard/quakes/world" }))) : null; } };
@@ -146,14 +146,15 @@ L.ferries = { id: "ferries", title: "Ferries", icon: "ship", color: "var(--m-fer
   data: (ctx) => {
     if (!ferries.applies(ctx)) return null;
     const d = safe(() => ferries.need(ctx)); if (!d?.list) return null;
-    return fc(d.list.filter((x) => x.pos).map(({ s, st, pos }) => pt(pos, { id: s.mmsi, title: title(s.name) || "Ferry", body: st.text, meta: `${(s.sog ?? 0).toFixed(1)} kn · AIS`, size: 1.05,
+    return fc(d.list.filter((x) => x.pos).map(({ s, st, pos }) => pt(pos, { id: s.mmsi, title: title(s.name) || "Ferry", body: st.text, meta: `${(s.sog ?? 0).toFixed(1)} kn · AIS`, size: 1.05,
       ...(st.state === "underway" && s.cog != null ? { rot: s.cog } : {}), href: "#getting-around/ferries" })));
   } };
 
 // every ship on AIS (Sea Traffic; its own page draws them by class, civic-mod-sea.js): the relay's Salish Sea snapshot, every 60 s while shown (aisstream.io; not for navigation)
 const ais = { data: null, at: 0 };
-const SHIP_KIND = (t) => (t >= 60 && t < 70 ? ["Passenger", "var(--m-ferries, #0f766e)"] : t >= 70 && t < 80 ? ["Cargo", "var(--m-waterways, #2563eb)"] : t >= 80 && t < 90 ? ["Tanker", "var(--bad)"]
-  : t === 52 || t === 31 || t === 32 ? ["Tug", "var(--warn)"] : t === 30 ? ["Fishing", "var(--m-salish, #0e7490)"] : t === 36 || t === 37 ? ["Pleasure craft", "var(--muted)"] : ["Other", "var(--ink-2)"]);
+// [kind, colour, tag]: the tag is the kind's letter drawn beside its arrow, so the map never tells kinds apart by colour alone
+const SHIP_KIND = (t) => (t >= 60 && t < 70 ? ["Passenger", "var(--m-ferries, #0f766e)", "P"] : t >= 70 && t < 80 ? ["Cargo", "var(--m-waterways, #2563eb)", "C"] : t >= 80 && t < 90 ? ["Tanker", "var(--bad)", "T"]
+  : t === 52 || t === 31 || t === 32 ? ["Tug", "var(--warn)", "Tg"] : t === 30 ? ["Fishing", "var(--m-salish, #0e7490)", "F"] : t === 36 || t === 37 ? ["Pleasure craft", "var(--muted)", "Y"] : ["Other", "var(--ink-2)", ""]);
 L.ships = { id: "ships", title: "Ships", icon: "anchor", color: "var(--m-waterways, var(--accent))", kind: "arrow", optional: true,
   start: (ctx, redraw) => {
     const base = relayURL(); if (!base) return null;
@@ -167,8 +168,8 @@ L.ships = { id: "ships", title: "Ships", icon: "anchor", color: "var(--m-waterwa
   data: (ctx) => {
     if (!ais.data?.ships) return null;
     const r = reach(ctx, 25, 70, 400);
-    return fc(shipsNear(ctx, r).map(({ s, k }) => pt([s.lon, s.lat], { id: s.mmsi, title: title(s.name) || `MMSI ${s.mmsi}`, body: `${k[0]}${s.len ? ` · ${s.len} m` : ""}${s.dest ? ` · to ${title(s.dest)}` : ""}`,
-      meta: `${(s.sog ?? 0).toFixed(1)} kn · heard ${Math.round((s.age_s || 0) / 60)} min ago`, color: k[1], size: s.len > 150 ? 1 : 0.7, ...(s.sog >= 0.5 && s.cog != null ? { rot: s.cog } : {}), href: `#getting-around/waterways/${s.mmsi}` })));
+    return fc(shipsNear(ctx, r).map(({ s, k }) => pt([s.lon, s.lat], { id: s.mmsi, title: title(s.name) || `MMSI ${s.mmsi}`, body: `${k[0]}${s.len ? ` · ${s.len} m` : ""}${s.dest ? ` · to ${title(s.dest)}` : ""}`,
+      meta: `${(s.sog ?? 0).toFixed(1)} kn · heard ${Math.round((s.age_s || 0) / 60)} min ago`, color: k[1], ...(k[2] ? { tag: k[2] } : {}), size: s.len > 150 ? 1 : 0.7, ...(s.sog >= 0.5 && s.cog != null ? { rot: s.cog } : {}), href: `#getting-around/waterways/${s.mmsi}` })));
   } };
 export const shipsNear = (ctx, r) => (ais.data?.ships || []).filter((s) => s.lat != null && (s.age_s ?? 0) < 1200 && km([s.lon, s.lat], ctx.place.ll) <= r).map((s) => ({ s, k: SHIP_KIND(s.type), km: km([s.lon, s.lat], ctx.place.ll) }));
 
@@ -266,9 +267,12 @@ const rowsEl = (rows, empty) => rows.length ? el("div", { class: "civ-fp-rows" }
 function shipsPanel(ctx) {
   if (!ais.data) return el("p", { class: "note civ-empty" }, relayURL() ? "Listening for ships…" : "Live ships need the relay.");
   const near = shipsNear(ctx, reach(ctx, 25, 70, 400)).sort((a, b) => a.km - b.km);
-  const by = new Map(); for (const x of near) by.set(x.k[0], (by.get(x.k[0]) || 0) + 1);
-  const counts = el("div", { class: "civ-fp-counts" }, ...[...by].sort((a, b) => b[1] - a[1]).map(([k, n]) => el("span", {}, el("b", {}, `${n}`), ` ${k}`)));
-  const rows = near.slice(0, 14).map(({ s, k, km: d }) => el("div", { class: "civ-row" }, el("span", { class: "civ-row-l" }, el("i", { class: "civ-kd", style: `background:${k[1]}` }), el("b", {}, title(s.name) || s.mmsi), ` ${k[0]}`),
-    el("span", { class: "civ-row-v" }, `${(s.sog ?? 0).toFixed(1)} kn · ${d.toFixed(0)} km`)));
+  const by = new Map(); for (const x of near) { const o = by.get(x.k[0]) || { k: x.k, n: 0 }; o.n++; by.set(x.k[0], o); }
+  // the counts double as the map's legend: the kind's colour and the letter its arrow carries
+  const counts = el("div", { class: "civ-fp-counts", "aria-label": "Ships by kind" }, ...[...by.values()].sort((a, b) => b.n - a.n).map(({ k, n }) => el("span", {},
+    el("i", { class: "civ-kd civ-kd-tag", style: `--kc:${k[1]}`, "aria-hidden": "true" }, k[2] || ""), el("b", {}, `${n}`), ` ${k[0]}`)));
+  const dp = kmDp(near.slice(0, 14).map((x) => x.km));   // one decimal style for the list
+  const rows = near.slice(0, 14).map(({ s, k, km: d }) => el("div", { class: "civ-row" }, el("span", { class: "civ-row-l" }, el("i", { class: "civ-kd civ-kd-tag", style: `--kc:${k[1]}`, "aria-hidden": "true" }, k[2] || ""), el("b", {}, title(s.name) || s.mmsi), ` ${k[0]}`),
+    el("span", { class: "civ-row-v" }, `${(s.sog ?? 0).toFixed(1)} kn · ${fKm(d, dp)}`)));
   return el("div", { class: "civ-fp-body" }, counts, rowsEl(rows, "No ships heard nearby."), foot(`aisstream.io via the relay · not for navigation · ${hhmm(ais.at)}`));
 }

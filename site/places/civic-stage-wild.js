@@ -11,6 +11,7 @@ import { file, get, MONTHS } from "./civic-data.js";
 import { color, circleFeature } from "./civic-stage.js";
 import { mount, whenFile, live, NT } from "./civic-stage-nature.js";
 import { photo, photoSet, thumb, planPanel, planAttach } from "./civic-plan.js";
+import { stateNote } from "./civic-state.js";
 import "./civic-stage-wild.css";
 
 const { fc, pt, f0, ago, card, meta, tag, lead, sub, rows, cred, foot, body, wait, surf, ink, focus, floated, treeKind, treeSource } = NT;
@@ -110,7 +111,7 @@ function oaksRight(d) {
 function paintOaks() {
   const d = oaksModel(OK.ctx || {});
   if (!OK.left) OK.left = body(); if (!OK.right) OK.right = body();
-  if (!d) { OK.left.replaceChildren(el("p", { class: "note civ-empty" }, "Loading the published data…")); OK.right.replaceChildren(); return; }
+  if (!d) { OK.left.replaceChildren(OK.ctx ? NT.waitNote(OK.ctx, ["oaks/oaks.json"], "the oak map") : ""); OK.right.replaceChildren(); return; }
   OK.left.replaceChildren(...oaksLeft(d, OK.ctx).filter(Boolean), foot(`${f0(d.rows.length)} trees · ${d.meadows.n} meadow polygons`));
   OK.right.replaceChildren(...oaksRight(d).filter(Boolean));
 }
@@ -298,8 +299,8 @@ function paintWild() {
   const seg = el("div", { class: "nt-seg", role: "group", "aria-label": "Time window" }, ...[7, 30].map((n) => el("button", { type: "button", "aria-pressed": String(W.days === n),
     title: W.days === n && n === 30 ? "Click again for the past 7 days" : `The past ${n} days`, onclick: () => { W.days = W.days === n ? 7 : n; W.sp = null; paintWild(); ctx.refresh?.(); until(() => wildData(ctx)).then(() => { live.wildlife?.redraw(); paintWild(); ctx.refresh?.(); }, () => paintWild()); } }, `${n} days`)));
   if (!d) {
-    W.left.replaceChildren(seg, el("p", { class: "note civ-empty" }, c.err ? "Couldn't reach iNaturalist. Try again later." : "Asking iNaturalist…"));
-    W.right.replaceChildren(el("p", { class: "note civ-empty" }, c.err ? "—" : "Asking iNaturalist…")); return;
+    W.left.replaceChildren(seg, stateNote(c, { what: "the iNaturalist sightings", ctx, cls: "civ-empty" }));
+    W.right.replaceChildren(c.err ? "" : stateNote(c, { what: "the iNaturalist sightings", cls: "civ-empty" })); return;
   }
   if (W.shown !== d) { W.shown = d; live.wildlife?.redraw(); }
   const by = groupCounts(d), top = d.species.slice(0, 10), nb = notable(d);

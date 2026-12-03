@@ -329,7 +329,8 @@ export function seasonBar(host, s) {
 }
 
 // ------------------------------------------------------------------ columns
-/** columns on a time axis, each with its own token colour (e.g. an hourly index coloured by risk band). pts: [{ x, v, c, note }] */
+/** columns on a time axis, each with its own token colour (e.g. an hourly index coloured by risk band). pts: [{ x, v, c, note }]
+ *  o.bands: [[value, label]] draws each band's lower edge as a labelled line, so a column's band reads from its height too */
 export function timeCols(host, pts, o = {}) {
   const { H } = size(host), mini = H < 90;
   const { svg, g, iw, ih } = box(host, mini ? { l: 2, r: 2, t: 4, b: 2 } : { l: 34, r: 12, t: 10, b: 22 });
@@ -343,9 +344,14 @@ export function timeCols(host, pts, o = {}) {
   }
   const cw = Math.max(1, Math.min(24, iw / pts.length - (iw / pts.length > 4 ? 2 : 0.5)));
   for (const h of o.hlines || []) g.append("line").attr("class", "civ-ref").attr("x1", 0).attr("x2", iw).attr("y1", y(h)).attr("y2", y(h));
+  if (!mini) for (const [v, label] of (o.bands || []).filter(([v]) => v > 0 && v < y.domain()[1])) {
+    g.append("line").attr("class", "civ-ref civ-band").attr("x1", 0).attr("x2", iw).attr("y1", y(v)).attr("y2", y(v));
+    g.append("text").attr("class", "axis-t halo civ-band-t").attr("x", iw - 2).attr("y", y(v) - 3).attr("text-anchor", "end").text(`${label} ↑`);
+  }
   const c = g.selectAll("rect.c").data(pts).join("rect").attr("class", "c").attr("x", (p) => x(p.x) + (x(new Date(+p.x + step)) - x(p.x) - cw) / 2).attr("width", cw)
     .attr("y", (p) => y(p.v)).attr("height", (p) => Math.max(p.v > 0 ? 1 : 0, ih - y(p.v))).attr("rx", Math.min(2, cw / 2)).style("fill", (p) => col(p.c || "s1"))
     .style("opacity", (p) => (o.now && +p.x > +o.now ? 0.55 : 1));
+  g.selectAll(".civ-band, .civ-band-t").raise();   // band edges and their labels read over the columns
   if (!mini) g.selectAll("text.cl").data(pts.filter((p) => p.label)).join("text").attr("class", "axis-t civ-strong").attr("x", (p) => x(p.x) + (x(new Date(+p.x + step)) - x(p.x)) / 2).attr("y", (p) => y(p.v) - 4).attr("text-anchor", "middle").text((p) => p.label);
   if (o.now) g.append("line").attr("class", "civ-ref civ-now").attr("x1", x(o.now)).attr("x2", x(o.now)).attr("y1", 0).attr("y2", ih);
   if (o.now && !mini) g.append("text").attr("class", "axis-t halo").attr("x", x(o.now) + 4).attr("y", 9).text("now");

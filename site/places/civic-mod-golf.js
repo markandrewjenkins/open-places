@@ -25,6 +25,7 @@ import { float } from "./civic-float.js";
 import { bcHolidays } from "./civic-mod-events.js";
 import "./civic-mod-golf.css";
 import { plural } from "./civic-format.js";
+import { stateNote } from "./civic-state.js";
 
 const fc = (features) => ({ type: "FeatureCollection", features });
 const pt = (ll, properties) => ({ type: "Feature", geometry: { type: "Point", coordinates: ll }, properties });
@@ -284,8 +285,12 @@ function paint() {
   const seg = el("div", { class: "go-seg", role: "group", "aria-label": "When" }, ...[["now", "Now"], ["morning", d?.m9label || "Tomorrow 9 am"]].map(([k, l]) =>
     el("button", { type: "button", "aria-pressed": String(cur === k), onclick: () => { if (cur !== k) { GO.when = k; paint(); GO.layer?.update(); } } }, l)));
   if (!d || d.err) {
-    const n = el("p", { class: "note civ-empty" }, d?.err ? `Couldn't load the forecast (${d.err.message || d.err}). It tries again in half an hour.` : "Loading the forecast for each course…");
-    GO.els.best.replaceChildren(seg, n); GO.els.cond.replaceChildren(el("p", { class: "note civ-empty" }, "Loading…")); return;
+    // the course list is a one-shot load (Retry); the weather re-asks on its 30-minute timer (says when instead)
+    const cErr = coursesOf(ctx)?.err;
+    const n = !d ? stateNote(null, { what: "the forecast for each course", cls: "civ-empty" })
+      : cErr ? stateNote({ err: cErr, data: null }, { what: "the golf courses", ctx, cls: "civ-empty" })
+      : Object.assign(stateNote(null, { state: "down", what: "The course weather", retryIn: "30 min", cls: "civ-empty" }), { title: String(d.err.message || d.err) });
+    GO.els.best.replaceChildren(seg, n); GO.els.cond.replaceChildren(d?.err ? "" : stateNote(null, { what: "the conditions", cls: "civ-empty" })); return;
   }
   const W = d.W0, c = d.counts, when = d.when === "now" ? `Now (${hm(W, d.T)})` : `${d.m9label.replace(" 9 am", "")} at 9 am${d.auto && d.dark ? " (it's dark now)" : ""}`;
   GO.els.best.replaceChildren(seg,

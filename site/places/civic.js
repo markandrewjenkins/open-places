@@ -235,6 +235,8 @@ const cx = createConsole({
       sound.cue("tick");
       // a new page drops the old page's view state (f= rt= pk= L=); Back / Forward offers that entry's own again
       if (vsTraversed()) vsArm(); else vsClear();
+      // back on the Overview (a link or Back): its own map layers and chips at once, not at the next live refresh
+      if (r.topic === "overview") showOverviewMap();
     }
     lastRoute = { ...r };
     afterRender();

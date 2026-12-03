@@ -55,4 +55,15 @@ try { globalThis.navigation?.addEventListener("navigate", (e) => { if (e.navigat
 /** true once, right after a traversal (the console's onRoute asks when the page changes) */
 export function vsTraversed() { const t = performance.now() - traverseAt < 1500; traverseAt = -1e9; return t; }
 
+// Back / Forward between entries whose query differs (a view key written by replaceState) changes more than the fragment,
+// so the browser fires popstate but no hashchange, and every hashchange listener (the console's router first) would miss
+// the page change. When a popstate lands on a new hash and no real hashchange followed, announce one.
+let seenHash = location.hash;
+addEventListener("hashchange", () => { seenHash = location.hash; });
+addEventListener("popstate", () => {
+  if (location.hash === seenHash) return;
+  const was = seenHash;
+  setTimeout(() => { if (seenHash === was && location.hash !== was) dispatchEvent(new HashChangeEvent("hashchange", { oldURL: "", newURL: location.href })); }, 0);
+});
+
 vsArm();

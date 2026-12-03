@@ -22,6 +22,7 @@
 //                   7-day outlook. NOAA CPC Arctic Oscillation and ENSO (daily snapshots, public domain). ECCC alerts
 //                   (OGL – Canada; Canadian Hurricane Centre bulletins arrive as ECCC alerts) and NWS alerts (public domain).
 import * as d3 from "d3";
+import maplibregl from "maplibre-gl";
 import { el } from "../src/shared/ui.js";
 import { file, km, provinceOf, countryOf, chainOf, ecccAlerts, nwsPoint, inGeom, f0 } from "./civic-data.js";
 import * as CL from "./civic-mod-climate.js";
@@ -194,6 +195,11 @@ const cwfisDanger = (ctx) => { const [lon, lat] = ctx.place.ll;
     query_layers: "public:fdr_current", info_format: "application/json", srs: "EPSG:4326", bbox: [lon - 0.05, lat - 0.05, lon + 0.05, lat + 0.05].map((v) => v.toFixed(3)).join(","), width: "3", height: "3", x: "1", y: "1" })}`)
     .then((j) => { const v = j.features?.[0]?.properties?.FDR; return v == null ? null : Math.max(0, Math.min(5, Math.round(+v))); }), ctx); };
 
+/** the CWFIS class at any point (a clicked spot on the fire-danger shading) */
+const fdrAt = (lon, lat) => getJSON(`${CWFIS}?${new URLSearchParams({ service: "WMS", version: "1.1.1", request: "GetFeatureInfo", layers: "public:fdr_current",
+  query_layers: "public:fdr_current", info_format: "application/json", srs: "EPSG:4326", bbox: [lon - 0.02, lat - 0.02, lon + 0.02, lat + 0.02].map((v) => v.toFixed(4)).join(","), width: "3", height: "3", x: "1", y: "1" })}`)
+  .then((j) => { const v = j.features?.[0]?.properties?.FDR; return v == null ? null : Math.max(0, Math.min(5, Math.round(+v))); });
+
 // US: WFIGS current incidents and perimeters for the state; this year's totals and largest fires
 const usState = (ctx) => provinceOf(ctx.place)?.code;
 const usMap = ({ attributes: a, geometry: g }) => ({ id: a.UniqueFireIdentifier || a.IncidentName, name: cap(String(a.IncidentName || "Fire").toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase())),
@@ -362,7 +368,7 @@ function fireLegend(bc) {
     el("div", { class: "hz-fleg-r" }, el("span", { class: "civ-leg-t" }, "Status"), ...st),
     el("div", { class: "hz-fleg-r" }, el("span", { class: "civ-leg-t" }, "Size"), ...sizes,
       bc ? it(el("i", { class: "hz-fleg-glow" }, flameSvg(FIRE_CLS.ooc.c, { w: 12 })), "of note") : null),
-    el("p", { class: "hz-fleg-n" }, `Faded: ${bc ? "out in the last 30 days" : "contained"}, or started over 30 days ago.`));
+    el("p", { class: "hz-fleg-n" }, `Faded: ${bc ? "out in the last 30 days" : "contained"}, or started over 30 days ago.${bc ? " Fire-danger shading (a layer): click open map for the class there." : ""}`));
 }
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
@@ -399,7 +405,21 @@ const fireLayers = () => [
         tiles: [`${CWFIS}?service=WMS&version=1.1.1&request=GetMap&layers=public:fdr_current&styles=&format=image/png&transparent=true&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256`] });
       const first = map.getStyle().layers.find((l) => l.id.startsWith("st-"))?.id;
       map.addLayer({ id: lay, type: "raster", source: src, paint: { "raster-opacity": 0.28, "raster-saturation": -0.35 } }, first);
-      return () => { if (map.getLayer(lay)) map.removeLayer(lay); if (map.getSource(src)) map.removeSource(src); };
+      // the shading is the source's own colours, so a click on open map names the class in words (never colour alone)
+      let pop = null, seq = 0;
+      const onClick = (e) => {
+        if (map.queryRenderedFeatures(e.point).some((f) => f.layer.id.startsWith("st-") || f.layer.id.startsWith("hz-"))) return;
+        const { lng, lat } = e.lngLat, n = ++seq;
+        pop?.remove(); pop = new maplibregl.Popup({ closeButton: false, className: "hz-fdr-pop", maxWidth: "240px" }).setLngLat(e.lngLat)
+          .setDOMContent(el("div", { class: "civ-popc" }, el("div", { class: "civ-popk" }, "Fire danger"), el("p", { class: "civ-popb" }, "Asking CWFIS…"))).addTo(map);
+        fdrAt(lng, lat).then((v) => { if (n !== seq || !pop) return;
+          pop.setDOMContent(el("div", { class: "civ-popc" }, el("div", { class: "civ-popk" }, "Fire danger here"),
+            el("b", { class: "civ-popt" }, v == null ? "No rating" : v === 0 ? "Not rated" : `${FDR[v]} (${v} of 5)`),
+            el("p", { class: "civ-popm" }, "Canadian Forest Fire Danger Rating, today · NRCan CWFIS (OGL-Canada)"))); },
+        () => { if (n === seq && pop) pop.setDOMContent(el("div", { class: "civ-popc" }, el("div", { class: "civ-popk" }, "Fire danger"), el("p", { class: "civ-popb" }, "Couldn't load the rating here."))); });
+      };
+      map.on("click", onClick);
+      return () => { map.off("click", onClick); pop?.remove(); if (map.getLayer(lay)) map.removeLayer(lay); if (map.getSource(src)) map.removeSource(src); };
     } },
   { id: "hz-evac", title: "Evacuations", icon: "alert", color: "var(--bad)", kind: "fill", optional: true,
     data: (ctx) => { const d = safe(() => fireNeed(ctx)); if (!d?.evac?.length) return null;

@@ -9,6 +9,8 @@
 .civic .civ-xh { stroke: var(--axis); stroke-width: 1; pointer-events: none; }
 .civic .civ-ref { stroke: var(--muted); stroke-width: 1; opacity: 0.55; }
 .civic .civ-ref.civ-now { stroke: var(--ink); opacity: 0.75; stroke-width: 1.5; }
+.civic .civ-ref.civ-band { stroke-dasharray: 3 3; }
+.civic .civ-band-t { font-size: var(--t-tag, 11px); }
 .civic .civ-zero { stroke: var(--axis); stroke-width: 1; }
 .civic .civ-track { stroke: var(--grid); stroke-width: 1; }
 .civic .civ-trackbar { fill: var(--surface-2); }

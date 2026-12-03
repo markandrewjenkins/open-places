@@ -503,8 +503,9 @@ export const aq = mod({
     const k = aqKind(ctx), risk = k ? aqhiRisk : usaqiRisk;
     const pts = a.hourly.time.map((s, i) => { const v = k ? aqhiAt(a.hourly, i) : a.hourly.us_aqi[i]; return v == null ? null : { x: new Date(s), v, c: aqBand(v, k), note: risk(v) }; }).filter(Boolean);
     return [
-      { w: 1.7, title: k ? "Health index, hour by hour" : "US AQI, hour by hour", sub: k ? "AQHI estimated from the model's NO₂, O₃ and PM2.5 (3-hour means). Colour = risk band; paler = forecast." : "Open-Meteo's US AQI. Colour = category; paler = forecast.",
-        draw: (h) => (pts.length ? C.timeCols(h, pts, { now: new Date(a.current.time), unit: k ? "AQHI (est.)" : "US AQI", min: k ? 4 : 60 }) : C.emptyNote(h, "No hourly values.")) },
+      { w: 1.7, title: k ? "Health index, hour by hour" : "US AQI, hour by hour", sub: k ? "AQHI estimated from the model's NO₂, O₃ and PM2.5 (3-hour means). Colour and the labelled lines = risk band; paler = forecast." : "Open-Meteo's US AQI. Colour and the labelled lines = category; paler = forecast.",
+        draw: (h) => (pts.length ? C.timeCols(h, pts, { now: new Date(a.current.time), unit: k ? "AQHI (est.)" : "US AQI", min: k ? 4 : 60,
+          bands: k ? [[4, "moderate"], [7, "high"], [11, "very high"]] : [[51, "moderate"], [101, "sensitive groups"], [151, "unhealthy"], [201, "very unhealthy"]] }) : C.emptyNote(h, "No hourly values.")) },
       { title: "Right now", sub: aqMeter(a, ctx).sub, draw: (h) => C.meter(h, aqMeter(a, ctx, true)) },
     ];
   },

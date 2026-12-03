@@ -209,11 +209,15 @@ Every colour-coded value also carries text, a sign, an arrow or a shape:
 | Road signs | the sign's shape is the kind; severity also by size (major larger, minor smaller) |
 | Severity dots, alert feed | triangle, diamond, ring, dot |
 | Golf hours, HeatRisk, bike gusts | fair half-filled and poor hatched; the HeatRisk level number; ↑ and ↑↑ on gusts |
+| Ship arrows (`layers` fallback map) | the kind's letter beside each arrow (P passenger, C cargo, T tanker, Tg tug, F fishing, Y pleasure craft); the Ships Nearby counts and rows draw the same lettered swatch (`.civ-kd-tag`) |
+| Fire-danger shading (CWFIS) | the source's own colours, so a click on open map names the class in words ("High (3 of 5)") from CWFIS GetFeatureInfo |
+| Hourly AQI / AQHI columns | each band's lower edge is a dashed, labelled line ("moderate ↑"), so a column's band reads from its height (`timeCols` `bands`) |
 
 The stage's generic layers take these as feature properties:
 
 - circles: `hollow: 1` (a ring in the feature's colour), `sc` and `sw` (its own outline colour and width), `r` (radius)
 - lines: `gap: 1` (dashed), `w` (width)
+- arrows: `tag` (a short letter drawn beside the arrow)
 
 Park classes are checked with the simulation script described under Category Palettes. Every pair is at ΔE2000 ≥ 12 under deuteranopia and protanopia:
 
@@ -240,6 +244,8 @@ The address is the view. The place is `?p=` and the page is `#topic/leaf/item`. 
 - Values are written with `history.replaceState` only, so a choice never adds a history entry.
 - A new page drops them (`civic.js` onRoute). A new place drops them too.
 - Back and Forward (a Navigation API traversal) keep the entry's values and offer them again.
+- A traversal between entries whose query differs fires `popstate` but no `hashchange`, because more than the fragment changed. `civic-viewstate.js` then announces a `hashchange` itself, so the router and every other hash listener still see the page change. Without it, Back to a page with `L=` in its address left the previous page's map and hid the chips.
+- Returning to the Overview, by Back or a link, redraws its own map layers and chips at once (`civic.js` onRoute). Before, that waited for the next live refresh.
 - A link's values are offered once (`vsTake`) to the module that can restore them, after its data has landed. A followed vehicle is retried each second for two minutes, through any `followGestures` registration with that prefix.
 - `L` from a link holds only for the page it opened on. It does not overwrite the viewer's own saved chip choices in localStorage.
 - Old links without these keys open as before.
@@ -273,6 +279,7 @@ The address is the view. The place is `?p=` and the page is `#topic/leaf/item`. 
 
   Clock times look like "4:14 pm" (`clock()`).
 - **Plurals:** use `plural(n, "ship")` → "1 ship" / "3 ships" (or `plural(n, "ferry", "ferries")`). Never build `${n} ships` by hand.
+- **Applied (2026-12-02):** every number and unit in `civic-layers.js`, `civic-mod-goose.js` and `civic-mod-trails.js` is joined by a no-break space. Their lists keep one decimal style through `kmDp` / `fKm`: Ships Nearby distances, the park advisory list and a park's trail lengths (trails under 1 km still read in metres).
 - **Where it applies:** these shared helpers all go through `civic-format.js`, so the week-then-date rule holds everywhere they are used:
   - `civic-alerts.js` `rel`
   - `civic-sources.js` `age`
@@ -288,6 +295,9 @@ It is used by:
 - the generic module tile and pane (`civic-modules.js`)
 - the Civic stage panels (`civic-stage-civic.js`)
 - the Arizona panels (`civic-mod-scw.js`)
+- the Nature stage panels (`civic-stage-nature.js` `wait` / `waitNote`): each names the files it waits for. A failed file shows Retry; every file in but nothing for this place reads "No {what} right now."
+- Garry Oaks and Wildlife Sightings (`civic-stage-wild.js`)
+- Golfing (`civic-mod-golf.js`): the course list is a one-shot load with Retry; the course weather is polled, so it says "isn't answering. Trying again in 30 min."
 
 Other modules write their own notes but use the same wording:
 
@@ -323,10 +333,7 @@ These are counts across `site/places/*.css` before consolidation. What the 2026-
 - **Tags:** one recipe.
 - **Keyframes:** the duplicate is renamed. `civ-alert-pulse` is the new-alert pulse and `civ-ping` the live dot.
 - **Tokens:** `--good`, `--m-waterways` and `--m-torsafety` are now defined in `civic.css`.
-- **Colour only:** the list below is covered by the table in **Never Colour Alone**. Still open:
-  - the `layers` ship arrows (no legend)
-  - the fire-danger raster (the source's own colours)
-  - the AQI hourly columns (the tooltip names the band)
+- **Colour only:** the list below is covered by the table in **Never Colour Alone**, including the last three (ship arrows, fire-danger shading, hourly AQI columns) since 2026-12-02. Two of those are not on a live page today: the ship arrows draw only where a page has no map of its own (every Sea Traffic and ferry page has one), and the hourly AQI columns sit in the module pane that the console's Air Quality page turns off.
 
 ### Radius
 

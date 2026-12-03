@@ -37,7 +37,7 @@ import { float, floatShow } from "./civic-float.js";
 import "./civic-mod-weather.css";   // the advisory pills and swatches (.trl-*)
 import "./civic-mod-trails.css";
 import { vsSet, vsTake } from "./civic-viewstate.js";   // hidden park classes ride in the address (pk=municipal,regional)
-import { plural } from "./civic-format.js";
+import { plural, fKm, kmDp } from "./civic-format.js";
 
 const RADIUS = 50, TTL = 15 * 60e3;
 const API = "https://bcparks.api.gov.bc.ca/api/public-advisories";
@@ -206,21 +206,21 @@ function canon(pid, P) {
 function miniMap(host, d, ctx) {
   const w = Math.max(120, host.clientWidth), h = Math.max(70, host.clientHeight || 120);
   host.replaceChildren();
-  if (!d.parks.length) return host.append(el("p", { class: "note civ-empty" }, d.planned ? "NPS alerts: the owner adds a free key" : `No park advisories within ${RADIUS} km`));
+  if (!d.parks.length) return host.append(el("p", { class: "note civ-empty" }, d.planned ? "NPS alerts: the owner adds a free key" : `No park advisories within ${RADIUS} km`));
   const R = Math.min(w, h) / 2 - 6, k = R / RADIUS, [lon0, lat0] = d.ll, kx = 111.32 * Math.cos((lat0 * Math.PI) / 180);
   const P = ([lon, lat]) => [w / 2 + (lon - lon0) * kx * k, h / 2 - (lat - lat0) * 110.57 * k];
   const svg = d3.select(host).append("svg").attr("viewBox", `0 0 ${w} ${h}`).attr("width", w).attr("height", h).attr("class", "trl-mini").attr("role", "img")
-    .attr("aria-label", `${plural(d.parks.length, "park")} with advisories within ${RADIUS} km`);
+    .attr("aria-label", `${plural(d.parks.length, "park")} with advisories within ${RADIUS} km`);
   for (const r of [10, 25, 50]) {
     svg.append("circle").attr("cx", w / 2).attr("cy", h / 2).attr("r", r * k).attr("class", "trl-ring");
-    if (r * k > 22) svg.append("text").attr("x", w / 2 + r * k * 0.71 + 2).attr("y", h / 2 - r * k * 0.71).attr("class", "axis-t").text(`${r} km`);
+    if (r * k > 22) svg.append("text").attr("x", w / 2 + r * k * 0.71 + 2).attr("y", h / 2 - r * k * 0.71).attr("class", "axis-t").text(`${r} km`);
   }
   svg.append("circle").attr("cx", w / 2).attr("cy", h / 2).attr("r", 3.2).attr("class", "trl-here").append("title").text(ctx.place.name);
   for (const p of [...d.parks].reverse()) {
     const [X, Y] = P(p.ll);
     const a = svg.append("a").attr("href", `${HASH}/${encodeURIComponent(p.pid)}`).attr("aria-label", `${p.name}: ${p.rows.length} advisor${p.rows.length > 1 ? "ies" : "y"}`);
     a.append("circle").attr("cx", X).attr("cy", Y).attr("r", 3 + Math.min(3, p.rows.length)).attr("class", "trl-dot").attr("data-t", p.type.id)
-      .append("title").text(`${p.name} · ${Math.round(p.km)} km · ${p.rows.map((r) => r.title).slice(0, 3).join("; ")}`);
+      .append("title").text(`${p.name} · ${Math.round(p.km)} km · ${p.rows.map((r) => r.title).slice(0, 3).join("; ")}`);
   }
 }
 
@@ -474,17 +474,18 @@ function advPanel(ctx) {
   const parks = only ? d.parks.filter((p) => canon(p.pid, PANE.P) === only) : d.parks, rows = parks.flatMap(rowsOf);
   const n = (id) => rows.filter((r) => r.type.id === id).length;
   const head = el("div", { class: "trl-legend trx-leg", "aria-label": "Marker colours" }, ...TYPES.filter((t) => n(t.id)).map((t) => el("span", {}, el("i", { class: "trl-sw", "data-t": t.id }), `${t.label} ${n(t.id)}`)));
+  const pdp = kmDp(parks.map((p) => p.km ?? 0));   // one decimal style for the park list
   const list = parks.length && rows.length ? el("div", { class: "trx-list flt-scroll" }, ...parks.map((p) => {
     const pid = canon(p.pid, PANE.P), on = s?.k === "park" && s.id === pid;
     return el("div", { class: "trx-pk" },
       el("button", { type: "button", class: "trx-pk-h" + (on ? " on" : ""), "aria-pressed": String(on), title: on ? "Click again to clear" : "Show the park", onclick: () => setSel({ k: "park", id: pid }) },
-        el("i", { class: "trl-sw", "data-t": p.type.id }), el("b", {}, p.name), el("em", {}, `${Math.round(p.km ?? 0)} km`)),
+        el("i", { class: "trl-sw", "data-t": p.type.id }), el("b", {}, p.name), el("em", {}, fKm(p.km ?? 0, pdp))),
       ...rowsOf(p).map((r) => { const a = s?.k === "adv" && s.id === r.id;
         return el("button", { type: "button", class: "trx-ad" + (a ? " on" : ""), "aria-pressed": String(a), title: a ? "Click again to close" : "Read the advisory", onclick: () => setSel({ k: "adv", id: r.id }) },
           kind(r.type), el("span", { class: "trx-ad-t" }, r.title, keep?.get(r.id) ? [" ", wideTag()] : null), el("small", {}, r.date ? fDay(r.date) : r.src)); }));
-  })) : el("p", { class: "note civ-empty" }, tr ? `No advisories posted for ${tr.t.n}, or for ${onlyName} as a whole.` : only ? `No advisories posted for ${onlyName}.` : d.planned ? "No US feed yet: NPS alerts need the owner's free API key." : `Nothing posted for parks within ${RADIUS} km.`);
+  })) : el("p", { class: "note civ-empty" }, tr ? `No advisories posted for ${tr.t.n}, or for ${onlyName} as a whole.` : only ? `No advisories posted for ${onlyName}.` : d.planned ? "No US feed yet: NPS alerts need the owner's free API key." : `Nothing posted for parks within ${RADIUS} km.`);
   const scope = tr ? el("p", { class: "trx-hint trx-only" }, `${tr.t.n} only, with ${onlyName}'s park-wide advisories. Click the trail again for the whole park.`)
-    : only ? el("p", { class: "trx-hint trx-only" }, `${onlyName} only. Click the park again for every advisory within ${RADIUS} km.`) : null;
+    : only ? el("p", { class: "trx-hint trx-only" }, `${onlyName} only. Click the park again for every advisory within ${RADIUS} km.`) : null;
   const links = otherSources(ctx), crd = inCRD(ctx) && !only ? crdAlerts(ctx) : null;
   const more = links.length ? el("details", { class: "trx-more" }, el("summary", {}, `Other sources (${links.length}, linked)`),
     el("div", { class: "trl-links" }, ...links.map(([nm, u, t]) => el("div", {}, el("a", { href: u, target: "_blank", rel: "noopener" }, `${nm} ↗`), el("span", {}, t))))) : null;
@@ -530,7 +531,7 @@ function detailPanel(ctx) {
         richText(r.desc),
         r.others?.length ? el("p", { class: "trx-also" }, `Also posted for ${r.others.slice(0, 4).join(", ")}${r.others.length > 4 ? ` and ${r.others.length - 4} more` : ""}.`) : null,
         r.links?.length ? el("div", { class: "trx-links" }, ...r.links.map(([t, u]) => el("a", { href: u, target: "_blank", rel: "noopener" }, `${t} ↗`))) : null),
-      el("div", { class: "civ-fp-foot" }, el("span", {}, `${r.src} public advisory · ${Math.round(r.km)} km from ${ctx.place.short || ctx.place.name}`),
+      el("div", { class: "civ-fp-foot" }, el("span", {}, `${r.src} public advisory · ${Math.round(r.km)} km from ${ctx.place.short || ctx.place.name}`),
         el("a", { class: "civ-open", href: r.url, target: "_blank", rel: "noopener" }, "Source ↗")));
     return;
   }
@@ -540,7 +541,8 @@ function detailPanel(ctx) {
   const name = p?.name || ap.name, c = CLS[p?.cls || "provincial"], dist = p ? km(p.c, ctx.place.ll) : ap.km;
   const acts = (p?.acts || []).filter((a) => ACTS[a] && a !== "dogpark" && a !== "toilets").sort((x, y) => ACT_ORDER.indexOf(x) - ACT_ORDER.indexOf(y));
   const web = p?.web || ap?.url || (p?.orcs ? `https://bcparks.ca/find-a-park/?q=${encodeURIComponent(name.replace(/ (Provincial )?Park$/i, ""))}` : null);
-  const facts = [p ? `${p.ha >= 100 ? Math.round(p.ha).toLocaleString("en-CA") : p.ha} ha` : null, p?.km ? `${p.km} km of paths` : null, dist != null ? `${Math.round(dist)} km away` : null].filter(Boolean).join(" · ");
+  const tdp = kmDp((p?.trails || []).map((t) => t.km).filter((v) => v >= 1));   // one decimal style for the trail list
+  const facts = [p ? `${p.ha >= 100 ? Math.round(p.ha).toLocaleString("en-CA") : p.ha} ha` : null, p?.km ? `${p.km} km of paths` : null, dist != null ? `${Math.round(dist)} km away` : null].filter(Boolean).join(" · ");
   b.replaceChildren(
     el("div", { class: "trx-top" }, el("span", { class: "trx-cls", style: `--kc: ${c.c}` }, el("i", {}), `${c.label}${p?.des && !/park/i.test(p.des) ? ` · ${p.des.toLowerCase()}` : ""}`, p?.op ? el("small", {}, ` · ${p.op}`) : null),
       el("button", { type: "button", class: "trl-x", "aria-label": "Clear the selection", onclick: () => setSel(s) }, "×")),
@@ -554,7 +556,7 @@ function detailPanel(ctx) {
       p?.trails?.length ? el("div", {}, el("h5", { class: "trx-sub" }, "Main Trails"),
         el("div", { class: "trx-trails", role: "list" }, ...p.trails.map((t, i) => el("button", { type: "button", role: "listitem", class: "trx-tr", title: [SAC[t.sac], t.mtb ? `MTB scale ${t.mtb}` : "", t.surf].filter(Boolean).join(" · ") || "Show on the map",
           onclick: () => setTrail(i) },
-          el("span", { class: "trx-tr-n" }, t.n), el("small", {}, `${t.km < 1 ? `${Math.round(t.km * 1000)} m` : `${t.km.toFixed(1)} km`}${t.bike ? " · bikes" : ""}${t.mtb ? ` · MTB ${t.mtb}` : ""}`), pill(t.d)))),
+          el("span", { class: "trx-tr-n" }, t.n), el("small", {}, `${t.km < 1 ? `${Math.round(t.km * 1000)} m` : fKm(t.km, tdp)}${t.bike ? " · bikes" : ""}${t.mtb ? ` · MTB ${t.mtb}` : ""}`), pill(t.d)))),
         el("p", { class: "trx-note" }, "Length from the mapped path; difficulty from OpenStreetMap's hiking (SAC) and mountain-bike scales where someone has tagged it.")) : null,
       advs.length ? el("div", {}, el("h5", { class: "trx-sub" }, `Advisories (${advs.length})`),
         ...advs.map((r) => el("button", { type: "button", class: "trx-ad", onclick: () => setSel({ k: "adv", id: r.id }), title: "Read the advisory" }, kind(r.type), el("span", { class: "trx-ad-t" }, r.title), el("small", {}, r.date ? fDay(r.date) : "")))) : null),
@@ -579,7 +581,7 @@ function trailDetail(ctx, { p, t, i }) {
     el("p", { class: "trx-facts" }, `Trail in ${p.name}`),
     el("div", { class: "trx-scroll flt-scroll" },
       el("dl", { class: "trx-dates trx-tfacts" },
-        el("dt", {}, "Length"), el("dd", {}, t.km < 1 ? `${Math.round(t.km * 1000)} m` : `${t.km.toFixed(1)} km`),
+        el("dt", {}, "Length"), el("dd", {}, t.km < 1 ? `${Math.round(t.km * 1000)} m` : `${t.km.toFixed(1)} km`),
         el("dt", {}, "Difficulty"), el("dd", {}, pill(t.d), rate ? el("small", {}, ` ${rate}`) : null),
         el("dt", {}, "Surface"), el("dd", {}, surf),
         el("dt", {}, "Bikes"), el("dd", {}, t.bike ? "Allowed" : "Not marked as allowed"),
@@ -669,13 +671,13 @@ export function trailsDef(h) {
     tileKpis: (d) => d.planned ? [["Planned", "NPS alerts need a free key"]]
       : [[`${d.rows.length}`, `advisories at ${d.parks.length} park${d.parks.length === 1 ? "" : "s"}`], [`${count(d, "closure")}`, `closure${count(d, "closure") === 1 ? "" : "s"}`], [`${count(d, "wildlife")}`, "wildlife"]],
     kpis: (d, ctx) => { const P = parksData(ctx); return d.planned ? [["Trail advisories", "Planned", "NPS key needed"]]
-      : [["Advisories", `${d.rows.length}`, `${plural(d.parks.length, "park")} within ${RADIUS} km`], ["Closures", `${count(d, "closure")}`], ["Wildlife", `${count(d, "wildlife")}`], ["Fire bans", `${count(d, "fire")}`],
+      : [["Advisories", `${d.rows.length}`, `${plural(d.parks.length, "park")} within ${RADIUS} km`], ["Closures", `${count(d, "closure")}`], ["Wildlife", `${count(d, "wildlife")}`], ["Fire bans", `${count(d, "fire")}`],
         ...(P ? [["Parks mapped", `${Object.keys(P.parks).length}`, `${P.counts.provincial + P.counts.national} national & provincial · ${P.counts.regional} regional`]] : [])]; },
     // tile: a static dot map of the parks around the place (each dot opens the leaf with that park selected)
     mini: (host, d, ctx) => miniMap(host, d, ctx),
     // alerts (civic-alerts.js): closures and wildlife warnings updated in the last 7 days, within 50 km
     detect: (d, ctx) => d.rows.filter((r) => (r.type.id === "closure" || r.type.id === "wildlife") && recent(r, 7)).map((r) => ({
       id: `${r.src === "NPS" ? "nps" : "bcparks"}:${r.id}:${r.type.id}`, level: r.type.id === "closure" && /high/i.test(r.urgency) ? "warn" : "notice", href: `${HASH}/${encodeURIComponent(`adv:${r.id}`)}`,
-      title: `${r.park.replace(/ Park$/, "")}: ${r.type.id === "closure" ? "closure" : "wildlife warning"}`, body: `${r.title} (${r.src}, ${Math.round(r.km)} km from ${ctx.place.short || ctx.place.name}).` })),
+      title: `${r.park.replace(/ Park$/, "")}: ${r.type.id === "closure" ? "closure" : "wildlife warning"}`, body: `${r.title} (${r.src}, ${Math.round(r.km)} km from ${ctx.place.short || ctx.place.name}).` })),
   };
 }

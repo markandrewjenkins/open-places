@@ -205,8 +205,10 @@ export function createStage({ ctx, isDark }) {
         "icon-allow-overlap": true, "icon-ignore-placement": true, ...(s.images ? { "symbol-sort-key": ["coalesce", ["get", "sev"], 0] } : {}) } });
     } else if (s.kind === "arrow") {
       map.addLayer({ id: `st-${s.id}-a`, type: "symbol", source: src, ...mz, layout: { "icon-image": ["case", ["has", "rot"], "st-arrow", "st-dot"], "icon-rotate": ["coalesce", ["get", "rot"], 0], "icon-rotation-alignment": "map",
-        "icon-size": ["coalesce", ["get", "size"], 0.85], "icon-allow-overlap": true, "icon-ignore-placement": true },
-        paint: { "icon-color": ["get", "color"], "icon-halo-color": surf, "icon-halo-width": 1.6 } });
+        "icon-size": ["coalesce", ["get", "size"], 0.85], "icon-allow-overlap": true, "icon-ignore-placement": true,
+        // tag: a short letter beside the arrow (a ship's kind), so kinds differ by more than colour
+        "text-field": ["coalesce", ["get", "tag"], ""], "text-size": 10, "text-font": ["Noto Sans Bold"], "text-anchor": "left", "text-offset": [0.9, 0], "text-optional": true, "text-allow-overlap": false },
+        paint: { "icon-color": ["get", "color"], "icon-halo-color": surf, "icon-halo-width": 1.6, "text-color": ink, "text-halo-color": surf, "text-halo-width": 1.4 } });
     } else if (s.kind === "label") {
       map.addLayer({ id: `st-${s.id}-t`, type: "symbol", source: src, ...mz, layout: { "text-field": ["coalesce", ["get", "label"], ["get", "title"]], "text-size": 12, "text-font": ["Noto Sans Regular"], "text-offset": [0, 1.1], "text-anchor": "top" },
         paint: { "text-color": ink, "text-halo-color": surf, "text-halo-width": 1.4 } });

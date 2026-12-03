@@ -17,6 +17,7 @@ import { whaleCanvas, whaleImage } from "./civic-whale-icons.js";
 import { photo, photoSet, thumb, planPanel, planAttach, planMode, planTop, PICK } from "./civic-plan.js";
 import "./civic-stage-nature.css";
 import { plural } from "./civic-format.js";
+import { stateNote } from "./civic-state.js";
 
 // ================================================================== shared bits
 const fc = (features) => ({ type: "FeatureCollection", features });
@@ -46,7 +47,15 @@ const rows = (items) => el("div", { class: "nt-rows" }, ...items.map(([n, name, 
 const cred = (t) => el("p", { class: "nt-cred" }, t);
 const foot = (text) => el("div", { class: "civ-fp-foot" }, el("span", {}, text));
 const body = (...kids) => el("div", { class: "civ-fp-body nt-body" }, ...kids.filter(Boolean));
-const wait = (t = "Loading the published data…") => body(el("p", { class: "note civ-empty" }, t));
+// a panel's data state through stateNote (docs/DESIGN.md "Stale, Error and Retry"): any of `paths` failed → "Couldn't load
+// {what}." with Retry; every file in but nothing for this place → "No {none} right now."; otherwise "Loading {what}…"
+const waitNote = (ctx, paths = [], what = "the published data", none = "published data for this place") => {
+  const cs = ctx ? paths.map((p) => file(p, ctx)) : [], bad = cs.find((c) => c.err && c.data == null);
+  if (bad) return stateNote(bad, { what, ctx, cls: "civ-empty" });
+  if (cs.length && cs.every((c) => c.data != null)) return stateNote(null, { state: "empty", what: none, cls: "civ-empty" });
+  return stateNote(null, { what, cls: "civ-empty" });
+};
+const wait = (...a) => body(waitNote(...a));
 
 // ================================================================== a page's own layers on the stage map
 // mount(leaf, map, ctx, o): o.load(ctx) → Promise<data>; o.sources(data) → { id: source }; o.layers(data) → [layer] (ids
@@ -361,7 +370,7 @@ const blossomStage = {
   }); const offPlan = planAttach("blossom", map); return () => { offPlan(); off(); }; },
   panels: (ctx) => {
     const b = blossomModel(ctx);
-    if (!b) return [{ id: "nt-blossom", title: "Bloom Forecast", place: "left", el: wait() }];
+    if (!b) return [{ id: "nt-blossom", title: "Bloom Forecast", place: "left", el: wait(ctx, ["blossom/forecast.json", "blossom/meta.json", "blossom/streets.json"], "the bloom forecast", "bloom forecast for this place") }];
     const R = bRamp(), soon = b.groups[0], days = Math.round((soon.mid - ctx.date) / 864e5), gp = groupPhotos(b, data("blossom/cultivars.json", ctx) || {});
     return [{ id: "nt-blossom", title: "Bloom Forecast", place: "left", el: body(
       lead(tag("data", "Data"), " ", b.inBloom ? el("span", {}, el("b", {}, "In bloom now."), ` Brighter, larger dots are likelier in bloom today (${fDate(ctx.date)}).`)
@@ -566,7 +575,7 @@ const foliageStage = {
   },
   panels: (ctx) => {
     const f = foliageModel(ctx);
-    if (!f) return [{ id: "nt-foliage", title: "Colour Today", place: "left", el: wait() }];
+    if (!f) return [{ id: "nt-foliage", title: "Colour Today", place: "left", el: wait(ctx, ["foliage/foliage.json"], "the fall colour forecast", "fall colour forecast for this place") }];
     const hues = Object.entries(f.city.hues).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const top = Object.entries(f.c.species_counts).map(([sp, n]) => [+sp, n]).sort((a, b) => b[1] - a[1]).slice(0, 6);
     const when = f.raw > FD1 ? "after the season" : f.raw < FD0 ? "before the season" : fDate(ctx.date);
@@ -690,7 +699,7 @@ const salishLayers = (map, ctx) => mount("salish", map, ctx, {
   });
 const salishPanels = (ctx) => {
     const m = salishModel(ctx);
-    if (!m) return [{ id: "nt-salish", title: "Whale Reports", place: "left", el: wait() }];
+    if (!m) return [{ id: "nt-salish", title: "Whale Reports", place: "left", el: wait(ctx, ["salish/salish.json", "salish/sightings.json"], "the whale reports", "whale reports") }];
     const by = d3.rollups(m.wk, (v) => d3.sum(v, (x) => x.n > 0 ? 1 : 0), (x) => x.sp).sort((a, b) => b[1] - a[1]);
     const o = m.s.outlook.forecast[m.node], h = m.s.hydrophones[m.node];
     return [{ id: "nt-salish", title: "Whale Reports", place: "left", el: body(
@@ -753,7 +762,7 @@ function setDarkLayer(k) { DK.layer = DK.layer === k ? "sqm" : k; live.darksky?.
 function darkPaint() {
   const ctx = DK.ctx, b = DK.el; if (!ctx || !b) return;
   const h = skyHere(ctx), m = darkModel(ctx);
-  if (!h) { b.replaceChildren(el("p", { class: "note civ-empty" }, "Loading the light-pollution model…")); return; }
+  if (!h) { b.replaceChildren(waitNote(ctx, ["darksky/model.json"], "the light-pollution model", "light-pollution model for this place")); return; }
   const name = ctx.place.short || ctx.place.name, t = h.town;
   const near = h.towns.filter((x) => x.km < 80).sort((a, c) => c.change_pct - a.change_pct);
   b.replaceChildren(...[
@@ -801,7 +810,7 @@ const darkStage = {
     if (!DK.el) DK.el = body();
     darkPaint();
     const m = darkModel(ctx);
-    const right = !m ? wait() : body(
+    const right = !m ? wait(ctx, ["darksky/sites.json"], "the dark-sky sites", "dark-sky sites for this place") : body(
       lead(tag("data", "Data"), " Nearest Bortle 3 sky: ", el("b", {}, m.dark[0]?.name || "—"), m.dark[0] ? `, ${Math.round(m.dark[0].km)} km.` : ""),
       key([["var(--live)", "Bortle 1–3 (dark)", ""], ["var(--warn)", "Bortle 4–5", ""], ["var(--bad)", "Bortle 6+ (bright)", ""]]),
       rows(m.dark.slice(0, 6).map((s, i) => [i + 1, s.name, `B${s.bortle} · ${s.sqm.toFixed(1)} · ${Math.round(s.km)} km`, focus("darksky", { layer: "sites", props: { id: s.id }, ll: [s.lon, s.lat], zoom: 9 }), s.note])),
@@ -845,7 +854,7 @@ function setMode(md) {
 function sundayPaint() {
   const ctx = SUN.ctx, m = ctx && sundayModel(ctx);
   if (!SUN.el) return;
-  if (!m) { SUN.el.replaceChildren(el("p", { class: "note civ-empty" }, "Loading the published data…")); return; }
+  if (!m) { SUN.el.replaceChildren(waitNote(ctx, ["sunday/sunday.json"], "the Sunday routes", "Sunday routes for this place")); return; }
   const rs = sunRoutes(m), n = (md) => m.routes.filter((x) => x.mode === md).length;
   const seg = el("div", { class: "nt-seg", role: "group", "aria-label": "Travel mode" },
     el("button", { type: "button", "aria-pressed": String(SUN.mode === "all"), onclick: () => setMode("all") }, "All ", el("b", {}, `${m.routes.length}`)),
@@ -950,7 +959,7 @@ const golfStage = {
   }),
   panels: (ctx) => {
     const m = golfModel(ctx);
-    if (!m) return [{ id: "nt-golf", title: "Playable Today", place: "left", el: wait() }];
+    if (!m) return [{ id: "nt-golf", title: "Playable Today", place: "left", el: wait(ctx, ["golf/courses.json", "golf/playability.json"], "the course forecast", "course forecast for this place") }];
     const H = hColor(), ok = m.courses.filter((x) => x.h != null);
     return [{ id: "nt-golf", title: "Playable Today", place: "left", el: body(
       lead(tag("data", "Data"), " ", el("b", {}, m.med != null ? `${m.med.toFixed(1)} h` : "—"), ` playable at the median course ${m.exact ? "today" : `on ${m.day}`}: dry, light wind, warm enough, in daylight.`),
@@ -970,4 +979,4 @@ export const NATURE_STAGES = Object.fromEntries(Object.entries({ blossom: blosso
 // for What's Hot Now (civic-mod-hot.js): the season models and the shared mount
 export { blossomModel, foliageModel, salishModel, SP as WHALE_SPECIES, bWin, dateOfDoy, fDate0, stName, mount, whenFile, bboxOf, mid, live, skyHere };
 // for the Garry Oaks & Arbutus and Wildlife Sightings pages (civic-stage-wild.js): the panel and popup kit, the tree cards
-export const NT = { fc, pt, f0, ago, card, meta, tag, lead, sub, key, rows, cred, foot, body, wait, surf, ink, data, focus, floated, treeKind, treeSource, inatRef, CROWD };
+export const NT = { fc, pt, f0, ago, card, meta, tag, lead, sub, key, rows, cred, foot, body, wait, waitNote, surf, ink, data, focus, floated, treeKind, treeSource, inatRef, CROWD };

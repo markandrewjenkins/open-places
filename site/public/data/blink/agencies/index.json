@@ -6,8 +6,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612120/20261211 21:00:00/20261212 04:00:00",
-   "feed_start": "20261210",
+   "version": "202612130/20261212 21:00:00/20261213 04:00:00",
+   "feed_start": "20261211",
    "feed_end": "20270103",
    "bbox": [
     -123.75,
@@ -22,7 +22,7 @@
    ],
    "days": {
     "weekday": "2026-12-18",
-    "sat": "2026-12-12",
+    "sat": "2026-12-19",
     "sun": "2026-12-13"
    },
    "bytes": {
@@ -30,7 +30,7 @@
     "stops": 481106
    },
    "static_only": false,
-   "built": "2026-12-13T05:51+00:00"
+   "built": "2026-12-14T05:07+00:00"
   },
   "nanaimo": {
    "name": "BC Transit · Nanaimo",
@@ -1377,31 +1377,31 @@
    "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
    "terms": "https://developer.metro.net/terms-conditions/",
    "tz": "America/Los_Angeles",
-   "version": "100b987e73",
-   "feed_start": "20260607",
-   "feed_end": "20261212",
+   "version": "4400172c4b",
+   "feed_start": null,
+   "feed_end": null,
    "bbox": [
     -118.792,
     33.738,
     -118.005,
     34.313
    ],
-   "routes": 109,
-   "stops": 11887,
+   "routes": 111,
+   "stops": 11893,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-07",
-    "sat": "2026-12-05",
-    "sun": "2026-11-29"
+    "weekday": "2026-12-14",
+    "sat": "2026-12-26",
+    "sun": "2026-12-20"
    },
    "bytes": {
-    "network": 105514,
-    "stops": 1774943
+    "network": 106491,
+    "stops": 1776566
    },
    "static_only": false,
-   "built": "2026-11-29T21:40+00:00"
+   "built": "2026-12-14T05:08+00:00"
   },
   "lametro-rail": {
    "name": "LA Metro Rail",
@@ -1472,6 +1472,6 @@
    "built": "2026-12-12T07:02+00:00"
   }
  },
- "generated": "2026-12-13T05:51+00:00",
+ "generated": "2026-12-14T05:08+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }

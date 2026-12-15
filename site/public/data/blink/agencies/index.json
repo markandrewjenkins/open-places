@@ -6,31 +6,31 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612130/20261212 21:00:00/20261213 04:00:00",
-   "feed_start": "20261211",
+   "version": "202612150/20261214 21:00:00/20261215 04:00:00",
+   "feed_start": "20261213",
    "feed_end": "20270103",
    "bbox": [
     -123.75,
     48.351,
     -123.294,
-    48.688
+    48.686
    ],
-   "routes": 69,
-   "stops": 2348,
+   "routes": 68,
+   "stops": 2346,
    "modes": [
     "bus"
    ],
    "days": {
     "weekday": "2026-12-18",
     "sat": "2026-12-19",
-    "sun": "2026-12-13"
+    "sun": "2026-12-20"
    },
    "bytes": {
-    "network": 85251,
-    "stops": 481106
+    "network": 84502,
+    "stops": 480807
    },
    "static_only": false,
-   "built": "2026-12-14T05:07+00:00"
+   "built": "2026-12-15T11:20+00:00"
   },
   "nanaimo": {
    "name": "BC Transit · Nanaimo",
@@ -1243,8 +1243,8 @@
    "credit": "Data provided by MassDOT / MBTA under the MassDOT Developers License Agreement.",
    "terms": "https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf",
    "tz": "America/New_York",
-   "version": "Winter 2027, 2026-12-11T22:30:39+00:00, version D",
-   "feed_start": "20261204",
+   "version": "Winter 2027, 2026-12-14T20:45:32+00:00, version D",
+   "feed_start": "20261207",
    "feed_end": "20270403",
    "bbox": [
     -71.358,
@@ -1264,14 +1264,14 @@
    "days": {
     "weekday": "2026-12-18",
     "sat": "2026-12-19",
-    "sun": "2026-12-13"
+    "sun": "2026-12-20"
    },
    "bytes": {
     "network": 184904,
-    "stops": 1202956
+    "stops": 1202961
    },
    "static_only": false,
-   "built": "2026-12-12T07:01+00:00"
+   "built": "2026-12-15T11:20+00:00"
   },
   "sacrt": {
    "name": "SacRT",
@@ -1409,7 +1409,7 @@
    "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
    "terms": "https://developer.metro.net/terms-conditions/",
    "tz": "America/Los_Angeles",
-   "version": "bf69b05153",
+   "version": "2dc4cfbedd",
    "feed_start": "",
    "feed_end": "",
    "bbox": [
@@ -1434,7 +1434,7 @@
     "stops": 26844
    },
    "static_only": false,
-   "built": "2026-12-13T05:51+00:00"
+   "built": "2026-12-15T11:21+00:00"
   },
   "translink": {
    "name": "TransLink",
@@ -1472,6 +1472,6 @@
    "built": "2026-12-12T07:02+00:00"
   }
  },
- "generated": "2026-12-14T05:08+00:00",
+ "generated": "2026-12-15T11:21+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }

@@ -6,8 +6,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612170/20261216 21:00:00/20261217 04:00:00",
+   "feed_start": "20261215",
    "feed_end": "20270103",
    "bbox": [
     -123.75,
@@ -30,7 +30,7 @@
     "stops": 480807
    },
    "static_only": false,
-   "built": "2026-12-16T07:23+00:00"
+   "built": "2026-12-17T19:12+00:00"
   },
   "nanaimo": {
    "name": "BC Transit · Nanaimo",
@@ -1327,16 +1327,16 @@
     "subway"
    ],
    "days": {
-    "weekday": "2026-11-25",
-    "sat": "2026-11-28",
-    "sun": "2026-11-29"
+    "weekday": "2026-12-17",
+    "sat": "2026-12-19",
+    "sun": "2026-12-20"
    },
    "bytes": {
     "network": 12936,
-    "stops": 24213
+    "stops": 24215
    },
    "static_only": false,
-   "built": "2026-11-25T23:22+00:00"
+   "built": "2026-12-17T19:12+00:00"
   },
   "valleymetro": {
    "name": "Valley Metro",
@@ -1409,7 +1409,7 @@
    "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
    "terms": "https://developer.metro.net/terms-conditions/",
    "tz": "America/Los_Angeles",
-   "version": "2dc4cfbedd",
+   "version": "32fe80fab2",
    "feed_start": "",
    "feed_end": "",
    "bbox": [
@@ -1425,16 +1425,16 @@
     "tram"
    ],
    "days": {
-    "weekday": "2026-12-21",
+    "weekday": "2026-12-23",
     "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 7647,
-    "stops": 26844
+    "network": 7645,
+    "stops": 26832
    },
    "static_only": false,
-   "built": "2026-12-15T11:21+00:00"
+   "built": "2026-12-17T19:12+00:00"
   },
   "translink": {
    "name": "TransLink",
@@ -1472,6 +1472,6 @@
    "built": "2026-12-12T07:02+00:00"
   }
  },
- "generated": "2026-12-16T22:29+00:00",
+ "generated": "2026-12-17T19:12+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }

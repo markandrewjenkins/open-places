@@ -6,8 +6,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612180/20261217 21:00:00/20261218 04:00:00",
-   "feed_start": "20261216",
+   "version": "202612190/20261218 21:00:00/20261219 04:00:00",
+   "feed_start": "20261217",
    "feed_end": "20270103",
    "bbox": [
     -123.75,
@@ -21,16 +21,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
+    "weekday": "2026-12-31",
     "sat": "2026-12-19",
     "sun": "2026-12-20"
    },
    "bytes": {
-    "network": 84502,
-    "stops": 480807
+    "network": 84450,
+    "stops": 480537
    },
    "static_only": false,
-   "built": "2026-12-18T19:00+00:00"
+   "built": "2026-12-19T18:23+00:00"
   },
   "nanaimo": {
    "name": "BC Transit · Nanaimo",
@@ -1409,7 +1409,7 @@
    "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
    "terms": "https://developer.metro.net/terms-conditions/",
    "tz": "America/Los_Angeles",
-   "version": "e523575ea9",
+   "version": "dfeb24203d",
    "feed_start": "",
    "feed_end": "",
    "bbox": [
@@ -1425,7 +1425,7 @@
     "tram"
    ],
    "days": {
-    "weekday": "2026-12-23",
+    "weekday": "2026-12-28",
     "sat": "2026-12-19",
     "sun": "2026-12-27"
    },
@@ -1434,7 +1434,7 @@
     "stops": 26832
    },
    "static_only": false,
-   "built": "2026-12-18T19:00+00:00"
+   "built": "2026-12-19T18:23+00:00"
   },
   "translink": {
    "name": "TransLink",
@@ -1472,6 +1472,6 @@
    "built": "2026-12-12T07:02+00:00"
   }
  },
- "generated": "2026-12-18T19:00+00:00",
+ "generated": "2026-12-19T18:23+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }

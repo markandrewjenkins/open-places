@@ -6,8 +6,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612220/20261221 21:00:00/20261222 04:00:00",
-   "feed_start": "20261220",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270103",
    "bbox": [
     -123.75,
@@ -30,7 +30,7 @@
     "stops": 480537
    },
    "static_only": false,
-   "built": "2026-12-22T20:34+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "nanaimo": {
    "name": "BC Transit · Nanaimo",
@@ -38,31 +38,31 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
-   "feed_end": "20270102",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
+   "feed_end": "20270410",
    "bbox": [
     -124.674,
     48.789,
     -123.711,
     49.435
    ],
-   "routes": 22,
+   "routes": 21,
    "stops": 840,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-31",
+    "sat": "2026-12-26",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 26707,
-    "stops": 145610
+    "network": 26216,
+    "stops": 144727
    },
    "static_only": false,
-   "built": "2026-12-16T07:23+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "kelowna": {
    "name": "BC Transit · Kelowna",
@@ -70,8 +70,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270102",
    "bbox": [
     -119.778,
@@ -79,22 +79,22 @@
     -119.353,
     50.066
    ],
-   "routes": 30,
-   "stops": 988,
+   "routes": 28,
+   "stops": 979,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 26995,
-    "stops": 152279
+    "network": 25746,
+    "stops": 150109
    },
    "static_only": false,
-   "built": "2026-12-16T07:23+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "kamloops": {
    "name": "BC Transit · Kamloops",
@@ -102,31 +102,31 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270424",
    "bbox": [
     -120.421,
     50.637,
-    -120.105,
-    50.804
+    -120.104,
+    50.81
    ],
-   "routes": 26,
-   "stops": 589,
+   "routes": 14,
+   "stops": 578,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-31",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 26549,
-    "stops": 109534
+    "network": 16294,
+    "stops": 96412
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "fraser-valley": {
    "name": "BC Transit · Central Fraser Valley · Chilliwack · Agassiz-Harrison · Hope",
@@ -134,8 +134,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270403",
    "bbox": [
     -122.471,
@@ -149,16 +149,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-31",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 33025,
-    "stops": 168212
+    "network": 33143,
+    "stops": 168100
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "comox-valley": {
    "name": "BC Transit · Comox Valley",
@@ -166,8 +166,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270331",
    "bbox": [
     -125.134,
@@ -181,16 +181,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
     "network": 13771,
-    "stops": 46196
+    "stops": 46179
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "cowichan-valley": {
    "name": "BC Transit · Cowichan Valley",
@@ -198,9 +198,9 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
-   "feed_end": "20261231",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
+   "feed_end": "20270403",
    "bbox": [
     -124.172,
     48.423,
@@ -213,16 +213,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2026-12-26",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 25758,
-    "stops": 88587
+    "network": 25922,
+    "stops": 87989
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "campbell-river": {
    "name": "BC Transit · Campbell River",
@@ -230,8 +230,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270905",
    "bbox": [
     -125.284,
@@ -245,16 +245,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
     "network": 8532,
     "stops": 46835
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "port-alberni": {
    "name": "BC Transit · Port Alberni",
@@ -262,8 +262,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270331",
    "bbox": [
     -124.85,
@@ -277,16 +277,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-31",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 3231,
-    "stops": 23756
+    "network": 3237,
+    "stops": 23758
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "squamish": {
    "name": "BC Transit · Squamish",
@@ -294,8 +294,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270614",
    "bbox": [
     -123.157,
@@ -309,16 +309,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-31",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
     "network": 5621,
     "stops": 22853
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "whistler": {
    "name": "BC Transit · Whistler",
@@ -326,8 +326,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270417",
    "bbox": [
     -123.043,
@@ -341,16 +341,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2026-12-26",
+    "sun": "2026-12-27"
    },
    "bytes": {
     "network": 13487,
     "stops": 41343
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "pemberton": {
    "name": "BC Transit · Pemberton Valley",
@@ -358,8 +358,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271126",
    "bbox": [
     -122.961,
@@ -373,16 +373,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2026-12-26",
+    "sun": "2026-12-27"
    },
    "bytes": {
     "network": 4841,
     "stops": 6638
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "sunshine-coast": {
    "name": "BC Transit · Sunshine Coast",
@@ -390,8 +390,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270510",
    "bbox": [
     -123.91,
@@ -405,16 +405,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2026-12-26",
+    "sun": "2026-12-27"
    },
    "bytes": {
     "network": 6974,
-    "stops": 52364
+    "stops": 52124
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "powell-river": {
    "name": "BC Transit · Powell River",
@@ -422,8 +422,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270521",
    "bbox": [
     -124.729,
@@ -437,16 +437,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-22",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-29",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
     "network": 10393,
     "stops": 32929
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "salt-spring": {
    "name": "BC Transit · Salt Spring Island",
@@ -454,8 +454,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270430",
    "bbox": [
     -123.569,
@@ -469,16 +469,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
     "network": 7226,
     "stops": 6944
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "west-coast": {
    "name": "BC Transit · West Coast (Tofino · Ucluelet)",
@@ -486,8 +486,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270403",
    "bbox": [
     -125.909,
@@ -501,16 +501,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
     "network": 3204,
     "stops": 7151
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "mount-waddington": {
    "name": "BC Transit · Mount Waddington",
@@ -518,8 +518,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271231",
    "bbox": [
     -127.585,
@@ -533,15 +533,15 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19"
+    "weekday": "2026-12-23",
+    "sat": "2027-01-02"
    },
    "bytes": {
     "network": 7246,
     "stops": 9270
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "vernon": {
    "name": "BC Transit · Vernon · Shuswap",
@@ -549,8 +549,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271231",
    "bbox": [
     -119.395,
@@ -558,22 +558,22 @@
     -118.966,
     50.754
    ],
-   "routes": 17,
-   "stops": 393,
+   "routes": 18,
+   "stops": 396,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 15669,
-    "stops": 57040
+    "network": 17055,
+    "stops": 57568
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "south-okanagan": {
    "name": "BC Transit · South Okanagan-Similkameen (Penticton)",
@@ -581,31 +581,31 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
-   "feed_end": "20270906",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
+   "feed_end": "20270703",
    "bbox": [
-    -119.868,
-    49.029,
-    -119.464,
+    -119.726,
+    49.028,
+    -119.462,
     49.881
    ],
    "routes": 16,
-   "stops": 372,
+   "stops": 358,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-31",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 27019,
-    "stops": 65599
+    "network": 21736,
+    "stops": 64973
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "west-kootenay": {
    "name": "BC Transit · West Kootenay (Nelson · Trail · Castlegar)",
@@ -613,31 +613,31 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270331",
    "bbox": [
-    -118.08,
+    -117.808,
     49.074,
-    -116.906,
-    50.101
+    -116.902,
+    50.156
    ],
-   "routes": 29,
-   "stops": 602,
+   "routes": 28,
+   "stops": 598,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 39622,
-    "stops": 87273
+    "network": 39431,
+    "stops": 86243
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "east-kootenay": {
    "name": "BC Transit · East Kootenay (Cranbrook · Kimberley · Elk Valley · Columbia Valley)",
@@ -645,9 +645,9 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Edmonton",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
-   "feed_end": "20270627",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
+   "feed_end": "20270331",
    "bbox": [
     -116.076,
     49.491,
@@ -661,15 +661,15 @@
    ],
    "days": {
     "weekday": "2026-12-28",
-    "sat": "2026-12-19",
+    "sat": "2027-01-02",
     "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 14981,
-    "stops": 33014
+    "network": 14980,
+    "stops": 33181
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "creston-valley": {
    "name": "BC Transit · Creston Valley",
@@ -677,8 +677,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271231",
    "bbox": [
     -116.554,
@@ -692,14 +692,14 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-22"
+    "weekday": "2026-12-29"
    },
    "bytes": {
     "network": 2351,
     "stops": 3899
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "revelstoke": {
    "name": "BC Transit · Revelstoke",
@@ -707,8 +707,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271126",
    "bbox": [
     -118.228,
@@ -722,16 +722,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2026-12-26",
+    "sun": "2026-12-27"
    },
    "bytes": {
     "network": 3356,
     "stops": 12603
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:17+00:00"
   },
   "merritt": {
    "name": "BC Transit · Merritt",
@@ -739,8 +739,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271231",
    "bbox": [
     -120.883,
@@ -754,16 +754,16 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2026-12-26",
+    "sun": "2026-12-27"
    },
    "bytes": {
     "network": 2856,
     "stops": 11308
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "ashcroft": {
    "name": "BC Transit · Ashcroft · Cache Creek · Clinton",
@@ -771,8 +771,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261216",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261223",
    "feed_end": "20271231",
    "bbox": [
     -121.58,
@@ -786,14 +786,14 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16"
+    "weekday": "2026-12-23"
    },
    "bytes": {
     "network": 3026,
     "stops": 1085
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "clearwater": {
    "name": "BC Transit · Clearwater",
@@ -801,8 +801,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271231",
    "bbox": [
     -120.107,
@@ -816,14 +816,14 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16"
+    "weekday": "2026-12-23"
    },
    "bytes": {
     "network": 3435,
     "stops": 1691
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "100-mile-house": {
    "name": "BC Transit · 100 Mile House",
@@ -831,8 +831,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271231",
    "bbox": [
     -121.374,
@@ -846,14 +846,14 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16"
+    "weekday": "2026-12-23"
    },
    "bytes": {
     "network": 2016,
     "stops": 2729
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "williams-lake": {
    "name": "BC Transit · Williams Lake",
@@ -861,8 +861,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271231",
    "bbox": [
     -122.166,
@@ -876,15 +876,15 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19"
+    "weekday": "2026-12-23",
+    "sat": "2026-12-26"
    },
    "bytes": {
     "network": 3162,
     "stops": 10015
    },
    "static_only": false,
-   "built": "2026-12-16T07:24+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "quesnel": {
    "name": "BC Transit · Quesnel",
@@ -892,8 +892,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271231",
    "bbox": [
     -122.528,
@@ -907,15 +907,15 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-17",
-    "sat": "2026-12-19"
+    "weekday": "2026-12-24",
+    "sat": "2027-01-02"
    },
    "bytes": {
     "network": 10225,
     "stops": 23408
    },
    "static_only": false,
-   "built": "2026-12-16T07:25+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "prince-george": {
    "name": "BC Transit · Prince George · Bulkley-Nechako",
@@ -923,31 +923,31 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270424",
    "bbox": [
-    -127.164,
-    53.834,
+    -125.766,
+    53.849,
     -122.738,
-    54.78
+    54.238
    ],
-   "routes": 18,
-   "stops": 562,
+   "routes": 14,
+   "stops": 469,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-31",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 24764,
-    "stops": 86659
+    "network": 20296,
+    "stops": 74682
    },
    "static_only": false,
-   "built": "2026-12-16T07:25+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "smithers": {
    "name": "BC Transit · Smithers",
@@ -955,9 +955,9 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
-   "feed_end": "20261231",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
+   "feed_end": "20271231",
    "bbox": [
     -127.333,
     54.683,
@@ -970,15 +970,15 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19"
+    "weekday": "2026-12-31",
+    "sat": "2027-01-02"
    },
    "bytes": {
-    "network": 3299,
-    "stops": 3238
+    "network": 3315,
+    "stops": 3294
    },
    "static_only": false,
-   "built": "2026-12-16T07:25+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "skeena": {
    "name": "BC Transit · Terrace · Kitimat · Hazeltons",
@@ -986,31 +986,31 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270626",
    "bbox": [
     -128.672,
     53.973,
-    -127.176,
-    55.29
+    -127.593,
+    55.292
    ],
-   "routes": 20,
-   "stops": 292,
+   "routes": 17,
+   "stops": 287,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-31",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 32036,
-    "stops": 46863
+    "network": 25489,
+    "stops": 45331
    },
    "static_only": false,
-   "built": "2026-12-16T07:25+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "prince-rupert": {
    "name": "BC Transit · Prince Rupert · Port Edward",
@@ -1018,8 +1018,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20270626",
    "bbox": [
     -130.352,
@@ -1027,21 +1027,21 @@
     -130.275,
     54.33
    ],
-   "routes": 8,
-   "stops": 116,
+   "routes": 7,
+   "stops": 112,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19"
+    "weekday": "2026-12-31",
+    "sat": "2027-01-02"
    },
    "bytes": {
-    "network": 4972,
-    "stops": 19465
+    "network": 4509,
+    "stops": 16892
    },
    "static_only": false,
-   "built": "2026-12-16T07:25+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "fort-st-john": {
    "name": "BC Transit · Fort St. John",
@@ -1049,8 +1049,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Dawson_Creek",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271231",
    "bbox": [
     -120.873,
@@ -1058,21 +1058,21 @@
     -120.804,
     56.266
    ],
-   "routes": 5,
-   "stops": 94,
+   "routes": 3,
+   "stops": 92,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16",
-    "sat": "2026-12-19"
+    "weekday": "2026-12-23",
+    "sat": "2027-01-02"
    },
    "bytes": {
-    "network": 2873,
-    "stops": 12831
+    "network": 2011,
+    "stops": 11186
    },
    "static_only": false,
-   "built": "2026-12-16T07:25+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "dawson-creek": {
    "name": "BC Transit · Dawson Creek",
@@ -1080,8 +1080,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Dawson_Creek",
-   "version": "202612160/20261215 21:00:00/20261216 04:00:00",
-   "feed_start": "20261214",
+   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
+   "feed_start": "20261221",
    "feed_end": "20271231",
    "bbox": [
     -120.255,
@@ -1095,14 +1095,14 @@
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-16"
+    "weekday": "2026-12-23"
    },
    "bytes": {
     "network": 1728,
     "stops": 7268
    },
    "static_only": false,
-   "built": "2026-12-16T07:25+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "king-county": {
    "name": "King County Metro",
@@ -1243,8 +1243,8 @@
    "credit": "Data provided by MassDOT / MBTA under the MassDOT Developers License Agreement.",
    "terms": "https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf",
    "tz": "America/New_York",
-   "version": "Winter 2027, 2026-12-17T21:33:26+00:00, version D",
-   "feed_start": "20261210",
+   "version": "Winter 2027, 2026-12-22T18:48:47+00:00, version D",
+   "feed_start": "20261215",
    "feed_end": "20270403",
    "bbox": [
     -71.358,
@@ -1252,8 +1252,8 @@
     -70.856,
     42.573
    ],
-   "routes": 183,
-   "stops": 7275,
+   "routes": 181,
+   "stops": 7286,
    "modes": [
     "bus",
     "ferry",
@@ -1262,16 +1262,16 @@
     "tram"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-19",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-23",
+    "sat": "2026-12-26",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 184904,
-    "stops": 1202961
+    "network": 183305,
+    "stops": 1203223
    },
    "static_only": false,
-   "built": "2026-12-18T19:00+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "sacrt": {
    "name": "SacRT",
@@ -1409,7 +1409,7 @@
    "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
    "terms": "https://developer.metro.net/terms-conditions/",
    "tz": "America/Los_Angeles",
-   "version": "e970680020",
+   "version": "8aed6a0df9",
    "feed_start": "",
    "feed_end": "",
    "bbox": [
@@ -1430,11 +1430,11 @@
     "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 7643,
-    "stops": 26800
+    "network": 7647,
+    "stops": 26844
    },
    "static_only": false,
-   "built": "2026-12-22T20:34+00:00"
+   "built": "2026-12-23T20:18+00:00"
   },
   "translink": {
    "name": "TransLink",
@@ -1442,9 +1442,9 @@
    "credit": "Route and arrival data used in this product or service is provided by permission of TransLink. TransLink assumes no responsibility for the accuracy or currency of the Data used in this product or service.",
    "terms": "https://www.translink.ca/about-us/doing-business-with-translink/app-developer-resources/gtfs/gtfs-data",
    "tz": "America/Vancouver",
-   "version": "26SEP_20261211",
-   "feed_start": "20260907",
-   "feed_end": "20270103",
+   "version": "ddb47fc57a",
+   "feed_start": null,
+   "feed_end": null,
    "bbox": [
     -123.277,
     49.013,
@@ -1452,7 +1452,7 @@
     49.37
    ],
    "routes": 238,
-   "stops": 8753,
+   "stops": 8762,
    "modes": [
     "bus",
     "ferry",
@@ -1460,18 +1460,18 @@
     "subway"
    ],
    "days": {
-    "weekday": "2026-12-18",
-    "sat": "2026-12-12",
-    "sun": "2026-12-13"
+    "weekday": "2027-01-04",
+    "sat": "2026-12-26",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 201795,
-    "stops": 1693112
+    "network": 201599,
+    "stops": 1693250
    },
    "static_only": true,
-   "built": "2026-12-12T07:02+00:00"
+   "built": "2026-12-23T20:18+00:00"
   }
  },
- "generated": "2026-12-22T20:34+00:00",
+ "generated": "2026-12-23T20:18+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }

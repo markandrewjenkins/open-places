@@ -6,31 +6,31 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612230/20261222 21:00:00/20261223 04:00:00",
-   "feed_start": "20261221",
-   "feed_end": "20270103",
+   "version": "202612240/20261223 21:00:00/20261224 04:00:00",
+   "feed_start": "20261222",
+   "feed_end": "20270411",
    "bbox": [
     -123.75,
     48.351,
     -123.294,
-    48.686
+    48.688
    ],
    "routes": 68,
-   "stops": 2346,
+   "stops": 2361,
    "modes": [
     "bus"
    ],
    "days": {
-    "weekday": "2026-12-31",
+    "weekday": "2027-01-06",
     "sat": "2026-12-26",
     "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 84450,
-    "stops": 480537
+    "network": 81832,
+    "stops": 482320
    },
    "static_only": false,
-   "built": "2026-12-23T20:17+00:00"
+   "built": "2026-12-24T20:22+00:00"
   },
   "nanaimo": {
    "name": "BC Transit · Nanaimo",
@@ -1144,7 +1144,7 @@
    "credit": "Contains information licensed under the Open Government Licence – Toronto.",
    "terms": "https://open.toronto.ca/open-data-licence/",
    "tz": "America/Toronto",
-   "version": "79f82060c6",
+   "version": "61e0999790",
    "feed_start": null,
    "feed_end": null,
    "bbox": [
@@ -1154,22 +1154,23 @@
     43.888
    ],
    "routes": 223,
-   "stops": 9315,
+   "stops": 9325,
    "modes": [
     "bus",
     "subway",
     "tram"
    ],
    "days": {
-    "weekday": "2026-12-22",
-    "sun": "2026-12-20"
+    "weekday": "2026-12-31",
+    "sat": "2027-01-02",
+    "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 183253,
-    "stops": 1538870
+    "network": 185216,
+    "stops": 1859131
    },
    "static_only": false,
-   "built": "2026-12-12T07:01+00:00"
+   "built": "2026-12-24T20:23+00:00"
   },
   "calgary": {
    "name": "Calgary Transit",
@@ -1243,17 +1244,17 @@
    "credit": "Data provided by MassDOT / MBTA under the MassDOT Developers License Agreement.",
    "terms": "https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf",
    "tz": "America/New_York",
-   "version": "Winter 2027, 2026-12-22T18:48:47+00:00, version D",
-   "feed_start": "20261215",
+   "version": "Winter 2027, 2026-12-24T17:22:21+00:00, version D",
+   "feed_start": "20261217",
    "feed_end": "20270403",
    "bbox": [
-    -71.358,
-    42.12,
+    -71.352,
+    42.123,
     -70.856,
     42.573
    ],
-   "routes": 181,
-   "stops": 7286,
+   "routes": 177,
+   "stops": 7276,
    "modes": [
     "bus",
     "ferry",
@@ -1262,16 +1263,16 @@
     "tram"
    ],
    "days": {
-    "weekday": "2026-12-23",
+    "weekday": "2027-01-04",
     "sat": "2026-12-26",
     "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 183305,
-    "stops": 1203223
+    "network": 179830,
+    "stops": 1201607
    },
    "static_only": false,
-   "built": "2026-12-23T20:18+00:00"
+   "built": "2026-12-24T20:23+00:00"
   },
   "sacrt": {
    "name": "SacRT",
@@ -1409,7 +1410,7 @@
    "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
    "terms": "https://developer.metro.net/terms-conditions/",
    "tz": "America/Los_Angeles",
-   "version": "8aed6a0df9",
+   "version": "58afcd5e68",
    "feed_start": "",
    "feed_end": "",
    "bbox": [
@@ -1425,16 +1426,16 @@
     "tram"
    ],
    "days": {
-    "weekday": "2026-12-28",
-    "sat": "2026-12-26",
+    "weekday": "2026-12-31",
+    "sat": "2027-01-02",
     "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 7647,
-    "stops": 26844
+    "network": 7657,
+    "stops": 26822
    },
    "static_only": false,
-   "built": "2026-12-23T20:18+00:00"
+   "built": "2026-12-24T20:23+00:00"
   },
   "translink": {
    "name": "TransLink",
@@ -1442,7 +1443,7 @@
    "credit": "Route and arrival data used in this product or service is provided by permission of TransLink. TransLink assumes no responsibility for the accuracy or currency of the Data used in this product or service.",
    "terms": "https://www.translink.ca/about-us/doing-business-with-translink/app-developer-resources/gtfs/gtfs-data",
    "tz": "America/Vancouver",
-   "version": "ddb47fc57a",
+   "version": "e636abfe71",
    "feed_start": null,
    "feed_end": null,
    "bbox": [
@@ -1452,7 +1453,7 @@
     49.37
    ],
    "routes": 238,
-   "stops": 8762,
+   "stops": 8766,
    "modes": [
     "bus",
     "ferry",
@@ -1465,13 +1466,13 @@
     "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 201599,
-    "stops": 1693250
+    "network": 201645,
+    "stops": 1693892
    },
    "static_only": true,
-   "built": "2026-12-23T20:18+00:00"
+   "built": "2026-12-24T20:24+00:00"
   }
  },
- "generated": "2026-12-23T20:18+00:00",
+ "generated": "2026-12-24T20:24+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }

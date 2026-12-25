@@ -6,8 +6,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612240/20261223 21:00:00/20261224 04:00:00",
-   "feed_start": "20261222",
+   "version": "202612250/20261224 21:00:00/20261225 04:00:00",
+   "feed_start": "20261223",
    "feed_end": "20270411",
    "bbox": [
     -123.75,
@@ -30,7 +30,7 @@
     "stops": 482320
    },
    "static_only": false,
-   "built": "2026-12-24T20:22+00:00"
+   "built": "2026-12-25T20:05+00:00"
   },
   "nanaimo": {
    "name": "BC Transit · Nanaimo",
@@ -1410,7 +1410,7 @@
    "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
    "terms": "https://developer.metro.net/terms-conditions/",
    "tz": "America/Los_Angeles",
-   "version": "58afcd5e68",
+   "version": "60df472142",
    "feed_start": "",
    "feed_end": "",
    "bbox": [
@@ -1431,11 +1431,11 @@
     "sun": "2026-12-27"
    },
    "bytes": {
-    "network": 7657,
-    "stops": 26822
+    "network": 7697,
+    "stops": 26820
    },
    "static_only": false,
-   "built": "2026-12-24T20:23+00:00"
+   "built": "2026-12-25T20:05+00:00"
   },
   "translink": {
    "name": "TransLink",
@@ -1473,6 +1473,6 @@
    "built": "2026-12-24T20:24+00:00"
   }
  },
- "generated": "2026-12-24T20:24+00:00",
+ "generated": "2026-12-25T20:05+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }

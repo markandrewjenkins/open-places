@@ -6,8 +6,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612260/20261225 21:00:00/20261226 04:00:00",
-   "feed_start": "20261224",
+   "version": "202612270/20261226 21:00:00/20261227 04:00:00",
+   "feed_start": "20261225",
    "feed_end": "20270411",
    "bbox": [
     -123.75,
@@ -22,7 +22,7 @@
    ],
    "days": {
     "weekday": "2027-01-08",
-    "sat": "2026-12-26",
+    "sat": "2027-01-02",
     "sun": "2026-12-27"
    },
    "bytes": {
@@ -30,7 +30,7 @@
     "stops": 482740
    },
    "static_only": false,
-   "built": "2026-12-26T18:59+00:00"
+   "built": "2026-12-27T19:06+00:00"
   },
   "nanaimo": {
    "name": "BC Transit · Nanaimo",
@@ -1473,6 +1473,6 @@
    "built": "2026-12-24T20:24+00:00"
   }
  },
- "generated": "2026-12-26T18:59+00:00",
+ "generated": "2026-12-27T19:06+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }

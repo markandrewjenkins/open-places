@@ -6,8 +6,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612270/20261226 21:00:00/20261227 04:00:00",
-   "feed_start": "20261225",
+   "version": "202612280/20261227 21:00:00/20261228 04:00:00",
+   "feed_start": "20261226",
    "feed_end": "20270411",
    "bbox": [
     -123.75,
@@ -23,14 +23,14 @@
    "days": {
     "weekday": "2027-01-08",
     "sat": "2027-01-02",
-    "sun": "2026-12-27"
+    "sun": "2027-01-10"
    },
    "bytes": {
-    "network": 82694,
-    "stops": 482740
+    "network": 83353,
+    "stops": 482684
    },
    "static_only": false,
-   "built": "2026-12-27T19:06+00:00"
+   "built": "2026-12-29T00:02+00:00"
   },
   "nanaimo": {
    "name": "BC Transit · Nanaimo",
@@ -1244,8 +1244,8 @@
    "credit": "Data provided by MassDOT / MBTA under the MassDOT Developers License Agreement.",
    "terms": "https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf",
    "tz": "America/New_York",
-   "version": "Winter 2027, 2026-12-24T17:22:21+00:00, version D",
-   "feed_start": "20261217",
+   "version": "Winter 2027, 2026-12-28T20:58:54+00:00, version D",
+   "feed_start": "20261221",
    "feed_end": "20270403",
    "bbox": [
     -71.352,
@@ -1254,7 +1254,7 @@
     42.573
    ],
    "routes": 177,
-   "stops": 7276,
+   "stops": 7274,
    "modes": [
     "bus",
     "ferry",
@@ -1263,16 +1263,16 @@
     "tram"
    ],
    "days": {
-    "weekday": "2027-01-04",
-    "sat": "2026-12-26",
-    "sun": "2026-12-27"
+    "weekday": "2027-01-08",
+    "sat": "2027-01-02",
+    "sun": "2027-01-03"
    },
    "bytes": {
-    "network": 179830,
-    "stops": 1201607
+    "network": 181005,
+    "stops": 1201527
    },
    "static_only": false,
-   "built": "2026-12-24T20:23+00:00"
+   "built": "2026-12-29T00:02+00:00"
   },
   "sacrt": {
    "name": "SacRT",
@@ -1473,6 +1473,6 @@
    "built": "2026-12-24T20:24+00:00"
   }
  },
- "generated": "2026-12-27T19:06+00:00",
+ "generated": "2026-12-29T00:02+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }

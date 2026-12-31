@@ -6,8 +6,8 @@
    "credit": "BC Transit (GTFS and GTFS-Realtime), under the BC Transit GTFS Data Terms of Use. Not endorsed by BC Transit.",
    "terms": "https://www.bctransit.com/open-data/terms-of-use",
    "tz": "America/Vancouver",
-   "version": "202612300/20261229 21:00:00/20261230 04:00:00",
-   "feed_start": "20261228",
+   "version": "202612310/20261230 21:00:00/20261231 04:00:00",
+   "feed_start": "20261229",
    "feed_end": "20270411",
    "bbox": [
     -123.75,
@@ -30,7 +30,7 @@
     "stops": 482684
    },
    "static_only": false,
-   "built": "2026-12-30T21:03+00:00"
+   "built": "2026-12-31T21:10+00:00"
   },
   "nanaimo": {
    "name": "BC Transit · Nanaimo",
@@ -1280,9 +1280,9 @@
    "credit": "Data from Sacramento Regional Transit (SacRT) under its data licence agreement.",
    "terms": "https://www.sacrt.com/transit-data-portal/",
    "tz": "America/Los_Angeles",
-   "version": "SEP26 GTFS",
-   "feed_start": "20260809",
-   "feed_end": "20270102",
+   "version": "January_2027",
+   "feed_start": "20270103",
+   "feed_end": "20270403",
    "bbox": [
     -121.549,
     38.423,
@@ -1290,22 +1290,22 @@
     38.718
    ],
    "routes": 64,
-   "stops": 2822,
+   "stops": 2819,
    "modes": [
     "bus",
     "tram"
    ],
    "days": {
-    "weekday": "2026-12-08",
-    "sat": "2026-12-12",
-    "sun": "2026-12-13"
+    "weekday": "2027-01-04",
+    "sat": "2027-01-09",
+    "sun": "2027-01-03"
    },
    "bytes": {
-    "network": 59150,
-    "stops": 432307
+    "network": 58787,
+    "stops": 431224
    },
    "static_only": false,
-   "built": "2026-12-09T00:44+00:00"
+   "built": "2026-12-31T21:11+00:00"
   },
   "bart": {
    "name": "BART",
@@ -1410,7 +1410,7 @@
    "credit": "Transit data provided by Los Angeles County Metropolitan Transportation Authority (Metro) under its developer terms. Not endorsed by Metro.",
    "terms": "https://developer.metro.net/terms-conditions/",
    "tz": "America/Los_Angeles",
-   "version": "9802a906fe",
+   "version": "32afec65ff",
    "feed_start": "",
    "feed_end": "",
    "bbox": [
@@ -1435,7 +1435,7 @@
     "stops": 26864
    },
    "static_only": false,
-   "built": "2026-12-30T21:04+00:00"
+   "built": "2026-12-31T21:11+00:00"
   },
   "translink": {
    "name": "TransLink",
@@ -1443,7 +1443,7 @@
    "credit": "Route and arrival data used in this product or service is provided by permission of TransLink. TransLink assumes no responsibility for the accuracy or currency of the Data used in this product or service.",
    "terms": "https://www.translink.ca/about-us/doing-business-with-translink/app-developer-resources/gtfs/gtfs-data",
    "tz": "America/Vancouver",
-   "version": "e636abfe71",
+   "version": "884867a2e6",
    "feed_start": null,
    "feed_end": null,
    "bbox": [
@@ -1453,7 +1453,7 @@
     49.37
    ],
    "routes": 238,
-   "stops": 8766,
+   "stops": 8764,
    "modes": [
     "bus",
     "ferry",
@@ -1461,18 +1461,18 @@
     "subway"
    ],
    "days": {
-    "weekday": "2027-01-04",
-    "sat": "2026-12-26",
-    "sun": "2026-12-27"
+    "weekday": "2027-01-08",
+    "sat": "2027-01-09",
+    "sun": "2027-01-10"
    },
    "bytes": {
-    "network": 201645,
-    "stops": 1693892
+    "network": 201651,
+    "stops": 1694771
    },
    "static_only": true,
-   "built": "2026-12-24T20:24+00:00"
+   "built": "2026-12-31T21:11+00:00"
   }
  },
- "generated": "2026-12-30T21:04+00:00",
+ "generated": "2026-12-31T21:11+00:00",
  "note": "Built by pipelines/blink/static.py from each agency's open GTFS. bbox = [west, south, east, north]."
 }
